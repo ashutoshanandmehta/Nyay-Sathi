@@ -1,5 +1,5 @@
+import { Briefcase, Landmark, ShieldAlert, Undo2 } from 'lucide-react'
 import type { Language } from './types'
-import { STARTER_ICONS } from './icons'
 
 export interface WelcomeContent {
   badge: string
@@ -15,7 +15,7 @@ export const WELCOME_CONTENT: Record<Language, WelcomeContent> = {
   hi: {
     badge: 'नमस्ते! 😊',
     headline: 'बताइए, क्या हुआ?',
-    description: 'अपनी बात खुलकर बताइए। हम आपकी परेशानी समझकर आगे का रास्ता सुझाएँगे।',
+    description: 'अपनी बात खुलकर बताइए। हम आपकी परेशानी समझकर कानूनी विकल्प बताएँगे।',
     problemTitle: 'कुछ आम परेशानियाँ',
     problemSub: 'क्या आपके साथ भी ऐसा हुआ है?',
     voiceHeading: 'बोलकर अपनी बात बताइए',
@@ -24,67 +24,115 @@ export const WELCOME_CONTENT: Record<Language, WelcomeContent> = {
   en: {
     badge: 'Hello! 😊',
     headline: 'What happened?',
-    description: 'Share your situation openly. We will understand your issue and guide you on the right legal path.',
+    description: 'Tell us what happened in your own words. We’ll help you understand your legal options.',
     problemTitle: 'Common Problems',
     problemSub: 'Has something like this happened to you?',
-    voiceHeading: 'Hold to speak your issue',
+    voiceHeading: 'Tell us what happened',
     placeholder: 'Type your message or question here…',
   },
   hinglish: {
     badge: 'Namaste! 😊',
     headline: 'Bataiye, kya hua?',
-    description: 'Apni baat khulkar bataiye. Hum aapki pareshani samajhkar aage ka legal rasta sujhayenge.',
+    description: 'Apni baat khulkar bataiye. Hum aapki pareshani samajhkar legal options samjhayenge.',
     problemTitle: 'Kuch aam pareshaniyan',
     problemSub: 'Kya aapke saath bhi aisa hua hai?',
     voiceHeading: 'Bolkar apni baat bataiye',
-    placeholder: 'Chahein toh yahan likhein…',
+    placeholder: 'Chahein toh yahan likhein...',
   },
 }
 
-export interface StarterCard {
-  text: string
-  hint: string
-  icon: typeof STARTER_ICONS.refund.icon
+export const LANGUAGE_TAG: Record<Language, string> = { hi: 'hi', en: 'en', hinglish: 'hi-Latn' }
+
+export const CHAT_COPY = {
+  hi: {
+    subtitle: 'Nyay Saathi एक AI सहायक है।',
+    case: 'आपका केस',
+    roleplayLocked: 'पहले अपना केस बताइए, फिर Roleplay खुलेगा।',
+    restoreError: 'पुरानी चैट लोड नहीं हो पाई। फिर से कोशिश करें।',
+    restoreRetry: 'फिर से कोशिश करें',
+    restoring: 'चैट लोड हो रही है…',
+    micHelper: 'माइक दबाकर रखें और बोलें',
+    micLabel: 'बोलने के लिए माइक या स्पेस दबाकर रखें',
+    connecting: 'माइक जुड़ रहा है…',
+    listening: 'सुन रहे हैं',
+    release: 'पूरा करने के लिए छोड़ें। रद्द करने के लिए Esc दबाएँ।',
+    finishing: 'आपकी बात लिखी जा रही है…',
+    microphoneUnavailable: 'माइक इस्तेमाल करने की अनुमति नहीं मिली। चाहें तो अपनी बात लिखें।',
+    noSpeech: 'आवाज़ सुनाई नहीं दी। माइक दबाकर बोलें, फिर छोड़ें।',
+    transcriptionFailed: 'आपकी बात लिखी नहीं जा सकी। फिर से कोशिश करें या अपनी बात लिखें।',
+    attach: 'दस्तावेज़ या फ़ोटो जोड़ें',
+    message: 'संदेश',
+    send: 'भेजें',
+    sendError: 'संदेश नहीं भेजा जा सका। आपका लिखा संदेश सुरक्षित है।',
+    uploading: 'फ़ाइल अपलोड हो रही है…',
+    disclaimer: 'यह सिर्फ़ सामान्य कानूनी जानकारी है, वकील की सलाह नहीं।',
+  },
+  en: {
+    subtitle: 'Nyay Saathi is an AI assistant.',
+    case: 'Your case',
+    roleplayLocked: 'Describe your case first to unlock Roleplay.',
+    restoreError: 'Could not load your chat. Please try again.',
+    restoreRetry: 'Try again',
+    restoring: 'Loading your chat…',
+    micHelper: 'Press and hold the mic while you speak',
+    micLabel: 'Hold to talk, or hold Space',
+    connecting: 'Connecting microphone…',
+    listening: 'Listening',
+    release: 'Release to finish. Press Esc to cancel.',
+    finishing: 'Finishing transcript…',
+    microphoneUnavailable: 'Microphone permission was not available.',
+    noSpeech: 'No speech was picked up. Hold the mic and speak, then release.',
+    transcriptionFailed: 'Transcription failed. Please try again or type your message.',
+    attach: 'Attach a document or photo',
+    message: 'Message',
+    send: 'Send message',
+    sendError: 'Could not send. Your draft is preserved.',
+    uploading: 'Uploading and extracting…',
+    disclaimer: 'This is general legal information. For legal advice, speak to a lawyer.',
+  },
+  hinglish: {
+    subtitle: 'Nyay Saathi ek AI sahayak hai.',
+    case: 'Aapka case',
+    roleplayLocked: 'Pehle apna case batayein, phir Roleplay khulega',
+    restoreError: 'Purani chat load nahi ho paayi. Phir se koshish karein.',
+    restoreRetry: 'Phir try karein',
+    restoring: 'Chat load ho rahi hai…',
+    micHelper: 'Mic daba kar rakhein aur bolein',
+    micLabel: 'Bolne ke liye mic ya Space daba kar rakhein',
+    connecting: 'Mic connect ho raha hai…',
+    listening: 'Sun rahe hain',
+    release: 'Poora hone par chhod dein. Cancel karne ke liye Esc dabayein.',
+    finishing: 'Aapki baat likhi ja rahi hai…',
+    microphoneUnavailable: 'Mic ki permission nahi mili. Chahein toh apni baat likhein.',
+    noSpeech: 'Awaaz sunai nahi di. Mic daba kar bolein, phir chhod dein.',
+    transcriptionFailed: 'Aapki baat likhi nahi ja saki. Phir try karein ya apni baat likhein.',
+    attach: 'Document ya photo attach karein',
+    message: 'Message',
+    send: 'Bhejein',
+    sendError: 'Message nahi bheja ja saka. Aapka draft abhi bhi yahan hai.',
+    uploading: 'File upload ho rahi hai…',
+    disclaimer: 'Yeh sirf general legal jaankari hai, wakeel ki salah nahi.',
+  },
 }
 
-export const STARTER_CARDS: Record<Language, StarterCard[]> = {
-  hi: [
-    {
-      text: 'बैंक ने मेरे पैसे रोक रखे हैं',
-      hint: '',
-      icon: STARTER_ICONS.refund.icon,
-    },
-    {
-      text: 'सामान लौटाया, पर पैसे वापस नहीं मिले',
-      hint: '',
-      icon: STARTER_ICONS.defective.icon,
-    },
-  ],
-  en: [
-    {
-      text: 'The bank has held my money / blocked account',
-      hint: '',
-      icon: STARTER_ICONS.refund.icon,
-    },
-    {
-      text: 'Returned goods, but refund not received',
-      hint: '',
-      icon: STARTER_ICONS.defective.icon,
-    },
-  ],
-  hinglish: [
-    {
-      text: 'Bank ne mere paise hold kar rakhe hain',
-      hint: '',
-      icon: STARTER_ICONS.refund.icon,
-    },
-    {
-      text: 'Saman return kiya, par refund nahi mila',
-      hint: '',
-      icon: STARTER_ICONS.defective.icon,
-    },
-  ],
-}
+export const STARTER_CARDS = [
+  { icon: Landmark, text: {
+    hi: 'बैंक ने मेरे पैसे रोक रखे हैं…', en: 'My bank has put a hold on my money…',
+    hinglish: 'Bank ne mere paise hold kar rakhe hain...',
+  } },
+  { icon: Undo2, text: {
+    hi: 'सामान लौटाया, पर पैसे वापस नहीं मिले…', en: 'I returned an item but didn’t get a refund…',
+    hinglish: 'Saman return kiya, par refund nahi mila...',
+  } },
+  { icon: ShieldAlert, text: {
+    hi: 'मेरे साथ ऑनलाइन धोखाधड़ी हुई है…', en: 'I think I was scammed online…',
+    hinglish: 'Mere saath online fraud hua hai...',
+  } },
+  { icon: Briefcase, text: {
+    hi: 'मुझे समय पर तनख़्वाह नहीं मिली…', en: 'I haven’t been paid my salary…',
+    hinglish: 'Mujhe salary time par nahi mili...',
+  } },
+]
 
 // Unambiguous Hinglish marker tokens that do not collide with standard English words.
 const HINGLISH_UNAMBIGUOUS = new Set([

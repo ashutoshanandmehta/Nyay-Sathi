@@ -45,6 +45,7 @@ describe('chat interface',()=>{
     })
     const origUUID=crypto.randomUUID
     vi.spyOn(crypto,'randomUUID').mockReturnValue('req-fixed' as `${string}-${string}-${string}-${string}-${string}`)
+    localStorage.setItem('nyay_preferred_language', 'en')
     try{
       const view=render(<App/>)
       const scoped=within(view.container)
@@ -60,6 +61,7 @@ describe('chat interface',()=>{
       expect(scoped.queryByText('Immediate Protective Advisory')).toBeNull()
       expect(scoped.getAllByText('Call 112 if safe.')).toHaveLength(1)
     }finally{
+      localStorage.removeItem('nyay_preferred_language')
       crypto.randomUUID=origUUID
       vi.restoreAllMocks()
       cleanup()

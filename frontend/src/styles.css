@@ -1968,38 +1968,83 @@ a:focus-visible,
 /* The welcome screen shares the app palette with a softer, focused hierarchy. */
 .chat-shell.welcome-mode {
   overflow-y: auto;
-  background: radial-gradient(ellipse at 50% 34%, #e4f2eb 0, transparent 58%), #fafbf8;
+  background:
+    radial-gradient(ellipse 490px 240px at 0% 100%, transparent 66%, #d5e5db 66.4%, transparent 67%, transparent 79%, #d8e8de 79.4%, transparent 80%),
+    radial-gradient(ellipse at 3% 90%, #e6f4f0, transparent 44%),
+    radial-gradient(ellipse at 98% 5%, #e6f4f0, transparent 42%),
+    #faf9f6;
 }
 .welcome-mode .topbar {
   flex-shrink: 0;
-  background: rgb(250 251 248 / 90%);
+  position: sticky;
+  top: 0;
+  background: rgb(250 249 246 / 95%);
   border-bottom-color: rgb(46 125 109 / 10%);
 }
+.roleplay-help { position: relative; flex-shrink: 0; }
+.roleplay-help .locked { cursor: pointer; opacity: 1; }
+.roleplay-hint {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  right: 0;
+  width: max-content;
+  max-width: min(240px, 45vw);
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--evergreen);
+  color: var(--surface);
+  box-shadow: var(--shadow-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.restore-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 14px;
+  background: var(--danger-tint);
+  color: var(--danger);
+  font-size: 13px;
+}
+.restore-banner button {
+  padding: 5px 9px;
+  min-height: 36px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font-weight: 600;
+}
+.restore-loading { text-align: center; margin: 8px 16px 0; font-size: 13px; color: var(--muted); }
 .welcome-mode .messages { flex: 0 0 auto; overflow: visible; }
-.welcome-mode .message-column { width: min(700px, calc(100% - 48px)); padding: 52px 0 0; }
-.welcome-copy { font-family: 'Noto Sans Devanagari', sans-serif; text-align: center; }
-.welcome-copy h1 {
+.welcome-mode .message-column { width: min(680px, calc(100% - 40px)); padding: clamp(24px, 4vh, 46px) 0 0; }
+.welcome-copy { text-align: center; }
+.welcome-copy .welcome-greeting {
   display: inline-block;
-  padding: 8px 16px 5px;
+  padding: 5px 12px;
   border: 1px solid #d6e8df;
   border-radius: 100px;
   background: #eef6f0;
   color: #316958;
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 600;
-  margin: 0 0 22px;
+  margin: 0 0 10px;
 }
-.welcome-copy h2 { font-size: clamp(27px, 3vw, 38px); line-height: 1.5; letter-spacing: -.035em; margin: 0 0 14px; }
-.welcome-copy p { max-width: 510px; margin: 0 auto; color: var(--muted); font-size: 16px; line-height: 1.95; }
+.welcome-copy h1 { font-size: clamp(28px, 4vw, 46px); line-height: 1.2; letter-spacing: -.035em; margin: 0 0 12px; }
+.welcome-description { max-width: 460px; margin: 0 auto; color: var(--muted); font-size: 15px; line-height: 1.65; text-wrap: pretty; }
 .welcome-mode .welcome-composer {
   position: relative;
+  z-index: auto;
   inset: auto;
-  width: min(700px, calc(100% - 48px));
+  width: min(680px, calc(100% - 40px));
   margin: 0 auto;
   padding: 0 0 28px;
   background: transparent;
 }
-.welcome-voice { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 36px 0 26px; }
+.welcome-voice { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 32px 0 20px; }
 .welcome-voice .mic-button {
   width: 100px;
   height: 100px;
@@ -2013,8 +2058,15 @@ a:focus-visible,
 .welcome-voice .mic-button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 0 0 11px #e4f0e8, 0 0 0 12px #d8e7de, 0 16px 32px rgb(29 84 69 / 23%); }
 .welcome-voice .mic-button.listening { background: #286b56; box-shadow: 0 0 0 calc(10px + var(--level, 0) * 12px) #cfe8db; }
 .welcome-voice .mic-button:disabled { opacity: .55; cursor: default; }
-.welcome-voice h2 { font-size: 20px; font-weight: 600; margin: 26px 0 6px; }
+.welcome-voice h2 { font-size: 18px; font-weight: 600; margin: 20px 0 4px; }
 .welcome-voice p { color: var(--muted); font-size: 14px; margin: 0; }
+.welcome-voice .composer-status { font-size: 13px; }
+.attachment-control { position: relative; }
+.attachment-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.attachment-input:disabled { cursor: default; }
+.attachment-control:focus-within, .composer button:focus-visible, .roleplay-help button:focus-visible,
+.topbar .language-pill:focus-within { outline: 2px solid var(--jade-ink); outline-offset: 2px; }
+.composer textarea { font-family: inherit; }
 .welcome-composer .composer {
   min-height: 64px;
   padding: 10px;
@@ -2025,38 +2077,45 @@ a:focus-visible,
 }
 .welcome-composer .composer:focus-within { border-color: #77a992; box-shadow: 0 0 0 3px #e0eee5, 0 6px 24px rgb(30 67 51 / 5%); }
 .welcome-composer .composer textarea { font-size: 15px; min-width: 0; }
-.welcome-composer .composer textarea::placeholder { color: #77847b; opacity: 1; }
+.welcome-composer .composer textarea::placeholder { color: var(--muted); opacity: 1; }
 .welcome-composer .send { background: #286651; border-radius: 13px; }
 .welcome-composer .send:disabled { background: #edf2ed; color: #7a8b80; }
-.common-problems { margin-top: 30px; font-family: 'Noto Sans Devanagari', sans-serif; }
+.common-problems { margin-top: 24px; }
 .common-problems h2 { font-size: 17px; font-weight: 600; margin: 0 0 5px; }
 .common-problems p { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
-.common-problems .starters { margin: 0; grid-template-columns: 1fr 1fr; gap: 12px; }
+.common-problems .starters { margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .common-problems .starters button {
-  min-height: 86px;
-  padding: 18px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  min-height: 66px;
+  padding: 10px 12px;
   border: 1px solid #dfe7df;
   border-radius: 18px;
   background: rgb(255 255 255 / 85%);
   box-shadow: 0 2px 3px rgb(30 67 51 / 2%);
 }
-.common-problems .starters button:hover { border-color: #91b6a2; background: #f5faf5; box-shadow: 0 6px 16px rgb(30 67 51 / 6%); }
-.common-problems .starter-title-row { gap: 12px; }
-.common-problems .starter-title { font-size: 15px; font-weight: 500; line-height: 1.7; }
+.common-problems .starters button:hover:not(:disabled) { border-color: #91b6a2; background: #f5faf5; box-shadow: 0 6px 16px rgb(30 67 51 / 6%); }
+.common-problems .starters button:disabled { opacity: .55; cursor: default; }
+.common-problems .starter-title { font-size: 14px; font-weight: 500; line-height: 1.45; }
 .common-problems .starter-icon { width: 36px; height: 36px; padding: 9px; border-radius: 11px; background: #eaf3ed; color: #35715a; transform: none; }
 .common-problems button:nth-child(2) .starter-icon { background: #faf0e2; color: #916b30; }
-.common-problems .starter-chevron { width: 16px; color: #82978a; }
-.welcome-composer .fine-print { border-top: 1px solid #e3e9e1; margin-top: 28px; padding-top: 19px; color: #66776b; font-size: 12px; }
-.welcome-mode button:focus-visible { outline: 3px solid #79ac94; outline-offset: 4px; }
+.common-problems .starter-chevron { width: 16px; color: var(--muted); transform: none; }
+.fine-print { font-size: 12px; line-height: 1.5; }
+.welcome-composer .fine-print { border-top: 1px solid #dce5e1; margin-top: 18px; padding-top: 12px; }
+.welcome-mode button:focus-visible { outline: 2px solid var(--jade-ink); outline-offset: 3px; }
 @media (max-width: 800px) {
-  .welcome-mode .message-column { padding-top: 32px; }
-  .welcome-mode .top-actions > button { display: none; }
-  .welcome-copy h1 { font-size: 16px; margin-bottom: 18px; }
-  .welcome-copy p { font-size: 15px; }
-  .welcome-voice { padding-top: 30px; }
-  .welcome-voice .mic-button { width: 90px; height: 90px; }
-  .common-problems .starters { grid-template-columns: 1fr; gap: 10px; }
-  .common-problems .starters button { min-height: 72px; padding: 14px 16px; }
+  .sidebar:not(.open) { visibility: hidden; }
+  .welcome-mode .top-actions .language-pill { display: none; }
+  .topbar .topbar-roleplay-btn, .topbar .topbar-case-btn { min-height: 42px; padding: 6px 8px; }
+  .topbar .topbar-roleplay-btn > span { display: none; }
+  .welcome-mode .topbar-case-btn { font-size: 12px; white-space: nowrap; }
+  .welcome-mode .case-title > span { display: block; line-height: 1.15; }
+  .welcome-voice { padding-top: 26px; }
+  .welcome-voice .mic-button { width: 82px; height: 82px; }
+  .common-problems .starters { grid-template-columns: 1fr; gap: 8px; }
+  .common-problems .starters button { min-height: 54px; }
+  .welcome-composer .composer textarea { font-size: 16px; }
   .welcome-mode .welcome-composer { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2290,16 +2349,17 @@ a:focus-visible,
 
 /* Quick language switcher bar on welcome screen */
 .welcome-lang-selector {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 6px;
   background: #f0f6f2;
   border: 1px solid #d7e8de;
   border-radius: 99px;
   padding: 3px 6px;
-  margin: 0 auto 16px;
+  margin: 0 auto 14px;
 }
-.welcome-lang-selector span {
+.welcome-lang-selector > span {
   font-size: 12px;
   font-weight: 500;
   color: #4b6a5e;
@@ -2320,7 +2380,7 @@ a:focus-visible,
   background: #e3efe8;
   color: #1d4638;
 }
-.welcome-lang-btn.active {
+.welcome-lang-btn[aria-pressed='true'] {
   background: #ffffff;
   color: #1d4638;
   font-weight: 600;

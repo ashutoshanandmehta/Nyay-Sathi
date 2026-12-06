@@ -37,8 +37,8 @@ describe('Language intro selection options', () => {
     for (const lang of ['hi', 'en', 'hinglish'] as const) {
       expect(WELCOME_CONTENT[lang].headline).toBeTruthy()
       expect(WELCOME_CONTENT[lang].problemTitle).toBeTruthy()
-      expect(STARTER_CARDS[lang].length).toBeGreaterThanOrEqual(2)
-      expect(STARTER_CARDS[lang][0].text).toBeTruthy()
+      expect(STARTER_CARDS).toHaveLength(4)
+      expect(STARTER_CARDS.every(card => card.text[lang].trim())).toBe(true)
     }
   })
 })

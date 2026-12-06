@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   BookOpen,
-  ChevronDown,
   Cpu,
   FileText,
   Languages,
@@ -20,14 +19,14 @@ import {
 import { api } from './api'
 import { apiFetch } from './byok'
 import Composer from './components/Composer'
-import { AgentWorkflowPanel, CasePanel, Drawer, KnowledgeBasePanel, Sources } from './components/Drawer'
+import { CasePanel, Drawer, Sources } from './components/Drawer'
 import LanguageIntroModal from './components/LanguageIntroModal'
 import MessageView from './components/MessageView'
 import PracticePanel from './components/PracticePanel'
 import SettingsPanel, { type SettingsTab } from './components/SettingsPanel'
 import Sidebar from './components/Sidebar'
-import { getTopicMeta, STARTER_ICONS } from './icons'
-import { detectLanguage, STARTER_CARDS, WELCOME_CONTENT } from './language'
+import { getTopicMeta } from './icons'
+import { CHAT_COPY, detectLanguage, LANGUAGE_TAG, WELCOME_CONTENT } from './language'
 import type { AgentWorkflow, Conversation, Detail, KnowledgeBase, Language, Message, Source, SafetyMessage, StreamEvent } from './types'
 
 export default function App(){
@@ -36,7 +35,13 @@ export default function App(){
   const [settingsTab,setSettingsTab]=useState<SettingsTab>('devspace')
   const [streamEvents,setStreamEvents]=useState<StreamEvent[]>([])
   const [knowledge,setKnowledge]=useState<KnowledgeBase|null>(null),[workflow,setWorkflow]=useState<AgentWorkflow|null>(null)
-  const [language,setLanguage]=useState<Language>(()=>{try{return (localStorage.getItem('nyay_preferred_language') as Language)||'hi'}catch{return 'hi'}})
+  const [language,setLanguage]=useState<Language>(()=>{
+    try {
+      const stored = localStorage.getItem('nyay_preferred_language')
+      if (stored === 'hi' || stored === 'en' || stored === 'hinglish') return stored
+    } catch {}
+    return 'hi'
+  })
   const [showLanguageModal,setShowLanguageModal]=useState<boolean>(()=>{try{return !localStorage.getItem('nyay_language_chosen')}catch{return false}})
   const [sending,setSending]=useState(false),[error,setError]=useState(''),[menu,setMenu]=useState(false)
   const [devspace,setDevspace]=useState(false)
@@ -46,7 +51,12 @@ export default function App(){
   const [lastDuration, setLastDuration] = useState<number | null>(null)
   const [progress,setProgress]=useState('Saving your message…')
   const [safety,setSafety]=useState<SafetyMessage[]>([])
+  const [restoreStatus, setRestoreStatus] = useState<'loading' | 'failed' | 'ready'>('loading')
+  const [roleplayHintOpen, setRoleplayHintOpen] = useState(false)
   const initialized=useRef(false)
+  const restoreInFlight = useRef(false)
+  const restoreCaseId = useRef<string | undefined>(undefined)
+  const preferredLanguage = useRef(language)
   function onProgress(event:StreamEvent){
     setStreamEvents(prev=>[...prev,{...event,timestamp:new Date().toLocaleTimeString()}])
     if(event.type==='safety'&&event.content_id&&event.text&&event.request_id){
@@ -70,6 +80,7 @@ export default function App(){
   stageLabels.web_search='Searching relevant public sources…'
   stageLabels.web_fetch='Reading supporting pages and documents…'
   function handleLanguageSelect(newLang: Language){
+    preferredLanguage.current = newLang
     setLanguage(newLang)
     try {
       localStorage.setItem('nyay_preferred_language', newLang)
@@ -77,16 +88,67 @@ export default function App(){
     } catch {}
     setShowLanguageModal(false)
   }
-  async function initialise(){try{const boot=await api.bootstrap();setDevspace(Boolean(boot.devspace_enabled));const list=await api.list();setItems(list);if(list[0])await select(list[0].id);else await makeNew()}catch(e){setError((e as Error).message)}}
+  async function initialise() {
+    if (restoreInFlight.current) return
+    const languageAtStart = preferredLanguage.current
+    restoreInFlight.current = true
+    setRestoreStatus('loading')
+    try {
+      const boot = await api.bootstrap()
+      setDevspace(Boolean(boot.devspace_enabled))
+      const list = await api.list()
+      setItems(list)
+      if (!restoreCaseId.current) {
+        const pathId = location.pathname.match(/^\/chat\/([^/]+)\/?$/)?.[1]
+        restoreCaseId.current = list.find(item => item.id === pathId)?.id ?? list[0]?.id
+      }
+      if (!restoreCaseId.current) {
+        const newChat = await api.create(preferredLanguage.current)
+        restoreCaseId.current = newChat.id
+        setItems([...list, newChat])
+      }
+      const restored = await api.detail(restoreCaseId.current)
+      openCase(restored)
+      if (restored.messages.length && preferredLanguage.current === languageAtStart) {
+        setLanguage(restored.conversation.language)
+      }
+      restoreCaseId.current = undefined
+      setRestoreStatus('ready')
+    } catch {
+      setRestoreStatus('failed')
+    } finally {
+      restoreInFlight.current = false
+    }
+  }
   async function refresh(){const list=await api.list();setItems(list)}
-  async function makeNew(){try{const c=await api.create(language);await refresh();await select(c.id);setSidebar(false)}catch(e){setError((e as Error).message)}}
-  async function select(id:string){try{const d=await api.detail(id);attachments.current=[];setSafety(d.safety_messages||[]);setActive(id);setDetail(d);setLanguage(d.conversation.language);setSidebar(false);history.replaceState({},'',`/chat/${id}`)}catch(e){setError((e as Error).message);void makeNew()}}
+  async function makeNew(){if(restoreStatus!=='ready')return;try{const c=await api.create(language);await refresh();await select(c.id);setSidebar(false)}catch(e){setError((e as Error).message)}}
+  function openCase(d: Detail) {
+    attachments.current = []
+    setSafety(d.safety_messages || [])
+    setActive(d.conversation.id)
+    setDetail(d)
+    setSidebar(false)
+    setRoleplayHintOpen(false)
+    history.replaceState({}, '', `/chat/${d.conversation.id}`)
+  }
+  async function select(id: string) {
+    try {
+      const d = await api.detail(id)
+      openCase(d)
+      if (d.messages.length) setLanguage(d.conversation.language)
+      setError('')
+      setRestoreStatus('ready')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
   async function send(text:string){
     if(!active||sending)return false
     const detected = detectLanguage(text)
     let activeLang = language
     if (detected && detected !== language) {
       activeLang = detected
+      preferredLanguage.current = detected
       setLanguage(detected)
       try {
         localStorage.setItem('nyay_preferred_language', detected)
@@ -146,6 +208,9 @@ export default function App(){
   async function speech(m:Message){const response=await apiFetch(`/api/conversations/${active}/messages/${m.id}/speech`,{method:'POST',credentials:'include',headers:{'X-CSRF-Token':decodeURIComponent(document.cookie.split('; ').find(x=>x.startsWith('nyay_csrf='))?.split('=')[1]||'')}});if(!response.ok){setError('Audio could not be created. The text answer is still available.');return}new Audio(URL.createObjectURL(await response.blob())).play()}
   const isNewChat = !detail?.messages.length
   const messages=detail?.messages || []
+  const copy = CHAT_COPY[language]
+  const welcome = WELCOME_CONTENT[language]
+  const languageTag = LANGUAGE_TAG[language]
   const hasSufficientContext = Boolean(
     detail &&
     detail.messages.some(m => m.role === 'assistant' && m.status === 'complete') &&
@@ -154,7 +219,7 @@ export default function App(){
   return <div className="app-shell">
     <Sidebar open={sidebar} items={items} active={active} onNew={makeNew} onSelect={select} onClose={()=>setSidebar(false)} onKnowledge={showKnowledge} onWorkflow={showWorkflow} onRename={renameCase} onDelete={deleteCase} onDevspace={devspace?showDevspace:undefined} onSettings={showSettings} isStreaming={sending} streamEvents={streamEvents}/>{sidebar&&<div className="scrim" onClick={()=>setSidebar(false)}/>}
     <main className={`chat-shell ${isNewChat ? 'welcome-mode' : ''}`}>
-      <header className="topbar">
+      <header className="topbar" lang={languageTag}>
         <button className="menu-button" onClick={()=>setSidebar(true)} aria-label="Open chat history"><Menu/></button>
         <button className="mobile-new" onClick={makeNew} aria-label="New chat"><Plus/></button>
         <div className="case-title">
@@ -171,7 +236,7 @@ export default function App(){
               )
             })()}
           </div>
-          <span>Nyay Saathi एक AI सहायक है।</span>
+          <span>{copy.subtitle}</span>
         </div>
         <div className="top-actions">
           <div className="language-pill" title="Response language / भाषा">
@@ -183,16 +248,28 @@ export default function App(){
             </select>
           </div>
           {hasSufficientContext?(
-            <button onClick={()=>setPanel('roleplay')} className="topbar-roleplay-btn unlocked" title="Practice roleplay with opposing stakeholders">
+            <button onClick={()=>setPanel('roleplay')} className="topbar-roleplay-btn unlocked" aria-label="Roleplay" title="Practice roleplay with opposing stakeholders">
               <Swords size={16} aria-hidden="true"/> <span>Roleplay</span>
             </button>
           ):(
-            <button disabled className="topbar-roleplay-btn locked" title="Describe your situation first to unlock Roleplay">
-              <Lock size={15} aria-hidden="true"/> <span>Roleplay</span>
-            </button>
+            <div className="roleplay-help"
+              onMouseEnter={() => setRoleplayHintOpen(true)}
+              onMouseLeave={e => { if (!e.currentTarget.contains(document.activeElement)) setRoleplayHintOpen(false) }}>
+              <button type="button" className="topbar-roleplay-btn locked" aria-label="Roleplay"
+                aria-describedby="roleplay-hint" aria-expanded={roleplayHintOpen}
+                onFocus={() => setRoleplayHintOpen(true)}
+                onBlur={() => setRoleplayHintOpen(false)}
+                onClick={() => setRoleplayHintOpen(true)}
+                onKeyDown={e => { if (e.key === 'Escape') setRoleplayHintOpen(false) }}>
+                <Lock size={15} aria-hidden="true"/> <span>Roleplay</span>
+              </button>
+              <span className="roleplay-hint" id="roleplay-hint" role="tooltip" hidden={!roleplayHintOpen}>
+                {copy.roleplayLocked}
+              </span>
+            </div>
           )}
-          <button onClick={()=>setPanel('case')} className="topbar-case-btn" title="Open Your case panel">
-            <PanelRight size={17} aria-hidden="true"/> <span>Your case</span>
+          <button onClick={()=>setPanel('case')} className="topbar-case-btn" aria-label={copy.case} title={copy.case} disabled={!detail}>
+            <PanelRight size={17} aria-hidden="true"/> <span>{copy.case}</span>
           </button>
           <div className="menu-wrap">
             <button aria-label="Case menu" onClick={()=>setMenu(!menu)}><MoreHorizontal/></button>
@@ -206,23 +283,27 @@ export default function App(){
           </div>
         </div>
       </header>
+      {restoreStatus === 'failed' && (
+        <div className="restore-banner" lang={languageTag}>
+          <span role="alert">{copy.restoreError}</span>
+          <button type="button" onClick={() => void initialise()}>{copy.restoreRetry}</button>
+        </div>
+      )}
+      {restoreStatus === 'loading' && <p className="restore-loading" role="status" lang={languageTag}>{copy.restoring}</p>}
       <section className="messages" aria-live="polite"><div className="message-column">
-        {isNewChat&&(()=>{
-          const welcomeContent = WELCOME_CONTENT[language] || WELCOME_CONTENT.hi
-          return (
-            <div className="welcome-copy" lang={language}>
-              <div className="welcome-lang-selector" role="radiogroup" aria-label="Quick language selector">
-                <span>भाषा / Lang:</span>
-                <button type="button" className={`welcome-lang-btn ${language === 'hi' ? 'active' : ''}`} onClick={() => handleLanguageSelect('hi')}>हिन्दी</button>
-                <button type="button" className={`welcome-lang-btn ${language === 'en' ? 'active' : ''}`} onClick={() => handleLanguageSelect('en')}>English</button>
-                <button type="button" className={`welcome-lang-btn ${language === 'hinglish' ? 'active' : ''}`} onClick={() => handleLanguageSelect('hinglish')}>Hinglish</button>
+        {isNewChat && (
+            <div className="welcome-copy" lang={languageTag}>
+              <div className="welcome-lang-selector" role="group" aria-labelledby="welcome-language-label">
+                <span id="welcome-language-label"><span lang="hi">भाषा</span> / <span lang="en">Lang:</span></span>
+                <button type="button" className="welcome-lang-btn" lang="hi" aria-pressed={language === 'hi'} onClick={() => handleLanguageSelect('hi')}>हिन्दी</button>
+                <button type="button" className="welcome-lang-btn" lang="en" aria-pressed={language === 'en'} onClick={() => handleLanguageSelect('en')}>English</button>
+                <button type="button" className="welcome-lang-btn" lang="en" aria-pressed={language === 'hinglish'} onClick={() => handleLanguageSelect('hinglish')}>Hinglish</button>
               </div>
-              <h1>{welcomeContent.badge}</h1>
-              <h2>{welcomeContent.headline}</h2>
-              <p>{welcomeContent.description}</p>
+              <p className="welcome-greeting">{welcome.badge}</p>
+              <h1>{welcome.headline}</h1>
+              <p className="welcome-description">{welcome.description}</p>
             </div>
-          )
-        })()}
+        )}
         {messages.map((m, idx) => {
           const isLatestAssistant = m.role === 'assistant' && idx === messages.length - 1
           return (
@@ -271,35 +352,7 @@ export default function App(){
           </div>
         )}{error&&<div className="inline-error" role="alert">{error}</div>}<div ref={bottom}/>
       </div></section>
-      <Composer key={active} welcome={isNewChat} language={language} disabled={sending||!active} onSend={send} onUpload={(id)=>attachments.current.push(id)} onRemove={id=>{attachments.current=attachments.current.filter(x=>x!==id)}}>
-        {isNewChat&&(()=>{
-          const welcomeContent = WELCOME_CONTENT[language] || WELCOME_CONTENT.hi
-          const starters = STARTER_CARDS[language] || STARTER_CARDS.hi
-          return (
-            <section className="common-problems" lang={language} aria-labelledby="common-problems-title">
-              <h2 id="common-problems-title">{welcomeContent.problemTitle}</h2>
-              <p>{welcomeContent.problemSub}</p>
-              <div className="starters">
-                {starters.map(s=>{
-                  const Icon = s.icon
-                  return (
-                    <button key={s.text} onClick={()=>send(s.text)}>
-                      <div className="starter-content">
-                        <div className="starter-title-row">
-                          <Icon size={16} className="starter-icon" aria-hidden="true" />
-                          <span className="starter-title">{s.text}</span>
-                        </div>
-                        {s.hint&&<small className="starter-hint">{s.hint}</small>}
-                      </div>
-                      <ChevronDown size={15} className="starter-chevron" aria-hidden="true" />
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-          )
-        })()}
-      </Composer>
+      <Composer key={active} welcome={isNewChat} language={language} disabled={sending||!active} onSend={send} onUpload={(id)=>attachments.current.push(id)} onRemove={id=>{attachments.current=attachments.current.filter(x=>x!==id)}}/>
     </main>
     {showLanguageModal && (
       <LanguageIntroModal
@@ -308,6 +361,6 @@ export default function App(){
         onClose={() => setShowLanguageModal(false)}
       />
     )}
-    {panel&&<Drawer title={panel==='case'?'Your case':panel==='sources'?'Sources':panel==='settings'?(settingsTab==='knowledge'?'Knowledge Base':settingsTab==='workflow'?'Agent Workflow':settingsTab==='key'?'Your OpenAI key':'Settings'):panel==='roleplay'?'Roleplay':'Drafts'} hideHeader={panel==='roleplay'} onClose={()=>setPanel(null)}>{panel==='settings'?<SettingsPanel initialTab={settingsTab} onTabChange={setSettingsTab} knowledge={knowledge} workflow={workflow} devspaceEnabled={devspace} onLoadKnowledge={async()=>{try{setKnowledge(await api.knowledgeBase())}catch(e){setError((e as Error).message)}}} onLoadWorkflow={async()=>{try{setWorkflow(await api.agentWorkflow())}catch(e){setError((e as Error).message)}}} onDevspaceSaved={()=>{}}/>:panel==='roleplay'&&detail?<PracticePanel caseId={active} language={language} onClose={()=>setPanel(null)}/>:panel==='case'&&detail?<CasePanel detail={detail} onRefresh={()=>{if(active)void select(active)}} onImported={cid=>{void refresh().then(()=>select(cid))}}/>:panel==='sources'?<Sources sources={sources} focus={sourceFocus}/>:<div className="panel-content">{detail?.drafts.map(d=><section className="draft" key={d.id}><h3>{d.title}</h3><small>{d.status} · version {d.version}</small><textarea defaultValue={d.content}/></section>)}{!detail?.drafts.length&&<p>No drafts yet. Ask me to draft a factual seller email or complaint.</p>}</div>}</Drawer>}
+    {panel&&<Drawer title={panel==='case'?copy.case:panel==='sources'?'Sources':panel==='settings'?(settingsTab==='knowledge'?'Knowledge Base':settingsTab==='workflow'?'Agent Workflow':settingsTab==='key'?'Your OpenAI key':'Settings'):panel==='roleplay'?'Roleplay':'Drafts'} hideHeader={panel==='roleplay'} onClose={()=>setPanel(null)}>{panel==='settings'?<SettingsPanel initialTab={settingsTab} onTabChange={setSettingsTab} knowledge={knowledge} workflow={workflow} devspaceEnabled={devspace} onLoadKnowledge={async()=>{try{setKnowledge(await api.knowledgeBase())}catch(e){setError((e as Error).message)}}} onLoadWorkflow={async()=>{try{setWorkflow(await api.agentWorkflow())}catch(e){setError((e as Error).message)}}} onDevspaceSaved={()=>{}}/>:panel==='roleplay'&&detail?<PracticePanel caseId={active} language={language} onClose={()=>setPanel(null)}/>:panel==='case'&&detail?<CasePanel detail={detail} onRefresh={()=>{if(active)void select(active)}} onImported={cid=>{void refresh().then(()=>select(cid))}}/>:panel==='sources'?<Sources sources={sources} focus={sourceFocus}/>:<div className="panel-content">{detail?.drafts.map(d=><section className="draft" key={d.id}><h3>{d.title}</h3><small>{d.status} · version {d.version}</small><textarea defaultValue={d.content}/></section>)}{!detail?.drafts.length&&<p>No drafts yet. Ask me to draft a factual seller email or complaint.</p>}</div>}</Drawer>}
   </div>
 }
