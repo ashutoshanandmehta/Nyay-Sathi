@@ -94,3 +94,12 @@ Initial targets, not promises: direct routine replies under one second warm, sho
 | Unknown-date / wrong-state legal assertions | 8 if publication allowed | Keep applicability/publication gate; safe discovery only until confirmed |
 | Broader native/visual document coverage | 5 within the disclosed bounded slice | Two visual pages, 50 native pages; show exact omissions and request relevant remaining pages |
 | GraphRAG, new reranker, new paid infrastructure | 2 for deferred optimization | No demonstrated benefit to the core path; backend owner defers pending measured need |
+
+
+## Implementation update — 7 December 2026
+
+The core routes, recovery, context, document jobs and renderer described above have been implemented. See `agent-runtime-fixes-status.md` for exact release IDs and residual severity. Final integrated checks passed 111 tests in 23 files, production build and strict hosted-source type checking. Live observations include a 0.842s warm no-model greeting in Tokyo, 4.246s cold, a 17.954s reviewed consumer scenario, 12.493s native-text document reanalysis and a 30.278s cited legal answer with a source gap. These are small synthetic observations with different cache/provider states, not p50/p95 or proof of quality parity.
+
+Live verification exposed a more important quality issue than output formatting: a legacy Rules paraphrase was linked to an Act PDF and mixed legal text with an unverified escalation interpretation. The record is quarantined, its cached matches invalidated, and re-ingestion skips it. Original Rules pages remain available. Generated summaries/playbooks and unreviewed precedents are discovery material, not original legal authority; raw legal text is prioritized within the same six-span context budget. The source drawer describes an excerpt plus context rather than falsely promising a verbatim original for every field. Source bindings and judicial treatment still need ongoing content-owner review.
+
+The source-gap tail remains open. The next optimization should measure whether the stronger preference for complete original provisions prevents extra search/generation rounds, then assess shorter review verdicts on a multilingual set. Keep claim review and applicability checks; do not label a single 18-second run as a universal speed result. A fully signed-in private-original/scan upload still needs end-to-end validation; browser extraction and hosted native-text analysis were verified separately.

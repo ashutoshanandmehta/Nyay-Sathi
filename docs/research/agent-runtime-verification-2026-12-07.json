@@ -1,0 +1,34 @@
+{
+  "application_commit": "efff2b0932e08b64ff0695909213a954700be25b",
+  "production_deployment": "dpl_FXCWQ7i6cYKXjaUAUpnTSVrvY5pA",
+  "url": "https://nyay-sathi-sage.vercel.app/",
+  "api_version": 25,
+  "api_fingerprint": "dcd4b1a7142934a0bc8276e4bde1827e9ef7caa76a61313733aca6397368f4a7",
+  "frontend_tests": {
+    "passed": 111,
+    "files": 23
+  },
+  "build": "passed",
+  "edge_typecheck": "passed",
+  "observations_ms": {
+    "automatic_greetings": [
+      3611,
+      4007
+    ],
+    "tokyo_greeting_cold": 4246,
+    "tokyo_greeting_warm": 842,
+    "consumer_before_compact_review_cold_cache": 26272,
+    "consumer_after_compact_review_warm_cache": 17954,
+    "native_text_reanalysis": 12493,
+    "general_cited_answer_with_source_gap": 30278
+  },
+  "greeting_model_calls": 0,
+  "consumer_model_calls": 2,
+  "general_cited_answer_model_calls": 3,
+  "synthetic_provider_ledger_estimate_usd": 0.1754963,
+  "interpretation": "Small synthetic probes with different cache/provider states; not percentiles or proof of quality parity. Fully signed-in private-original/vision flow remains unverified.",
+  "protected_v2": {
+    "deployment_unchanged": "dpl_8GDkh16Pt3wHE8mTNxSJXgbZz6EF",
+    "sso_enabled": true
+  }
+}

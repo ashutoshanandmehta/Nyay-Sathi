@@ -15,7 +15,7 @@ The API advanced v17 → v18 → v19 → v21 during this work. Actual hosted bas
 
 ## Verification
 
-- Final frontend regression before the last integration: **106 tests passed in 22 files**; TypeScript/frontend production build and strict hosted-source check passed. New assertions cover no-model routing, pure event reads, contextual replies, dates/states, document quotes/page bounds, native DOCX, response/citation rendering, regional URL/cursor handling and SQL authorization/leases/budget settlement/revocation/ambiguous paid submissions.
+- Final integrated frontend regression: **111 tests passed in 23 files**; TypeScript/frontend production build and strict hosted-source check passed. New assertions cover no-model routing, pure event reads, contextual replies, dates/states, document quotes/page bounds, native DOCX, response/citation rendering, regional URL/cursor handling and SQL authorization/leases/budget settlement/revocation/ambiguous paid submissions.
 - Browser: actual compressed PDF text recovered; separate two-page markers retained; DOCX invoice text recovered; third scanned page explicitly unprocessed with two visual frames. At 390px, page width remained 390px, four typed blocks and one draft rendered, and citation controls worked. Evidence: `frontend/output/mobile-response.jpg`.
 - Hosted SQL: additive migration `20261207175337_agent_runtime_documents_and_recovery`; quarantine migration `20261207181346_quarantine_unverified_grievance_proposition`. Worker/economic/context RPCs deny anon/authenticated; jobs are service-only. Conditional minute scheduler is active, and idle next-delay is null.
 - Recovery: a synthetic greeting was admitted directly into the durable queue. Internal recovery returned HTTP 202 and the greeting completed with **zero model calls**, without browser polling to execute it.
@@ -40,6 +40,10 @@ Synthetic request details and raw metrics are local ignored artifacts under `fro
 
 ## Release
 
-Hosted schema repair and API have been applied. The final frontend deployment, branch head, API fingerprint and protected-V2 comparison are appended after observing the actual release result. No claim of universal subsecond legal answers or full quality parity is made.
+Released application commit: `efff2b0932e08b64ff0695909213a954700be25b` (main and `codex/agent-runtime-fixes`). Vercel production deployment `dpl_FXCWQ7i6cYKXjaUAUpnTSVrvY5pA` is READY, and the `nyay-sathi-sage.vercel.app` alias resolves to it. Its published bundle includes regional routing, the new document import flow and typed response blocks. The authenticated application API is Supabase `nyay-api` **v25**, fingerprint `dcd4b1a7142934a0bc8276e4bde1827e9ef7caa76a61313733aca6397368f4a7`; health returned OK in Tokyo.
+
+Protected V2 remains on `dpl_8GDkh16Pt3wHE8mTNxSJXgbZz6EF`, with SSO protection enabled. Its project settings/deployment were not changed. The temporary local dev server was stopped. Synthetic tests recorded an estimated **$0.1754963** in the existing shared provider ledger, not a provider billing receipt; hosting plans and the $5/day project cap were not upgraded. After testing, pending turn/document work was zero; 33 successful recovery checks had generated one internal HTTP response (the intentional recovery test), not idle repeated worker calls.
+
+The later documentation-only commit records this observed application release; it does not change application behavior. No claim of universal subsecond legal answers or full quality parity is made.
 
 Supabase CLI bootstrap failed twice in this environment. Connected MCP applied migrations and supplied their authoritative versions; no migration timestamp was invented. Baseline Supabase advisor notices remain for the public vector extension, the intentionally reviewer-callable editorial function, password-protection configuration and service-only RLS tables. This repair does not weaken those protections.
