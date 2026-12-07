@@ -1,4 +1,4 @@
-import type { AgentWorkflow, CaseRecord, Conversation, Detail, DevspaceData, DevspaceSaveResult, DevspaceValue, DriveFolderInfo, DriveManifestRecord, EscalationBundle, GmailApproval, GmailDispatch, GmailEvidenceMessage, GoogleProviderConnection, KnowledgeBase, Language, PracticeScenario, PracticeSession, PracticeTurn, RoleplayChatResponse, RoleplaySetup, RoleplayStartResponse, StreamEvent, SubmissionAuditStep, UserActionItem, VerifiedContact } from './types'
+import type { AgentWorkflow, CaseRecord, Conversation, Detail, DevspaceData, DevspaceSaveResult, DevspaceValue, DocumentAnalysis, DriveFolderInfo, DriveManifestRecord, EscalationBundle, GmailApproval, GmailDispatch, GmailEvidenceMessage, GoogleProviderConnection, KnowledgeBase, Language, PracticeScenario, PracticeSession, PracticeTurn, RoleplayChatResponse, RoleplaySetup, RoleplayStartResponse, StreamEvent, SubmissionAuditStep, UserActionItem, VerifiedContact } from './types'
 import { apiFetch } from './byok'
 import { backendConfig } from './backend'
 
@@ -172,7 +172,9 @@ export const api = {
     }
     if(!completed)throw new Error('Connection interrupted. Your message may still be processing; retry safely.')
   },
-  correctAttachment:(cid:string,id:string,extracted_text:string)=>call(`/api/conversations/${cid}/attachments/${id}`,{method:'PATCH',body:JSON.stringify({extracted_text})}),
+  correctAttachment:(cid:string,id:string,extracted_text:string)=>call<{updated:boolean;analysis?:DocumentAnalysis;contradictions_detected?:unknown[]}>(`/api/conversations/${cid}/attachments/${id}`,{method:'PATCH',body:JSON.stringify({extracted_text})}),
+  reanalyzeAttachment:(cid:string,id:string)=>call<{attachment_id:string;analysis:DocumentAnalysis;contradictions_detected:unknown[];proposed_fact_keys:string[]}>(`/api/conversations/${cid}/attachments/${id}/reanalyze`,{method:'POST',body:'{}'}),
+  attachmentPreviewUrl:(cid:string,id:string)=>`/api/conversations/${cid}/attachments/${id}/preview`,
   setAttachmentConsent:(cid:string,id:string,consented:boolean)=>call<{attachment_id:string;consent_status:'consented'|'withheld'}>(`/api/conversations/${cid}/attachments/${id}/consent`,{method:'POST',body:JSON.stringify({consented})}),
   upload: async (id: string, file: File) => { const body=new FormData(); body.append('file',file); return call<AttachmentUpload>(`/api/conversations/${id}/attachments`,{method:'POST',body}) },
   transcribe: async (file: File) => { const body=new FormData(); body.append('file',file); return call<{transcript:string}>('/api/audio/transcribe',{method:'POST',body}) },
@@ -252,4 +254,4 @@ export const api = {
   },
 }
 
-interface AttachmentUpload { id:string; filename:string; extraction_status:string }
+interface AttachmentUpload { id:string; filename:string; extraction_status:string; analysis?:DocumentAnalysis|null; contradictions_detected?:unknown[]; proposed_fact_keys?:string[] }

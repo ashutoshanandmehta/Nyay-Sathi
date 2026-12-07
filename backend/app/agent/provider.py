@@ -6,6 +6,7 @@ from openai import BadRequestError, OpenAI
 from openai.lib._pydantic import to_strict_json_schema
 
 from app.agent.contracts import ActionPlan, AgentAnswer, AgentReview, RepairPatch, ResearchRequest
+from app.documents.contracts import DocumentReadRequest
 from app.services.model_calls import model_calls, normalize_usage
 
 
@@ -16,6 +17,20 @@ def research_tool():
         "description": "Research focused Indian legal questions. Return fetched supporting passages, not snippets. Use only sanitized public legal questions; no personal data.",
         "strict": True,
         "parameters": to_strict_json_schema(ResearchRequest),
+    }
+
+
+def read_case_document_tool():
+    return {
+        "type": "function",
+        "name": "read_case_document",
+        "description": (
+            "Read specific pages, search passages, or visually inspect an uploaded case document "
+            "or image that the user has consented to share. Use when you need exact clause wording, "
+            "later PDF pages, or a closer visual check of a defect photo/receipt/stamp."
+        ),
+        "strict": True,
+        "parameters": to_strict_json_schema(DocumentReadRequest),
     }
 
 
@@ -120,6 +135,7 @@ class ResponsesProvider:
         *,
         review=False,
         allow_tools=True,
+        has_documents=False,
         stage="primary",
         schema=None,
         prompt_cache_key=None,
@@ -129,12 +145,15 @@ class ResponsesProvider:
             schema = RepairPatch if stage == "repair" else (AgentReview if review else AgentAnswer)
         model = self.settings.openai_review_model if review else self.settings.openai_chat_model
         schema_json = to_strict_json_schema(schema)
+        active_tools = [research_tool(), safety_tool()]
+        if has_documents:
+            active_tools.append(read_case_document_tool())
         size = (
             len(json.dumps(items, ensure_ascii=False).encode())
             + len(instructions.encode())
             + len(json.dumps(schema_json).encode())
             + (
-                len(json.dumps([research_tool(), safety_tool()]).encode())
+                len(json.dumps(active_tools).encode())
                 if allow_tools and not review
                 else 0
             )
@@ -171,7 +190,7 @@ class ResponsesProvider:
         if prompt_cache_key:
             kwargs["prompt_cache_key"] = prompt_cache_key
         if allow_tools and not review:
-            kwargs.update(tools=[research_tool(), safety_tool()], parallel_tool_calls=False)
+            kwargs.update(tools=active_tools, parallel_tool_calls=False)
         if settings.agent_reasoning_effort and model not in self.no_reasoning_models:
             kwargs["reasoning"] = {"effort": settings.agent_reasoning_effort}
         try:

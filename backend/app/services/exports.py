@@ -124,7 +124,20 @@ def export_payload(
         "summary": summary,
         "case_memory": memory.model_dump(mode="json"),
         "evidence": [
-            {k: a.get(k) for k in ("id", "filename", "mime_type", "extraction_status")}
+            {
+                **{k: a.get(k) for k in ("id", "filename", "mime_type", "extraction_status")},
+                **(
+                    {
+                        "document_type": a["analysis"].get("document_type", "other"),
+                        "summary": a["analysis"].get("summary", ""),
+                        "quality_status": a["analysis"].get("quality_status", "legible"),
+                        "checklist_tags": a["analysis"].get("checklist_tags", []),
+                        "extracted_fields": a["analysis"].get("extracted_fields", [])[:12],
+                    }
+                    if isinstance(a.get("analysis"), dict)
+                    else {}
+                ),
+            }
             for a in attachments
         ],
         "drafts": [

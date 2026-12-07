@@ -69,6 +69,26 @@ CREATE TABLE IF NOT EXISTS attachment_consents (
   updated_at TEXT NOT NULL,
   PRIMARY KEY(conversation_id, attachment_id)
 );
+CREATE TABLE IF NOT EXISTS document_analyses (
+  attachment_id TEXT PRIMARY KEY REFERENCES attachments(id) ON DELETE CASCADE,
+  conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  analysis_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS document_chunks (
+  chunk_id TEXT NOT NULL,
+  attachment_id TEXT NOT NULL REFERENCES attachments(id) ON DELETE CASCADE,
+  conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  page INTEGER NOT NULL,
+  section_title TEXT,
+  start_offset INTEGER NOT NULL,
+  end_offset INTEGER NOT NULL,
+  extraction_method TEXT NOT NULL DEFAULT 'unknown',
+  text_encrypted TEXT NOT NULL,
+  embedding_json TEXT,
+  PRIMARY KEY(attachment_id, chunk_id)
+);
+CREATE INDEX IF NOT EXISTS idx_document_chunks_conv ON document_chunks(conversation_id, attachment_id);
 CREATE TABLE IF NOT EXISTS quality_review_consents (
   conversation_id TEXT PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE,
   opted_in INTEGER NOT NULL DEFAULT 0,
@@ -762,7 +782,106 @@ class Database:
                 "INSERT OR REPLACE INTO attachment_consents VALUES (?, ?, ?, ?)",
                 (cid, data["id"], consent_status, now()),
             )
+            if isinstance(data.get("analysis"), dict):
+                enc_analysis = self.encrypt_case_field(
+                    cid, json.dumps(data["analysis"], ensure_ascii=False), _connection=c
+                )
+                c.execute(
+                    "INSERT OR REPLACE INTO document_analyses VALUES (?, ?, ?, ?)",
+                    (data["id"], cid, enc_analysis, now()),
+                )
+            if isinstance(data.get("chunks"), list):
+                self._replace_chunks_conn(c, cid, data["id"], data["chunks"])
         return {**data, "consent_status": consent_status}
+
+    def _replace_chunks_conn(
+        self,
+        conn: sqlite3.Connection,
+        cid: str,
+        attachment_id: str,
+        chunks: list[dict[str, Any]],
+    ) -> None:
+        conn.execute(
+            "DELETE FROM document_chunks WHERE conversation_id=? AND attachment_id=?",
+            (cid, attachment_id),
+        )
+        for ch in chunks:
+            span = ch.get("span") or {}
+            start_off = int(ch.get("start", span.get("start", 0)))
+            end_off = int(ch.get("end", span.get("end", start_off)))
+            enc_text = self.encrypt_case_field(cid, ch.get("text", ""), _connection=conn)
+            emb = ch.get("embedding")
+            emb_json = json.dumps(emb) if isinstance(emb, list) and emb else None
+            conn.execute(
+                """INSERT OR REPLACE INTO document_chunks
+                   (chunk_id, attachment_id, conversation_id, page, section_title,
+                    start_offset, end_offset, extraction_method, text_encrypted, embedding_json)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    ch["chunk_id"],
+                    attachment_id,
+                    cid,
+                    int(ch.get("page", 1)),
+                    ch.get("section_title"),
+                    start_off,
+                    end_off,
+                    ch.get("extraction_method", "unknown"),
+                    enc_text,
+                    emb_json,
+                ),
+            )
+
+    def save_document_intelligence(
+        self,
+        owner_id: str,
+        cid: str,
+        attachment_id: str,
+        analysis: dict[str, Any],
+        chunks: list[dict[str, Any]] | None = None,
+    ) -> None:
+        self.get_conversation(owner_id, cid)
+        with self.connect() as c:
+            exists = c.execute(
+                "SELECT 1 FROM attachments WHERE id=? AND conversation_id=?",
+                (attachment_id, cid),
+            ).fetchone()
+            if not exists:
+                raise KeyError("attachment_not_found")
+            enc_analysis = self.encrypt_case_field(
+                cid, json.dumps(analysis, ensure_ascii=False), _connection=c
+            )
+            c.execute(
+                "INSERT OR REPLACE INTO document_analyses VALUES (?, ?, ?, ?)",
+                (attachment_id, cid, enc_analysis, now()),
+            )
+            if chunks is not None:
+                self._replace_chunks_conn(c, cid, attachment_id, chunks)
+
+    def stage_document_fact_proposal(
+        self,
+        cid: str,
+        attachment_id: str,
+        base_version: int,
+        proposed_facts: dict[str, Any],
+    ) -> None:
+        if not proposed_facts:
+            return
+        with self.connect() as c:
+            enc_prop = self.encrypt_case_field(
+                cid, json.dumps({"facts": proposed_facts}, ensure_ascii=False), _connection=c
+            )
+            c.execute(
+                "INSERT OR REPLACE INTO staged_case_updates VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    cid,
+                    f"doc:{attachment_id}",
+                    base_version,
+                    json.dumps(["document_intelligence"]),
+                    enc_prop,
+                    "requires_review",
+                    now(),
+                ),
+            )
 
     def set_attachment_consent(
         self, owner_id: str, cid: str, attachment_id: str, status: str
@@ -789,25 +908,88 @@ class Database:
         )
         return {"attachment_id": attachment_id, "consent_status": status, "updated_at": ts}
 
-    def attachments(self, owner_id: str, cid: str) -> list[dict[str, Any]]:
+    def attachments(
+        self, owner_id: str, cid: str, *, include_chunks: bool = False
+    ) -> list[dict[str, Any]]:
         self.get_conversation(owner_id, cid)
         with self.connect() as c:
             rows = c.execute(
-                """SELECT a.*, COALESCE(ac.status, 'consented') AS consent_status
+                """SELECT a.*,
+                          COALESCE(ac.status, 'consented') AS consent_status,
+                          da.analysis_json AS analysis_json
                    FROM attachments a
                    LEFT JOIN attachment_consents ac
                      ON ac.conversation_id=a.conversation_id AND ac.attachment_id=a.id
+                   LEFT JOIN document_analyses da
+                     ON da.conversation_id=a.conversation_id AND da.attachment_id=a.id
                    WHERE a.conversation_id=?""",
                 (cid,),
             ).fetchall()
+            chunk_map: dict[str, list[dict[str, Any]]] = {}
+            if include_chunks:
+                chunk_rows = c.execute(
+                    """SELECT * FROM document_chunks
+                       WHERE conversation_id=?
+                       ORDER BY attachment_id, page ASC, start_offset ASC""",
+                    (cid,),
+                ).fetchall()
+                for cr in chunk_rows:
+                    aid = cr["attachment_id"]
+                    chunk_map.setdefault(aid, []).append(
+                        {
+                            "chunk_id": cr["chunk_id"],
+                            "id": aid,
+                            "page": cr["page"],
+                            "section_title": cr["section_title"],
+                            "start": cr["start_offset"],
+                            "end": cr["end_offset"],
+                            "span": {"start": cr["start_offset"], "end": cr["end_offset"]},
+                            "extraction_method": cr["extraction_method"],
+                            "text": self.decrypt_case_field(cid, cr["text_encrypted"], _connection=c),
+                            "embedding": json.loads(cr["embedding_json"]) if cr["embedding_json"] else None,
+                            "trust": "documentary statement, not independent proof",
+                        }
+                    )
             out = []
             for r in rows:
                 d = dict(r)
                 d["extracted_text"] = self.decrypt_case_field(
                     cid, d.get("extracted_text", ""), _connection=c
                 )
+                raw_analysis = d.pop("analysis_json", None)
+                if raw_analysis:
+                    try:
+                        d["analysis"] = json.loads(
+                            self.decrypt_case_field(cid, raw_analysis, _connection=c)
+                        )
+                    except Exception:
+                        d["analysis"] = None
+                else:
+                    d["analysis"] = None
+                if include_chunks:
+                    doc_type = (d.get("analysis") or {}).get("document_type", "other")
+                    doc_chunks = []
+                    for ch in chunk_map.get(d["id"], []):
+                        doc_chunks.append(
+                            {
+                                **ch,
+                                "filename": d["filename"],
+                                "document_type": doc_type,
+                                "status": d.get("extraction_status"),
+                            }
+                        )
+                    if doc_chunks:
+                        d["chunks"] = doc_chunks
                 out.append(d)
             return out
+
+    def get_attachment(
+        self, owner_id: str, cid: str, attachment_id: str, *, include_chunks: bool = False
+    ) -> dict[str, Any]:
+        for item in self.attachments(owner_id, cid, include_chunks=include_chunks):
+            if item["id"] == attachment_id:
+                return item
+        raise KeyError("attachment_not_found")
 
     def update_attachment_text(
         self, owner_id: str, cid: str, attachment_id: str, text: str

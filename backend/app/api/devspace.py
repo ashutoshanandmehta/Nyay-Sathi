@@ -37,6 +37,7 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "OPENAI_CHAT_MODEL",
             "OPENAI_REVIEW_MODEL",
+            "OPENAI_DOCUMENT_MODEL",
             "OPENAI_EMBEDDING_MODEL",
             "OPENAI_TRANSCRIPTION_MODEL",
             "OPENAI_TTS_MODEL",
@@ -80,6 +81,15 @@ GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         ),
     ),
     (
+        "Document intelligence",
+        (
+            "DOCUMENT_VISION_ENABLED",
+            "DOCUMENT_INTELLIGENCE_ENABLED",
+            "DOCUMENT_MAX_VISION_PAGES",
+            "DOCUMENT_IMAGE_MAX_EDGE",
+        ),
+    ),
+    (
         "Web research",
         (
             "WEB_RESEARCH_ENABLED",
@@ -104,6 +114,7 @@ RESTART_REQUIRED = {"APP_ORIGIN"}
 MODEL_OPTIONS = {
     "OPENAI_CHAT_MODEL": ["gpt-5.6-sol", "gpt-4o", "gpt-4o-mini", "gpt-6-luna", "gpt-4.1", "gpt-4-turbo"],
     "OPENAI_REVIEW_MODEL": ["gpt-5.6-sol", "gpt-4o", "gpt-4o-mini", "gpt-6.1-sol", "gpt-4.1"],
+    "OPENAI_DOCUMENT_MODEL": ["", "gpt-4o-mini", "gpt-4o", "gpt-5.6-sol", "gpt-4.1"],
     "OPENAI_EMBEDDING_MODEL": [
         "text-embedding-3-small",
         "text-embedding-3-large",

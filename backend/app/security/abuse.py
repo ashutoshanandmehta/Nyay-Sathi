@@ -41,6 +41,11 @@ def inspect_upload_bytes(data: bytes, filename: str | None = None) -> dict[str, 
         raise ValueError("blocked_executable_filename")
     for prefix in DISGUISED_EXECUTABLE_PREFIXES:
         if data.startswith(prefix):
+            if prefix == b"PK\x03\x04":
+                from app.documents.preprocessing import is_safe_docx_zip
+
+                if is_safe_docx_zip(data):
+                    break
             raise ValueError("blocked_executable_or_archive_payload")
     if SCRIPT_POLYGLOT_RE.search(data[:65536]):
         raise ValueError("blocked_script_polyglot")

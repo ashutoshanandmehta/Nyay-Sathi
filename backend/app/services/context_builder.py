@@ -4,6 +4,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.answers.evidence import strip_citation_markers
+from app.documents.retrieval import summarize_documents_for_context
 from app.schemas.models import CaseMemory
 from app.services.evidence import EvidenceSearchService
 
@@ -45,6 +46,7 @@ class ContextBuilder:
             for key, fact in memory.facts.items()
         }
         relevant_evidence = EvidenceSearchService().search(current_message, evidence or [])
+        document_summaries = summarize_documents_for_context(evidence or [])
         ist_now = datetime.now(ZoneInfo("Asia/Kolkata"))
         last_assistant = next((m for m in reversed(recent_messages) if m.get("role") == "assistant"), {})
         last_tasks = last_assistant.get("metadata", {}).get("interpretation", {}).get("tasks", [])
@@ -116,6 +118,7 @@ class ContextBuilder:
                 for m in recent_messages[-10:]
             ],
             "relevant_evidence": relevant_evidence,
+            "document_summaries": document_summaries,
         }
         while (
             len(json.dumps(context, ensure_ascii=False)) > self.max_chars

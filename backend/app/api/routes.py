@@ -15,6 +15,11 @@ from pydantic import BaseModel, Field
 
 from app.config import Settings, get_settings
 from app.db import Database, MemoryConflict, now
+from app.documents.analyzer import DocumentIntelligenceAnalyzer
+from app.documents.contracts import DocumentAnalysis
+from app.documents.preprocessing import IMAGE_MIMES
+from app.documents.reconciliation import reconcile_document_with_memory
+from app.documents.retrieval import chunk_document
 from app.escalation.brief import formalize
 from app.escalation.bundle import build_escalation_bundle
 from app.escalation.documents import write_bundle_docx, write_bundle_pdf
@@ -1023,7 +1028,7 @@ async def _run_turn(
         recent = database.messages(owner.owner_id, conversation_id)[-12:]
         evidence = [
             a
-            for a in database.attachments(owner.owner_id, conversation_id)
+            for a in database.attachments(owner.owner_id, conversation_id, include_chunks=True)
             if a.get("consent_status") != "withheld"
             and (
                 not cfg.require_explicit_attachment_consent
@@ -1064,6 +1069,20 @@ async def _run_turn(
             "current_message": body.content,
             "language": (body.language.value if body.language else conv["language"]),
             "context": context,
+            "authorized_documents": [
+                {
+                    "id": a["id"],
+                    "filename": a["filename"],
+                    "mime_type": a["mime_type"],
+                    "extraction_status": a["extraction_status"],
+                    "extracted_text": a.get("extracted_text", ""),
+                    "metadata_json": a.get("metadata_json", "{}"),
+                    "analysis": a.get("analysis"),
+                    "chunks": a.get("chunks", []),
+                    "stored_path": a.get("stored_path"),
+                }
+                for a in evidence
+            ],
             "memory": memory.model_dump(mode="json"),
             "summary": summary,
             "passages": [],
@@ -1387,10 +1406,14 @@ async def upload_attachment(
             cfg.max_pdf_pages,
             pdf_engine=cfg.pdf_engine,
             encrypt_fn=lambda raw: database.encrypt_case_bytes(conversation_id, raw),
+            settings=cfg,
         )
         item.update({"conversation_id": conversation_id, "created_at": now()})
         saved = database.add_attachment(item, consent_status=consent)
         meta_parsed = json.loads(item["metadata_json"])
+        analysis_dict = item.get("analysis") or {}
+        analysis_obj = DocumentAnalysis.model_validate(analysis_dict)
+
         database.record_security_audit(
             "upload_scanned_and_isolated",
             owner_id=owner.owner_id,
@@ -1398,6 +1421,9 @@ async def upload_attachment(
             metadata={
                 "attachment_id": item["id"],
                 "mime_type": item["mime_type"],
+                "document_type": analysis_obj.document_type,
+                "quality_status": analysis_obj.quality_status,
+                "privacy_flags_count": len(analysis_obj.privacy_flags),
                 "consent_status": consent,
                 "prompt_injection_detected": bool(
                     (meta_parsed.get("security_scan") or {}).get("prompt_injection_detected")
@@ -1405,23 +1431,13 @@ async def upload_attachment(
             },
         )
         memory, summary = database.load_memory(owner.owner_id, conversation_id)
-        memory.evidence.append(
-            {
-                "document_id": item["id"],
-                "document_name": item["filename"],
-                "mime_type": item["mime_type"],
-                "extraction_status": item["extraction_status"],
-                "status": "private_document_unassessed",
-                "provenance": {
-                    "source_type": "document",
-                    "source_id": item["id"],
-                },
-                "may_support": [],
-                "does_not_automatically_prove": [
-                    "The truth of every statement contained in the document"
-                ],
-                "preservation": "Original retained in private envelope-encrypted case storage",
-            }
+        reconciliation = reconcile_document_with_memory(
+            memory,
+            attachment_id=item["id"],
+            filename=item["filename"],
+            mime_type=item["mime_type"],
+            extraction_status=item["extraction_status"],
+            analysis=analysis_obj,
         )
         memory.version += 1
         memory.stale_draft_ids = list(
@@ -1431,10 +1447,21 @@ async def upload_attachment(
             )
         )
         database.save_memory(conversation_id, memory, summary)
+        if reconciliation["proposed_facts"]:
+            database.stage_document_fact_proposal(
+                conversation_id,
+                item["id"],
+                memory.version,
+                reconciliation["proposed_facts"],
+            )
+        response_item = {k: v for k, v in saved.items() if k != "chunks"}
         return {
-            **saved,
+            **response_item,
             "stored_path": None,
             "metadata": meta_parsed,
+            "analysis": analysis_dict,
+            "contradictions_detected": reconciliation["contradictions_added"],
+            "proposed_fact_keys": list(reconciliation["proposed_facts"].keys()),
         }
     except KeyError as exc:
         raise http_not_found(exc) from exc
@@ -1452,18 +1479,44 @@ async def upload_attachment(
     "/conversations/{conversation_id}/attachments/{attachment_id}",
     dependencies=[Depends(csrf_guard)],
 )
-def correct_attachment(
+async def correct_attachment(
     conversation_id: str,
     attachment_id: str,
     body: AttachmentCorrection,
     request: Request,
     owner: Annotated[OwnerContext, Depends(owner_context)],
 ):
+    database = db(request)
+    cfg = live_settings(request)
     try:
-        db(request).update_attachment_text(
+        database.update_attachment_text(
             owner.owner_id, conversation_id, attachment_id, body.extracted_text
         )
-        memory, summary = db(request).load_memory(owner.owner_id, conversation_id)
+        updated = database.get_attachment(owner.owner_id, conversation_id, attachment_id)
+        meta_parsed = json.loads(updated.get("metadata_json") or "{}")
+        analysis_obj = await asyncio.to_thread(
+            DocumentIntelligenceAnalyzer(cfg).analyze,
+            filename=updated["filename"],
+            mime_type=updated["mime_type"],
+            extracted_text=updated["extracted_text"],
+            extraction_status="user_corrected",
+            metadata=meta_parsed,
+        )
+        analysis_dict = analysis_obj.model_dump(mode="json")
+        updated["analysis"] = analysis_dict
+        reindexed_chunks = chunk_document(updated)
+        database.save_document_intelligence(
+            owner.owner_id, conversation_id, attachment_id, analysis_dict, reindexed_chunks
+        )
+        memory, summary = database.load_memory(owner.owner_id, conversation_id)
+        reconciliation = reconcile_document_with_memory(
+            memory,
+            attachment_id=attachment_id,
+            filename=updated["filename"],
+            mime_type=updated["mime_type"],
+            extraction_status="user_corrected",
+            analysis=analysis_obj,
+        )
         for evidence in memory.evidence:
             if evidence.get("document_id") == attachment_id:
                 evidence["extraction_status"] = "user_corrected"
@@ -1472,18 +1525,140 @@ def correct_attachment(
                     "source_id": attachment_id,
                     "span": "user-corrected extracted text",
                 }
-                memory.version += 1
                 break
+        memory.version += 1
         memory.stale_draft_ids = list(
             dict.fromkeys(
                 memory.stale_draft_ids
-                + db(request).mark_drafts_stale(conversation_id, memory.version)
+                + database.mark_drafts_stale(conversation_id, memory.version)
             )
         )
-        db(request).save_memory(conversation_id, memory, summary)
-        return {"updated": True}
+        database.save_memory(conversation_id, memory, summary)
+        if reconciliation["proposed_facts"]:
+            database.stage_document_fact_proposal(
+                conversation_id,
+                attachment_id,
+                memory.version,
+                reconciliation["proposed_facts"],
+            )
+        return {
+            "updated": True,
+            "analysis": analysis_dict,
+            "contradictions_detected": reconciliation["contradictions_added"],
+        }
     except KeyError as exc:
         raise http_not_found(exc) from exc
+
+
+@router.post(
+    "/conversations/{conversation_id}/attachments/{attachment_id}/reanalyze",
+    dependencies=[Depends(csrf_guard)],
+)
+async def reanalyze_attachment(
+    conversation_id: str,
+    attachment_id: str,
+    request: Request,
+    owner: Annotated[OwnerContext, Depends(owner_context)],
+):
+    database = db(request)
+    cfg = live_settings(request)
+    try:
+        att = database.get_attachment(owner.owner_id, conversation_id, attachment_id)
+        meta_parsed = json.loads(att.get("metadata_json") or "{}")
+        preview_bytes: bytes | None = None
+        if att.get("mime_type") in IMAGE_MIMES and att.get("stored_path"):
+            p = Path(att["stored_path"])
+            if p.exists():
+                preview_bytes = database.decrypt_case_bytes(conversation_id, p.read_bytes())
+        analysis_obj = await asyncio.to_thread(
+            DocumentIntelligenceAnalyzer(cfg).analyze,
+            filename=att["filename"],
+            mime_type=att["mime_type"],
+            extracted_text=att.get("extracted_text", ""),
+            extraction_status=att.get("extraction_status", "complete"),
+            metadata=meta_parsed,
+            preview_image_bytes=preview_bytes,
+        )
+        analysis_dict = analysis_obj.model_dump(mode="json")
+        att["analysis"] = analysis_dict
+        reindexed_chunks = chunk_document(att)
+        database.save_document_intelligence(
+            owner.owner_id, conversation_id, attachment_id, analysis_dict, reindexed_chunks
+        )
+        memory, summary = database.load_memory(owner.owner_id, conversation_id)
+        reconciliation = reconcile_document_with_memory(
+            memory,
+            attachment_id=attachment_id,
+            filename=att["filename"],
+            mime_type=att["mime_type"],
+            extraction_status=att.get("extraction_status", "complete"),
+            analysis=analysis_obj,
+        )
+        memory.version += 1
+        database.save_memory(conversation_id, memory, summary)
+        if reconciliation["proposed_facts"]:
+            database.stage_document_fact_proposal(
+                conversation_id,
+                attachment_id,
+                memory.version,
+                reconciliation["proposed_facts"],
+            )
+        return {
+            "attachment_id": attachment_id,
+            "analysis": analysis_dict,
+            "contradictions_detected": reconciliation["contradictions_added"],
+            "proposed_fact_keys": list(reconciliation["proposed_facts"].keys()),
+        }
+    except KeyError as exc:
+        raise http_not_found(exc) from exc
+
+
+@router.get("/conversations/{conversation_id}/attachments/{attachment_id}/preview")
+def preview_attachment(
+    conversation_id: str,
+    attachment_id: str,
+    request: Request,
+    owner: Annotated[OwnerContext, Depends(owner_context)],
+):
+    """Serve an authorized, decrypted thumbnail preview for an uploaded image or PDF page 1."""
+    database = db(request)
+    cfg = live_settings(request)
+    try:
+        att = database.get_attachment(owner.owner_id, conversation_id, attachment_id)
+    except KeyError as exc:
+        raise http_not_found(exc) from exc
+
+    stored_path = att.get("stored_path")
+    if not stored_path or not Path(stored_path).exists():
+        raise HTTPException(status_code=404, detail="attachment_file_unavailable")
+
+    raw = database.decrypt_case_bytes(conversation_id, Path(stored_path).read_bytes())
+    mime = att.get("mime_type", "")
+    if mime in IMAGE_MIMES:
+        return Response(
+            content=raw,
+            media_type=mime,
+            headers={"Cache-Control": "private, max-age=300"},
+        )
+    if mime == "application/pdf":
+        from app.services.pdf_backend import open_pdf, page_image_bytes
+
+        doc = open_pdf(raw, engine=cfg.pdf_engine)
+        try:
+            if doc.page_count < 1:
+                raise HTTPException(status_code=404, detail="preview_unavailable")
+            first_page = next(iter(doc))
+            png = page_image_bytes(first_page)
+            if png is None:
+                raise HTTPException(status_code=404, detail="preview_unavailable")
+            return Response(
+                content=png,
+                media_type="image/png",
+                headers={"Cache-Control": "private, max-age=300"},
+            )
+        finally:
+            doc.close()
+    raise HTTPException(status_code=404, detail="preview_not_supported_for_mime")
 
 
 @router.post("/conversations/{conversation_id}/drafts", dependencies=[Depends(csrf_guard)])

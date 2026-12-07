@@ -12,9 +12,24 @@ export const HOLD_MS = 250
 // pressing Space on other buttons keep working as usual.
 const spaceTalks = (el: Element | null) => !el || el === document.body || el.classList.contains('mic-button')
 
-export default function Composer({disabled, initial='', onSend, onUpload, onRemove, welcome=false, language='en'}:{welcome?:boolean;disabled:boolean;initial?:string;language?:Language;onSend:(text:string)=>Promise<boolean>;onUpload:(id:string,name:string)=>void;onRemove?:(id:string)=>void}) {
-  const [text,setText]=useState(initial), [uploading,setUploading]=useState(false)
-  const [attachments,setAttachments]=useState<{id:string;name:string;status:string}[]>([]), [error,setError]=useState('')
+const DEFAULT_ATTACHMENT_PROMPT: Record<Language, string> = {
+  en: 'Please review the attached document(s) and explain how they help my case.',
+  hi: 'कृपया संलग्न दस्तावेज़ों की जांच करें और बताएं कि वे मेरे मामले में कैसे मदद करते हैं।',
+  hinglish: 'Please attached documents check karke batayein ki ye mere case mein kaise help karenge.',
+}
+
+interface PendingChip {
+  id: string
+  name: string
+  status: string
+  docType?: string
+  qualityStatus?: string
+  privacyCount?: number
+}
+
+export default function Composer({disabled, initial='', caseId, onSend, onUpload, onRemove, welcome=false, language='en'}:{welcome?:boolean;disabled:boolean;initial?:string;caseId?:string;language?:Language;onSend:(text:string)=>Promise<boolean>;onUpload:(id:string,name:string)=>void;onRemove?:(id:string)=>void}) {
+  const [text,setText]=useState(initial), [uploading,setUploading]=useState(false), [dragging,setDragging]=useState(false)
+  const [attachments,setAttachments]=useState<PendingChip[]>([]), [error,setError]=useState('')
   const [voice,setVoice]=useState<VoiceState|'idle'>('idle'), [live,setLive]=useState({final:'',partial:''})
   const [level,setLevel]=useState(0), [seconds,setSeconds]=useState(0), [hint,setHint]=useState('')
   const input=useRef<HTMLTextAreaElement>(null)
@@ -25,8 +40,59 @@ export default function Composer({disabled, initial='', onSend, onUpload, onRemo
   const currentContent = WELCOME_CONTENT[language]
   useEffect(()=>{ if(input.current){ input.current.style.height='auto'; input.current.style.height=Math.min(input.current.scrollHeight,180)+'px' } },[text])
   useEffect(()=>{ if(voice!=='listening')return; setSeconds(0); const t=setInterval(()=>setSeconds(s=>s+1),1000); return ()=>clearInterval(t) },[voice])
-  async function submit(){ if(!text.trim()||disabled||uploading||voice!=='idle')return; const snapshot=text.trim(), files=attachments;setError('');setText('');setAttachments([]);try{const ok=await onSend(snapshot);if(!ok){setText(current=>current||snapshot);setAttachments(files)}}catch{setText(current=>current||snapshot);setAttachments(files);setError(copy.sendError)} }
-  async function upload(file?:File){ if(!file||disabled)return; setUploading(true);setError(''); try{ const item=await api.upload(location.pathname.split('/').pop()||'',file); setAttachments(a=>[...a,{id:item.id,name:item.filename,status:item.extraction_status}]);onUpload(item.id,item.filename) }catch(e){setError((e as Error).message)}finally{setUploading(false)} }
+  const canSend = (Boolean(text.trim()) || attachments.length > 0) && !disabled && !uploading && voice === 'idle'
+  async function submit(){
+    if(!canSend)return
+    const raw = text.trim()
+    const snapshot = raw || DEFAULT_ATTACHMENT_PROMPT[language]
+    const files = attachments
+    setError('');setText('');setAttachments([])
+    try{
+      const ok=await onSend(snapshot)
+      if(!ok){setText(current=>current||raw);setAttachments(files)}
+    }catch{
+      setText(current=>current||raw);setAttachments(files);setError(copy.sendError)
+    }
+  }
+  async function uploadFiles(fileList: FileList | File[] | null | undefined){
+    const files = Array.from(fileList || []).filter(Boolean)
+    if(!files.length||disabled)return
+    const targetCaseId = caseId || location.pathname.split('/').pop() || ''
+    if(!targetCaseId){setError('Open or start a chat before attaching files.');return}
+    setUploading(true);setError('')
+    try{
+      for(const file of files){
+        const item=await api.upload(targetCaseId,file)
+        setAttachments(a=>[...a,{
+          id:item.id,
+          name:item.filename,
+          status:item.extraction_status,
+          docType:item.analysis?.document_type,
+          qualityStatus:item.analysis?.quality_status,
+          privacyCount:item.analysis?.privacy_flags?.length||0,
+        }])
+        onUpload(item.id,item.filename)
+      }
+    }catch(e){setError((e as Error).message)}
+    finally{setUploading(false)}
+  }
+  function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>){
+    const items = Array.from(e.clipboardData?.items || [])
+    const pastedFiles = items
+      .filter(it => it.kind === 'file')
+      .map(it => it.getAsFile())
+      .filter((f): f is File => Boolean(f))
+    if(pastedFiles.length){
+      e.preventDefault()
+      void uploadFiles(pastedFiles)
+    }
+  }
+  function handleDrop(e: React.DragEvent<HTMLDivElement>){
+    e.preventDefault()
+    setDragging(false)
+    if(disabled||uploading)return
+    if(e.dataTransfer?.files?.length) void uploadFiles(e.dataTransfer.files)
+  }
 
   function reset(){ phase.current='idle'; recording.current=null; setVoice('idle'); setLive({final:'',partial:''}); setLevel(0) }
   function press(){
@@ -116,18 +182,30 @@ export default function Composer({disabled, initial='', onSend, onUpload, onRemo
       <p>{copy.micHelper}</p>
       {feedback}
     </div>}
-    {attachments.length>0&&<div className="attachment-row">{attachments.map(a=><span className="chip" key={a.id}>{a.name} · {a.status==='complete'?'Ready':a.status.replaceAll('_',' ')}<button aria-label={`Remove ${a.name}`} onClick={()=>{setAttachments(x=>x.filter(v=>v.id!==a.id));onRemove?.(a.id)}}><X size={13}/></button></span>)}</div>}
+    {attachments.length>0&&<div className="attachment-row">{attachments.map(a=><span className={`chip ${a.qualityStatus==='blurry_or_cropped'||a.qualityStatus==='unreadable'?'chip-warn':''}`} key={a.id}>
+      <span>{a.name}</span>
+      {a.docType&&a.docType!=='other'&&<span className="chip-type">{a.docType.replaceAll('_',' ')}</span>}
+      <span>· {a.status==='complete'||a.status==='vision_complete'?'Ready':a.status.replaceAll('_',' ')}</span>
+      {a.privacyCount? <span className="chip-pii" title="Contains personal IDs; kept private">PII</span> : null}
+      <button aria-label={`Remove ${a.name}`} onClick={()=>{setAttachments(x=>x.filter(v=>v.id!==a.id));onRemove?.(a.id)}}><X size={13}/></button>
+    </span>)}</div>}
     {busy && (live.final || live.partial) && <div className="voice-live" aria-live="polite">{live.final}{live.partial && <em> {live.partial}</em>}</div>}
-    <div className={`composer ${busy?'recording':''}`}>
+    <div
+      className={`composer ${busy?'recording':''} ${dragging?'dragging':''}`}
+      onDragOver={e=>{e.preventDefault();if(!disabled&&!uploading)setDragging(true)}}
+      onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setDragging(false)}}
+      onDrop={handleDrop}
+    >
       <label className="icon-button attachment-control" title={copy.attach}>
         <Paperclip size={20} aria-hidden="true" />
-        <input className="attachment-input" type="file" aria-label={copy.attach} disabled={disabled||uploading} accept=".pdf,.png,.jpg,.jpeg,.txt" onChange={e=>{void upload(e.target.files?.[0]);e.target.value=''}}/>
+        <input className="attachment-input" type="file" multiple aria-label={copy.attach} disabled={disabled||uploading} accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.txt" onChange={e=>{void uploadFiles(e.target.files);e.target.value=''}}/>
       </label>
       <textarea ref={input} value={text} disabled={disabled} placeholder={currentContent.placeholder} aria-label={copy.message} rows={1}
         onFocus={()=>{void prewarm()}}
+        onPaste={handlePaste}
         onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit()}}}/>
       {!welcome&&micButton}
-      <button type="button" className="send" disabled={disabled||uploading||busy||!text.trim()} aria-label={copy.send} onClick={submit}><ArrowUp size={19}/></button>
+      <button type="button" className="send" disabled={!canSend} aria-label={copy.send} onClick={submit}><ArrowUp size={19}/></button>
     </div>
     {!welcome && feedback}
     {welcome && <section className="common-problems" aria-labelledby="common-problems-title">

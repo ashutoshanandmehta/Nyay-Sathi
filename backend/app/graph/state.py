@@ -20,6 +20,7 @@ class LegalAssistantState(TypedDict, total=False):
     current_message: str
     language: str
     context: dict[str, Any]
+    authorized_documents: list[dict[str, Any]]
     memory: dict[str, Any]
     summary: str
     intent: str

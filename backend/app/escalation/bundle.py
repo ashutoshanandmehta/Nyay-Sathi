@@ -154,8 +154,10 @@ def build_escalation_bundle(
             merged[key] = item
     chronology = sorted(merged.values(), key=lambda item: str(item.get("timestamp") or ""))
 
-    evidence_index = [
-        {
+    evidence_index = []
+    for a in attachments:
+        analysis = a.get("analysis") if isinstance(a.get("analysis"), dict) else None
+        entry = {
             "attachment_id": a["id"],
             "filename": a["filename"],
             "mime_type": a["mime_type"],
@@ -164,8 +166,16 @@ def build_escalation_bundle(
             "consent_status": a.get("consent_status", "consented"),
             "uploaded_at": a["created_at"],
         }
-        for a in attachments
-    ]
+        if analysis:
+            entry["document_type"] = analysis.get("document_type", "other")
+            entry["summary"] = analysis.get("summary", "")
+            entry["quality_status"] = analysis.get("quality_status", "legible")
+            entry["checklist_tags"] = analysis.get("checklist_tags", [])
+            entry["extracted_fields"] = [
+                {"label": f.get("label"), "value": f.get("value"), "page": f.get("page")}
+                for f in (analysis.get("extracted_fields") or [])[:8]
+            ]
+        evidence_index.append(entry)
 
     # Three different kinds of open point, kept apart so a lawyer reads each for what it is.
     # The assistant's own clarifying questions to the user are not included: they are

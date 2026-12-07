@@ -22,6 +22,51 @@ describe('chat interface',()=>{
   it('renders markdown without unsafe raw HTML',()=>{render(<MessageView message={{id:'m',role:'assistant',content:'**Safe** <script>alert(1)</script>',created_at:'',status:'complete',metadata:{}}} onSources={()=>{}}/>);expect(screen.getByText('Safe')).toBeInTheDocument();expect(document.querySelector('script')).toBeNull()})
   it('opens inspectable official source content',()=>{render(<Sources sources={[{source_id:'s',passage_id:'p',title:'Consumer Protection Act 2019',locator:'Section 69',text:'Two years',canonical_url:'https://www.indiacode.nic.in/',retrieved_at:'2026-11-05',limitations:'Check applicability'}]}/>);expect(screen.getByText('Section 69')).toBeInTheDocument();expect(screen.getByText('Check applicability')).toBeInTheDocument()})
   it('shows friendly case facts and evidence without internal identifiers',()=>{render(<CasePanel detail={{conversation:{id:'c',title:'Case',language:'en',created_at:'',updated_at:''},messages:[],summary:'Domain: consumer. Facts: amount=8000 [user_allegation]',attachments:[{id:'a',filename:'invoice.pdf',mime_type:'application/pdf',extraction_status:'partial',extracted_text:''}],drafts:[],case_memory:{version:2,domain:'consumer',facts:{amount:{value:'8000',status:'user_allegation'}},contradictions:[{description:'Was 18000'}],unknowns:[],actions_completed:[],evidence:[]}}}/>);expect(screen.getAllByText('8000').length).toBeGreaterThan(0);expect(screen.getByText('Partial')).toBeInTheDocument();expect(screen.getByText('Was 18000')).toBeInTheDocument();expect(screen.queryByText(/user_allegation/)).toBeNull();expect(screen.queryByText(/private upload a/)).toBeNull()})
+  it('renders structured document intelligence fields, quality notes, and masked PII warnings',()=>{
+    cleanup()
+    render(<CasePanel detail={{
+      conversation:{id:'c-doc',title:'UPI Dispute',language:'en',created_at:'',updated_at:''},
+      messages:[],summary:'',drafts:[],
+      attachments:[{
+        id:'att-upi',filename:'gpay.png',mime_type:'image/png',extraction_status:'vision_complete',extracted_text:'Paid ₹4,999 UTR 428910293847',
+        analysis:{
+          document_type:'upi_bank_statement',title:'UPI Receipt — gpay.png',
+          summary:'UPI receipt showing payment of ₹4,999 with UTR 428910293847.',
+          language_detected:'en',quality_status:'partially_legible',
+          quality_notes:['Top edge slightly cropped'],
+          extracted_fields:[{key:'amount',label:'Amount',value:'₹4,999',category:'amount',page:1,confidence:'high'},{key:'utr_reference',label:'UTR / Transaction Reference',value:'428910293847',category:'reference_id',page:1,confidence:'high'}],
+          visual_cues:[{kind:'cropped_or_partial',page:1,description:'Top status bar cut off'}],
+          privacy_flags:[{kind:'aadhaar',masked_sample:'XXXX-XXXX-9988',page:1,advice:'Use a masked Aadhaar copy when sharing externally.'}],
+          may_support:['Shows payment transfer'],checklist_tags:['payment_proof'],deadlines_or_dates:[],key_clauses:[],missing_information:[],analysis_source:'llm_vision',
+        },
+      }],
+      case_memory:{version:1,domain:'consumer',facts:{},contradictions:[],unknowns:[],actions_completed:[],evidence:[]},
+    }}/>)
+    expect(screen.getByText('Upi bank statement')).toBeInTheDocument()
+    expect(screen.getByText('₹4,999')).toBeInTheDocument()
+    expect(screen.getByText('428910293847')).toBeInTheDocument()
+    expect(screen.getByText('Top edge slightly cropped')).toBeInTheDocument()
+    expect(screen.getByText(/XXXX-XXXX-9988/)).toBeInTheDocument()
+  })
+  it('allows sending with an uploaded attachment even when the text box is empty',async()=>{
+    cleanup()
+    const send=vi.fn().mockResolvedValue(true)
+    const uploadSpy=vi.spyOn(api,'upload').mockResolvedValue({id:'att-1',filename:'bill.png',extraction_status:'vision_complete',analysis:{document_type:'invoice_receipt',title:'Invoice',summary:'Bill',language_detected:'en',quality_status:'legible',quality_notes:[],extracted_fields:[],visual_cues:[],privacy_flags:[],may_support:[],checklist_tags:[],deadlines_or_dates:[],key_clauses:[],missing_information:[],analysis_source:'llm_vision'}})
+    try{
+      render(<Composer caseId="c-1" disabled={false} onSend={send} onUpload={()=>{}}/>)
+      const fileInput=screen.getByLabelText(/Attach/i)
+      const file=new File(['img'],'bill.png',{type:'image/png'})
+      fireEvent.change(fileInput,{target:{files:[file]}})
+      await waitFor(()=>expect(screen.getByText('bill.png')).toBeInTheDocument())
+      expect(screen.getByText('invoice receipt')).toBeInTheDocument()
+      const sendBtn=screen.getByRole('button',{name:/Send/i})
+      expect(sendBtn).not.toBeDisabled()
+      fireEvent.click(sendBtn)
+      await waitFor(()=>expect(send).toHaveBeenCalledWith(expect.stringContaining('attached document')))
+    }finally{
+      uploadSpy.mockRestore()
+    }
+  })
   it('shows layered knowledge and actual indexed source counts',()=>{render(<KnowledgeBasePanel data={{corpus_version:'abc',collection_name:'law',total_passages:24,vector_index_enabled:true,vector_passages:24,retrieval_pipeline:['BM25'],knowledge_id:'consumer-v1',knowledge_version:'1',last_checked:'2026-11-05',review_status:'pending_indian_lawyer_review',scope:'Consumer disputes',separation_rule:'Private evidence stays outside the shared index.',layers:[{id:'evidence',label:'Evidence playbooks',count:7,storage:'versioned playbook'}],intake_playbooks:[],evidence_playbooks:[],procedures:[],templates:[],selected_judgments:[],lawyer_preparation:{pack_sections:[],consultation_questions:[],source_ids:[]},referrals:[],storage_map:[{store:'SQLite private case workspace',content:'User facts'}],sources:[{source_id:'act',title:'Consumer Protection Act 2019',issuing_authority:'India Code',canonical_url:'https://www.indiacode.nic.in',source_type:'statute',jurisdiction:'India',retrieved_at:'2026-11-05',verification_status:'verified_official',known_limitations:'Selected passages',passage_count:6,vector_passage_count:6,locators:['Section 35']} ]}}/>);expect(screen.getByText('24 searchable passages')).toBeInTheDocument();expect(screen.getByText('Evidence playbooks')).toBeInTheDocument();fireEvent.click(screen.getByRole('tab',{name:'sources'}));expect(screen.getAllByText('Consumer Protection Act 2019').length).toBeGreaterThan(0);expect(screen.getByText('Section 35')).toBeInTheDocument()})
   it('shows workflow branches and decision rules',()=>{render(<AgentWorkflowPanel data={{name:'flow',version:'v2',nodes:['checks','context','triage','intake','research','respond','review','revise','verify','persist','withhold'].map(id=>({id,label:id,detail:`${id} detail`})),edges:[{from:'intake',to:'research',condition:'needs_retrieval'}],decisions:[{if:'law asked',then:'retrieve'}],limits:{model_calls_per_turn:4,retrieval_expansions:1,revision_attempts:1}}}/>);expect(screen.getByText('IF needs_retrieval?')).toBeInTheDocument();expect(screen.getByText('IF review passes?')).toBeInTheDocument();expect(screen.getByText('IF verification passes?')).toBeInTheDocument();expect(screen.getByText('law asked')).toBeInTheDocument()})
   it('renders streaming safety event as an alert card rather than a duplicate message bubble',async()=>{

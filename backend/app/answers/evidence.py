@@ -69,14 +69,32 @@ class EvidenceRegistry:
                 "case_version": state["memory"].get("version", 0),
             }
         for excerpt in state.get("context", {}).get("relevant_evidence", []):
+            span = excerpt.get("span") or {}
+            start_offset = excerpt.get("start", span.get("start", 0))
             identifier = (
-                f"document:{excerpt['id']}:{excerpt.get('page', 'span')}:{excerpt.get('start', 0)}"
+                f"document:{excerpt['id']}:{excerpt.get('page', 'span')}:{start_offset}"
             )
             self.entries[identifier] = {
                 **excerpt,
                 "evidence_id": identifier,
                 "kind": "document_statement",
             }
+        for doc_summary in state.get("context", {}).get("document_summaries", []):
+            doc_id = doc_summary.get("document_id")
+            if not doc_id:
+                continue
+            identifier = f"document:{doc_id}:summary"
+            self.entries.setdefault(
+                identifier,
+                {
+                    **doc_summary,
+                    "id": doc_id,
+                    "page": 1,
+                    "text": doc_summary.get("summary") or doc_summary.get("filename", ""),
+                    "evidence_id": identifier,
+                    "kind": "document_statement",
+                },
+            )
 
     def public_ids(self):
         return {key for key, entry in self.entries.items() if entry["kind"] == "public_passage"}

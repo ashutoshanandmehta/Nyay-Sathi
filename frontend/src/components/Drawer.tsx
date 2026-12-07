@@ -59,21 +59,74 @@ const factStatusClass=(status:string)=>{
 }
 
 function EvidencePreview({attachment,caseId,onRefresh}:{attachment:Detail['attachments'][number];caseId:string;onRefresh?:()=>void}){
-  const [text,setText]=useState(attachment.extracted_text),[status,setStatus]=useState(''),[saving,setSaving]=useState(false)
+  const [text,setText]=useState(attachment.extracted_text),[status,setStatus]=useState(''),[saving,setSaving]=useState(false),[reanalyzing,setReanalyzing]=useState(false)
   const [consent,setConsent]=useState<'consented'|'withheld'>(attachment.consent_status||'consented')
-  const metadata=JSON.parse(attachment.metadata_json||'{}') as {pages?:{page:number;start:number;end:number}[]}
-  async function save(){setSaving(true);try{await api.correctAttachment(caseId,attachment.id,text);setStatus('Correction saved. Dependent drafts need review.');onRefresh?.()}catch{setStatus('Could not save. Your changes remain here.')}finally{setSaving(false)}}
+  const [previewFailed,setPreviewFailed]=useState(false)
+  const metadata=JSON.parse(attachment.metadata_json||'{}') as {pages?:{page:number;start:number;end:number;method?:string}[];embedded_instructions_untrusted?:boolean}
+  const analysis=attachment.analysis
+  const canPreview=attachment.mime_type.startsWith('image/')||attachment.mime_type==='application/pdf'
+  const readyStatus = attachment.extraction_status==='complete'||attachment.extraction_status==='vision_complete'
+  async function save(){setSaving(true);try{await api.correctAttachment(caseId,attachment.id,text);setStatus('Correction saved and document re-analyzed. Dependent drafts need review.');onRefresh?.()}catch{setStatus('Could not save. Your changes remain here.')}finally{setSaving(false)}}
+  async function reanalyze(){setReanalyzing(true);setStatus('');try{await api.reanalyzeAttachment(caseId,attachment.id);setStatus('Document intelligence refreshed.');onRefresh?.()}catch{setStatus('Could not re-analyze right now.')}finally{setReanalyzing(false)}}
   async function toggleConsent(){
     const next=consent==='consented'?false:true
     try{const res=await api.setAttachmentConsent(caseId,attachment.id,next);setConsent(res.consent_status);onRefresh?.()}catch{setStatus('Could not update attachment consent.')}
   }
-  return <details className="evidence-preview"><summary><span>{attachment.filename}</span><small><span>{attachment.extraction_status==='complete'?'Ready':humanLabel(attachment.extraction_status)}</span> · <span>{consent==='consented'?'AI consent granted':'Withheld from AI'}</span>{metadata.pages?.length?` · ${metadata.pages.length} pages`:''}</small></summary>
+  return <details className="evidence-preview"><summary>
+    <span className="evidence-summary-top">
+      <span>{attachment.filename}</span>
+      {analysis?.document_type&&analysis.document_type!=='other'&&<span className="doc-type-badge">{humanLabel(analysis.document_type)}</span>}
+    </span>
+    <small>
+      <span>{readyStatus?'Ready':humanLabel(attachment.extraction_status)}</span>
+      {' · '}
+      <span>{consent==='consented'?'AI consent granted':'Withheld from AI'}</span>
+      {metadata.pages?.length?` · ${metadata.pages.length} page${metadata.pages.length===1?'':'s'}`:''}
+      {analysis?.quality_status&&analysis.quality_status!=='legible'?` · ${humanLabel(analysis.quality_status)}`:''}
+    </small>
+  </summary>
     <div className="workspace-inline-row">
       <span className="muted">AI access to this file: <b>{consent==='consented'?'Permitted':'Withheld'}</b></span>
-      <button type="button" onClick={toggleConsent}>{consent==='consented'?'Withhold from AI':'Allow AI analysis'}</button>
+      <div className="doc-action-group">
+        <button type="button" disabled={reanalyzing} onClick={reanalyze}>{reanalyzing?'Analyzing…':'Re-analyze'}</button>
+        <button type="button" onClick={toggleConsent}>{consent==='consented'?'Withhold from AI':'Allow AI analysis'}</button>
+      </div>
     </div>
+    {canPreview&&!previewFailed&&<div className="doc-preview-thumb-wrap">
+      <img className="doc-preview-thumb" src={api.attachmentPreviewUrl(caseId,attachment.id)} alt={`Preview of ${attachment.filename}`} loading="lazy" onError={()=>setPreviewFailed(true)}/>
+    </div>}
+    {analysis&&<div className="doc-intel-card">
+      {analysis.summary&&<p className="doc-intel-summary">{analysis.summary}</p>}
+      {!!analysis.extracted_fields?.length&&<div className="doc-fields-grid">
+        {analysis.extracted_fields.slice(0,10).map((f,idx)=><div className="doc-field-item" key={`${f.key}-${idx}`}>
+          <span className="doc-field-label">{f.label}{f.page?` · p.${f.page}`:''}</span>
+          <b className="doc-field-value">{f.value}</b>
+        </div>)}
+      </div>}
+      {!!analysis.visual_cues?.length&&<div className="doc-cue-row">
+        {analysis.visual_cues.map((c,idx)=><span className="doc-cue-pill" key={`${c.kind}-${idx}`} title={c.description}>{humanLabel(c.kind)} (p.{c.page})</span>)}
+      </div>}
+      {!!analysis.quality_notes?.length&&<div className="doc-callout warn">
+        <AlertTriangle size={14} aria-hidden="true"/>
+        <div>
+          <b>Legibility / scan notes</b>
+          <ul>{analysis.quality_notes.map((n,i)=><li key={i}>{n}</li>)}</ul>
+        </div>
+      </div>}
+      {!!analysis.missing_information?.length&&<div className="doc-callout info">
+        <b>Details not clearly visible</b>
+        <ul>{analysis.missing_information.map((n,i)=><li key={i}>{n}</li>)}</ul>
+      </div>}
+      {!!analysis.privacy_flags?.length&&<div className="doc-callout privacy">
+        <ShieldCheck size={14} aria-hidden="true"/>
+        <div>
+          <b>Sensitive IDs detected (kept private)</b>
+          <ul>{analysis.privacy_flags.map((pf,i)=><li key={i}><b>{humanLabel(pf.kind)}</b> ({pf.masked_sample}): {pf.advice}</li>)}</ul>
+        </div>
+      </div>}
+    </div>}
     <p className="muted">Document contents are evidence of what is written, not independent proof of every statement.</p>
-    {metadata.pages?.map(page=><details key={page.page}><summary>Page {page.page}</summary><pre>{attachment.extracted_text.slice(page.start,page.end)||'No readable text on this page.'}</pre></details>)}
+    {metadata.pages?.map(page=><details key={page.page}><summary>Page {page.page}{page.method?` · ${humanLabel(page.method)}`:''}</summary><pre>{attachment.extracted_text.slice(page.start,page.end)||'No readable text on this page.'}</pre></details>)}
     <label>Review or correct extracted text<textarea aria-label={`Extracted text from ${attachment.filename}`} value={text} onChange={e=>setText(e.target.value)}/></label>
     {!text&&<p>Text could not be read. You can type the relevant details here or upload a clearer copy.</p>}
     <button disabled={saving||text===attachment.extracted_text} onClick={save}>{saving?'Saving…':'Save correction'}</button><p role="status">{status}</p>

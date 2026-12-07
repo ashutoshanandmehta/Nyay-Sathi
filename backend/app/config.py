@@ -32,7 +32,12 @@ class Settings(BaseSettings):
     openai_chat_model: str = "gpt-5.6-sol"
     openai_review_model: str = "gpt-5.6-sol"
     openai_planner_model: str | None = None
+    openai_document_model: str | None = None
     openai_embedding_model: str = "text-embedding-3-small"
+    document_vision_enabled: bool = True
+    document_intelligence_enabled: bool = True
+    document_max_vision_pages: int = Field(default=6, ge=1, le=20)
+    document_image_max_edge: int = Field(default=2048, ge=512, le=4096)
     openai_transcription_model: str = "gpt-transcribe"
     openai_tts_model: str = "gpt-realtime-2.1-mini"
     openai_web_search_model: str = "gpt-5.6-sol"

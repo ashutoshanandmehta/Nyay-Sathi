@@ -127,6 +127,7 @@ export default function App(){
   stageLabels.execute_tasks='Working on the parts of your request…'
   stageLabels.web_search='Searching relevant public sources…'
   stageLabels.web_fetch='Reading supporting pages and documents…'
+  stageLabels.document_read='Inspecting your uploaded document…'
   function handleLanguageSelect(newLang: Language){
     preferredLanguage.current = newLang
     setLanguage(newLang)
@@ -437,7 +438,7 @@ export default function App(){
           </div>
         )}{error&&<div className="inline-error" role="alert">{error}</div>}<div ref={bottom}/>
       </div></section>
-      <Composer key={active} welcome={isNewChat} language={language} disabled={sending||!active} onSend={send} onUpload={(id)=>attachments.current.push(id)} onRemove={id=>{attachments.current=attachments.current.filter(x=>x!==id)}}/>
+      <Composer key={active} caseId={active} welcome={isNewChat} language={language} disabled={sending||!active} onSend={send} onUpload={(id)=>{attachments.current.push(id);if(active)void api.detail(active).then(d=>setDetail(cur=>cur?.conversation.id===active?d:cur)).catch(()=>{})}} onRemove={id=>{attachments.current=attachments.current.filter(x=>x!==id)}}/>
     </main>
     {showLanguageModal && (
       <LanguageIntroModal

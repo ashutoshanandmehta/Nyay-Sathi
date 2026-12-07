@@ -2439,3 +2439,142 @@ a:focus-visible,
   box-shadow: 0 1px 4px rgb(20 60 45 / 8%);
 }
 
+
+
+/* ==========================================================================
+   DOCUMENT INTELLIGENCE LAYER UI
+   ========================================================================== */
+.composer.dragging {
+  border-color: var(--jade);
+  box-shadow: 0 0 0 3px var(--jade-tint);
+  background: var(--jade-tint);
+}
+.chip-type {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: capitalize;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--jade-tint);
+  color: var(--jade-ink);
+}
+.chip-pii {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+.chip.chip-warn {
+  border-color: var(--warning);
+  background: var(--warning-tint);
+}
+.evidence-summary-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.doc-type-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--jade-tint);
+  color: var(--jade-ink);
+  text-transform: capitalize;
+}
+.doc-action-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.doc-preview-thumb-wrap {
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg);
+  max-height: 220px;
+  display: flex;
+  justify-content: center;
+}
+.doc-preview-thumb {
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  display: block;
+}
+.doc-intel-card {
+  margin: 10px 0 12px;
+  display: grid;
+  gap: 10px;
+}
+.doc-intel-summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--evergreen);
+}
+.doc-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.doc-field-item {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 9px;
+  display: grid;
+  gap: 2px;
+}
+.doc-field-label {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.doc-field-value {
+  font-size: 12px;
+  color: var(--evergreen);
+  overflow-wrap: anywhere;
+}
+.doc-cue-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.doc-cue-pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--evergreen);
+}
+.doc-callout {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.doc-callout ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+.doc-callout.warn {
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+.doc-callout.info {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--evergreen);
+}
+.doc-callout.privacy {
+  background: var(--jade-tint);
+  color: var(--jade-ink);
+}
