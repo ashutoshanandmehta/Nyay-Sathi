@@ -37,6 +37,7 @@ import { CASES_COPY } from './cases-copy'
 import { getTopicMeta } from './icons'
 import { CHAT_COPY, detectLanguage, LANGUAGE_TAG, WELCOME_CONTENT } from './language'
 import { getSupabaseClient } from './supabase-session'
+import { getSafeErrorMessage } from './errors'
 import type { AgentWorkflow, Conversation, Detail, KnowledgeBase, Language, Message, Source, SafetyMessage, StreamEvent } from './types'
 
 type SignedInSession = Session & { user: Session['user'] & { email: string } }
@@ -208,7 +209,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
 }) {
   const [items,setItems]=useState<Conversation[]>([]),[active,setActive]=useState(''),[detail,setDetail]=useState<Detail|null>(null)
   const [sidebar,setSidebar]=useState(false),[panel,setPanel]=useState<'case'|'sources'|'drafts'|'roleplay'|'settings'|null>(null),[sources,setSources]=useState<Source[]>([]),[sourceFocus,setSourceFocus]=useState<number|undefined>()
-  const [settingsTab,setSettingsTab]=useState<SettingsTab>('devspace')
+  const [settingsTab,setSettingsTab]=useState<SettingsTab>('key')
   const [streamEvents,setStreamEvents]=useState<StreamEvent[]>([])
   const [knowledge,setKnowledge]=useState<KnowledgeBase|null>(null),[workflow,setWorkflow]=useState<AgentWorkflow|null>(null)
   const [languageModal, setLanguageModal] = useState<'initial' | 'open' | 'closed'>('initial')
@@ -328,7 +329,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     }
   }
   async function refresh(){const list=await api.list();setItems(list)}
-  async function makeNew(){if(restoreStatus!=='ready')return;try{const c=await api.create(language);await refresh();await select(c.id);setSidebar(false)}catch(e){setError((e as Error).message)}}
+  async function makeNew(){if(restoreStatus!=='ready')return;try{const c=await api.create(language);await refresh();await select(c.id);setSidebar(false)}catch(e){setError(getSafeErrorMessage(e, language))}}
   function openCase(d: Detail) {
     setSafety(d.safety_messages || [])
     setActive(d.conversation.id)
@@ -356,7 +357,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     } catch (e) {
       if (!current()) return
       if (fromSavedLink) setRestoreStatus('failed')
-      else setError((e as Error).message)
+      else setError(getSafeErrorMessage(e, language))
     }
   }
   async function send(text:string, files: string[] = []){
@@ -365,8 +366,8 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     const cid=active, req=crypto.randomUUID()
     thinkingStartRef.current = Date.now()
     setElapsedThinking(0)
-    setSending(true);setProgress('Saving your message…');setError('')
-    setStreamEvents([{stage:'saving',status:'running',timestamp:new Date().toLocaleTimeString()}])
+    setSending(true);setProgress('Understanding your question…');setError('')
+    setStreamEvents([{stage:'understanding',status:'running'}])
     pending.current={text,id:req,caseId:cid,language:activeLang,attachments:files}
     const optimistic:Message={id:req,role:'user',content:text,status:'sending',created_at:new Date().toISOString(),metadata:{attachment_ids:files}}
     setDetail(d=>d?{...d,messages:[...d.messages,optimistic]}:d)
@@ -378,11 +379,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
       await refresh();return true
     }catch(e){
       if (!textDrafts.current.get(cid)) textDrafts.current.set(cid, text)
-      const raw = (e as Error).message || ''
-      const msg = raw.toLowerCase().includes('network') || raw.toLowerCase().includes('failed to fetch')
-        ? 'Connection interrupted while streaming the response. Your message is saved; please retry.'
-        : raw
-      setError(msg)
+      setError(getSafeErrorMessage(e, activeLang, 'turn_failed'))
       setDetail(d=>d?{...d,messages:d.messages.map(m=>m.id===req?{...m,status:'failed'}:m)}:d)
       return false
     }
@@ -396,24 +393,24 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     }
   }
   // Shared by the sidebar menu and the topbar menu.
-  async function renameCase(id:string,title:string){try{await api.rename(id,title);setDetail(d=>d?.conversation.id===id?{...d,conversation:{...d.conversation,title}}:d);await refresh()}catch(e){setError((e as Error).message)}}
+  async function renameCase(id:string,title:string){try{await api.rename(id,title);setDetail(d=>d?.conversation.id===id?{...d,conversation:{...d.conversation,title}}:d);await refresh()}catch(e){setError(getSafeErrorMessage(e, language))}}
   async function deleteCase(id:string){
-    if(!confirm('Delete this chat, its evidence, drafts, and saved graph state? This cannot be undone.'))return
+    if(!confirm('Delete this chat, its uploaded documents, and drafts? This cannot be undone.'))return
     try{
       const index=items.findIndex(c=>c.id===id),rest=items.filter(c=>c.id!==id)
       await api.remove(id);setItems(rest)
       if(id===active){setDetail(null);setActive('');const next=rest[index]||rest[index-1];if(next)await select(next.id);else await makeNew()}
       await refresh()
-    }catch(e){setError((e as Error).message)}
+    }catch(e){setError(getSafeErrorMessage(e, language))}
   }
   async function remove(){setMenu(false);if(active)await deleteCase(active)}
   async function rename(){setMenu(false);if(!active||!detail)return;const title=prompt('Rename this chat',detail.conversation.title)?.trim();if(title)await renameCase(active,title)}
-  async function exportCase(format:'docx'|'pdf'|'json'){setMenu(false);if(!active)return;try{await api.downloadCaseExport(active,format)}catch(e){setError((e as Error).message||'Export failed. Please try again.')}}
-  function showSettings(tab:SettingsTab='devspace'){setSettingsTab(tab);setPanel('settings');setSidebar(false)}
-  async function showKnowledge(){showSettings('knowledge');try{setKnowledge(await api.knowledgeBase())}catch(e){setError((e as Error).message)}}
-  async function showWorkflow(){showSettings('workflow');try{setWorkflow(await api.agentWorkflow())}catch(e){setError((e as Error).message)}}
-  function showDevspace(){showSettings('devspace')}
-  async function retry(){const p=pending.current;if(!p||p.caseId!==active||sending)return;thinkingStartRef.current=Date.now();setElapsedThinking(0);setSending(true);setError('');try{await api.streamTurn(p.caseId,p.text,p.language,p.id,p.attachments,onProgress);const result=await api.detail(p.caseId);setDetail(d=>d?.conversation.id===p.caseId?result:d);pending.current=null;await refresh()}catch(e){const raw=(e as Error).message||'';const msg=raw.toLowerCase().includes('network')||raw.toLowerCase().includes('failed to fetch')?'Connection interrupted while streaming the response. Your message is saved; please retry.':raw;setError(msg)}finally{if(thinkingStartRef.current){setLastDuration(Math.max(1,Math.round((Date.now()-thinkingStartRef.current)/100)/10))};thinkingStartRef.current=null;setSending(false)}}
+  async function exportCase(format:'docx'|'pdf'|'json'){setMenu(false);if(!active)return;try{await api.downloadCaseExport(active,format)}catch(e){setError(getSafeErrorMessage(e, language))}}
+  function showSettings(tab:SettingsTab='key'){setSettingsTab(tab);setPanel('settings');setSidebar(false)}
+  async function showKnowledge(){showSettings('knowledge');try{setKnowledge(await api.knowledgeBase())}catch(e){setError(getSafeErrorMessage(e, language))}}
+  async function showWorkflow(){showSettings('workflow');try{setWorkflow(await api.agentWorkflow())}catch(e){setError(getSafeErrorMessage(e, language))}}
+  function showDevspace(){showSettings(import.meta.env.DEV ? 'devspace' : 'key')}
+  async function retry(){const p=pending.current;if(!p||p.caseId!==active||sending)return;thinkingStartRef.current=Date.now();setElapsedThinking(0);setSending(true);setError('');try{await api.streamTurn(p.caseId,p.text,p.language,p.id,p.attachments,onProgress);const result=await api.detail(p.caseId);setDetail(d=>d?.conversation.id===p.caseId?result:d);pending.current=null;await refresh()}catch(e){setError(getSafeErrorMessage(e, p.language, 'turn_failed'))}finally{if(thinkingStartRef.current){setLastDuration(Math.max(1,Math.round((Date.now()-thinkingStartRef.current)/100)/10))};thinkingStartRef.current=null;setSending(false)}}
   async function speech(m:Message){const response=await apiFetch(`/api/conversations/${active}/messages/${m.id}/speech`,{method:'POST',credentials:'include',headers:{'X-CSRF-Token':decodeURIComponent(document.cookie.split('; ').find(x=>x.startsWith('nyay_csrf='))?.split('=')[1]||'')}});if(!response.ok){setError('Audio could not be created. The text answer is still available.');return}new Audio(URL.createObjectURL(await response.blob())).play()}
   const changingChat = Boolean(requestedChatId && requestedChatId !== active && requestedChatId !== deletedChatId)
   const isNewChat = changingChat || !detail?.messages.length
@@ -585,6 +582,6 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
         onClose={() => setLanguageModal('closed')}
       />
     )}
-    {panel&&<Drawer title={panel==='case'?copy.case:panel==='sources'?'Sources':panel==='settings'?(settingsTab==='knowledge'?'Knowledge Base':settingsTab==='workflow'?'Agent Workflow':settingsTab==='key'?'Your OpenAI key':'Settings'):panel==='roleplay'?'Roleplay':'Drafts'} hideHeader={panel==='roleplay'} onClose={()=>setPanel(null)}>{panel==='settings'?<SettingsPanel initialTab={settingsTab} onTabChange={setSettingsTab} knowledge={knowledge} workflow={workflow} devspaceEnabled={devspace} onLoadKnowledge={async()=>{try{setKnowledge(await api.knowledgeBase())}catch(e){setError((e as Error).message)}}} onLoadWorkflow={async()=>{try{setWorkflow(await api.agentWorkflow())}catch(e){setError((e as Error).message)}}} onDevspaceSaved={()=>{}}/>:panel==='roleplay'&&detail?<PracticePanel caseId={active} language={language} onClose={()=>setPanel(null)}/>:panel==='case'&&detail?<CasePanel detail={detail} onRefresh={()=>{if(active)void select(active)}} onImported={cid=>{void refresh().then(()=>select(cid))}}/>:panel==='sources'?<Sources sources={sources} focus={sourceFocus}/>:<div className="panel-content">{detail?.drafts.map(d=><section className="draft" key={d.id}><h3>{d.title}</h3><small>{d.status} · version {d.version}</small><textarea defaultValue={d.content}/></section>)}{!detail?.drafts.length&&<p>No drafts yet. Ask me to draft a factual seller email or complaint.</p>}</div>}</Drawer>}
+    {panel&&<Drawer title={panel==='case'?copy.case:panel==='sources'?'Sources':panel==='settings'?(settingsTab==='knowledge'?'Legal Library':settingsTab==='workflow'?'How It Works':settingsTab==='key'?'Your OpenAI key':'Settings'):panel==='roleplay'?'Roleplay':'Drafts'} hideHeader={panel==='roleplay'} onClose={()=>setPanel(null)}>{panel==='settings'?<SettingsPanel initialTab={settingsTab} onTabChange={setSettingsTab} knowledge={knowledge} workflow={workflow} devspaceEnabled={import.meta.env.DEV && devspace} onLoadKnowledge={async()=>{try{setKnowledge(await api.knowledgeBase())}catch(e){setError(getSafeErrorMessage(e, language))}}} onLoadWorkflow={async()=>{try{setWorkflow(await api.agentWorkflow())}catch(e){setError(getSafeErrorMessage(e, language))}}} onDevspaceSaved={()=>{}}/>:panel==='roleplay'&&detail?<PracticePanel caseId={active} language={language} onClose={()=>setPanel(null)}/>:panel==='case'&&detail?<CasePanel detail={detail} onRefresh={()=>{if(active)void select(active)}} onImported={cid=>{void refresh().then(()=>select(cid))}}/>:panel==='sources'?<Sources sources={sources} focus={sourceFocus}/>:<div className="panel-content">{detail?.drafts.map(d=><section className="draft" key={d.id}><h3>{d.title}</h3><small>{d.status} · version {d.version}</small><textarea defaultValue={d.content}/></section>)}{!detail?.drafts.length&&<p>No drafts yet. Ask me to draft a factual seller email or complaint.</p>}</div>}</Drawer>}
   </div>
 }

@@ -562,7 +562,7 @@ export function createNyayApiHandler(deps: {
       emitEvent,
     } = params
 
-    await emitEvent('progress', { stage: 'saving', status: 'running' })
+    await emitEvent('progress', { stage: 'understanding', status: 'running', detail: 'Understanding your question' })
 
     const memRecord = await deps.db.loadCaseMemory(ownerId, caseId)
     const currentMemory = memRecord.memory
@@ -616,10 +616,9 @@ export function createNyayApiHandler(deps: {
     }
 
     await emitEvent('progress', {
-      stage: 'context',
+      stage: 'researching',
       status: 'running',
-      agent: 'Context & Intake Agent',
-      detail: 'Loading facts & certified knowledge pack',
+      detail: 'Checking applicable Indian laws and procedures',
     })
 
     const priorUserMessages = priorMessages
@@ -687,10 +686,9 @@ export function createNyayApiHandler(deps: {
     })
 
     await emitEvent('progress', {
-      stage: 'context',
+      stage: 'researching',
       status: 'complete',
-      passages_count: passages.length,
-      detail: `Context ready (${passages.length} legal provisions loaded)`,
+      detail: 'Relevant legal references reviewed',
     })
 
     const registry = new EvidenceRegistry({
@@ -861,10 +859,9 @@ export function createNyayApiHandler(deps: {
 
       if ((pending.length > 0 || (candidateAnswer.case_patches && candidateAnswer.case_patches.length > 0)) && deps.provider && apiKey) {
         await emitEvent('progress', {
-          stage: 'review',
+          stage: 'verifying',
           status: 'running',
-          agent: 'Verifier Agent',
-          detail: 'Verifier Agent auditing claims & legal citations',
+          detail: 'Reviewing legal accuracy and citations',
         })
         try {
           providerRequestsReserved++
@@ -1295,94 +1292,38 @@ export function createNyayApiHandler(deps: {
       return json(req, traceId, publicKnowledgeBasePayload())
     }
 
-    // GET /api/system/agent-workflow
+    // GET /api/system/agent-workflow — Static, non-technical consumer explanation of how guidance is prepared
     if (req.method === 'GET' && path === '/api/system/agent-workflow') {
       return json(req, traceId, {
-        name: 'Nyay Saathi primary-agent workflow (Supabase Edge)',
-        version: 'primary-agent-v2.0',
-        engine: 'nyay-edge-primary-agent-v2.0',
-        stages: [
-          'authenticate_and_admit_turn',
-          'immediate_durable_safety',
-          'certified_knowledge_retrieval',
-          'primary_structured_reasoning',
-          'mechanical_and_pinpoint_verification',
-          'independent_semantic_review_and_repair',
-          'case_patch_authorization',
-          'atomic_commit_and_event_replay',
-        ],
-        nodes: [
+        name: 'How NyaySaathi prepares legal guidance',
+        version: 'consumer-guide',
+        steps: [
           {
-            id: 'checks',
-            label: 'Access and request checks',
-            detail: 'Supabase Auth JWT, RLS ownership, attachments, payload-hash idempotency, and lease token.',
-          },
-          {
-            id: 'safety',
-            label: 'Immediate safety guidance',
-            detail: 'Approved protective guidance persisted before SSE emission; date-bounded contact expiry enforced.',
-          },
-          {
-            id: 'context',
-            label: 'Relevant context',
-            detail: 'Original question, scoped private evidence, dispute stage, and current date.',
-          },
-          {
-            id: 'primary',
-            label: 'Primary reasoning agent',
-            detail: 'Understands the issue, selects research, and prepares a structured answer in one logical session.',
+            id: 'understand',
+            label: '1. Understand your situation',
+            detail: 'Reviews your question, timeline, location, and any documents you choose to share.',
           },
           {
             id: 'research',
-            label: 'Selective legal research',
-            detail: 'Certified Indian statutory propositions and official authority hierarchy checks.',
+            label: '2. Check applicable Indian laws',
+            detail: 'Looks up relevant central and state statutes, official portals, procedures, and court precedents.',
           },
           {
             id: 'verify',
-            label: 'Claim checks and adaptive review',
-            detail: 'Mechanical checks always; independent semantic review for consequential legal claims and case patches.',
+            label: '3. Verify accuracy and limitations',
+            detail: 'Checks citations, effective dates, and safety precautions, and highlights where details need confirmation.',
           },
           {
-            id: 'repair',
-            label: 'Targeted repair',
-            detail: 'Only affected claims; changed consequential claims are re-verified before publication.',
-          },
-          {
-            id: 'persist',
-            label: 'Commit and deliver',
-            detail: 'Lease-fenced atomic commit, authorized case updates, draft staleness check, and replayable SSE.',
+            id: 'guide',
+            label: '4. Share clear next steps',
+            detail: 'Presents practical options, official helplines, and preparation checklists in plain English or Hindi.',
           },
         ],
-        edges: [
-          { from: 'checks', to: 'safety', condition: 'immediate danger detected' },
-          { from: 'checks', to: 'context', condition: 'authorized' },
-          { from: 'context', to: 'primary', condition: 'scoped context ready' },
-          { from: 'primary', to: 'research', condition: 'material evidence gap and budget' },
-          { from: 'research', to: 'primary', condition: 'evidence or honest limitations' },
-          { from: 'primary', to: 'verify', condition: 'draft ready' },
-          { from: 'verify', to: 'repair', condition: 'specific defects and budget remains' },
-          { from: 'repair', to: 'verify', condition: 'changed claims require fresh review' },
-          { from: 'verify', to: 'persist', condition: 'publish supported content; qualify unresolved parts' },
+        commitments: [
+          'Your personal case details and uploaded documents remain private to your account.',
+          'When an incident date or state rule is uncertain, NyaySaathi flags the limitation instead of guessing.',
+          'NyaySaathi provides legal information and procedural guidance, not formal legal representation.',
         ],
-        decisions: [
-          {
-            if: 'Independent research questions',
-            then: 'Retrieve from certified propositions with temporal applicability checks.',
-          },
-          {
-            if: 'General educational question',
-            then: 'Answer without mutating personal case memory.',
-          },
-          {
-            if: 'Search or review unavailable',
-            then: 'Preserve safe practical precautions and state the specific limitation.',
-          },
-        ],
-        limits: {
-          model_calls_per_turn: 4,
-          retrieval_expansions: 2,
-          revision_attempts: 2,
-        },
       })
     }
 
@@ -1564,7 +1505,8 @@ export function createNyayApiHandler(deps: {
         const restored = await deps.db.restoreTransferredCase(ownerId, snapshot)
         return json(req, traceId, { imported: true, conversation: restored })
       } catch (err) {
-        return json(req, traceId, { detail: err instanceof Error ? err.message : 'Transfer import failed' }, 400)
+        console.warn('Transfer import error:', err)
+        return json(req, traceId, { code: 'transfer_failed', detail: 'Could not import the transfer package. Please check your passphrase and file.' }, 400)
       }
     }
 
@@ -1968,7 +1910,8 @@ export function createNyayApiHandler(deps: {
           metadata_json: JSON.stringify(processed.metadata),
         })
       } catch (err) {
-        return json(req, traceId, { detail: err instanceof Error ? err.message : 'Upload rejected' }, 422)
+        console.warn('Attachment upload rejected:', err)
+        return json(req, traceId, { code: 'upload_rejected', detail: 'This file could not be processed. Please upload a supported PDF, image, or text document.' }, 422)
       }
     }
 
@@ -2288,23 +2231,9 @@ export function createNyayApiHandler(deps: {
       return json(req, traceId, bundle)
     }
 
-    // DevSpace (disabled on multi-tenant Supabase mobile runtime; per-user BYOK is used instead)
+    // DevSpace is not exposed on public deployments
     if (path === '/api/system/devspace') {
-      if (req.method === 'GET') {
-        return json(req, traceId, {
-          enabled: false,
-          mode: 'supabase_multi_user',
-          detail: 'Server-wide DevSpace mutation is disabled on the shared Supabase backend. Use per-user BYOK (/api/me/openai-key).',
-        })
-      }
-      if (req.method === 'POST') {
-        return json(
-          req,
-          traceId,
-          { detail: 'DevSpace settings mutation is disabled on the shared Supabase backend.' },
-          403
-        )
-      }
+      return json(req, traceId, { code: 'not_found', detail: 'Not found.' }, 404)
     }
 
     // Credential rotation compatibility endpoint

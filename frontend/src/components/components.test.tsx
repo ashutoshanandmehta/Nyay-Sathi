@@ -17,11 +17,11 @@ describe('chat interface',()=>{
     expect(screen.getByText('Here is your factual draft.')).toBeInTheDocument();expect(screen.getByRole('note')).toHaveTextContent('Some help is ready');fireEvent.click(screen.getByText('Listen'));expect(speech).toHaveBeenCalledOnce()
   })
   it('distinguishes unverified public research and unknown effective dates',()=>{render(<Sources sources={[{source_id:'w',passage_id:'wp',title:'Public procedure candidate',locator:'Public webpage',text:'Supporting excerpt',canonical_url:'https://example.edu/',retrieved_at:'2026-11-06',limitations:'Current applicability requires review',origin:'web',verification_status:'unverified_public_source',effective_date:null}]}/>);expect(screen.getByText('Public source · authority not verified')).toBeInTheDocument();expect(screen.getByText('Current applicability requires review')).toBeInTheDocument();expect(screen.getByText(/Effective date unknown/)).toBeInTheDocument();expect(screen.queryByText('Official website · web research')).toBeNull()})
-  it('keeps New chat visible and exposes system information',()=>{const onNew=vi.fn(),onSelect=vi.fn(),onKnowledge=vi.fn(),onWorkflow=vi.fn();render(<Sidebar open items={[{id:'1',title:'Refund case',language:'en',created_at:'',updated_at:''}]} active="1" onNew={onNew} onSelect={onSelect} onClose={()=>{}} onKnowledge={onKnowledge} onWorkflow={onWorkflow} isStreaming={true} streamEvents={[{stage:'primary'}]}/>);fireEvent.click(screen.getByText('New chat'));expect(onNew).toHaveBeenCalled();fireEvent.click(screen.getByText('Refund case'));expect(onSelect).toHaveBeenCalledWith('1');const settingsBtn=screen.getByRole('button',{name:'Settings'});expect(settingsBtn).toBeInTheDocument();fireEvent.click(settingsBtn);expect(onKnowledge).toHaveBeenCalled();const workflowBtn=screen.getByRole('button',{name:'Workflow'});expect(workflowBtn).toBeInTheDocument();fireEvent.click(workflowBtn);expect(onWorkflow).toHaveBeenCalled()})
+  it('keeps New chat visible and exposes user-friendly resource links without internal traces',()=>{const onNew=vi.fn(),onSelect=vi.fn(),onKnowledge=vi.fn(),onWorkflow=vi.fn();render(<Sidebar open items={[{id:'1',title:'Refund case',language:'en',created_at:'',updated_at:''}]} active="1" onNew={onNew} onSelect={onSelect} onClose={()=>{}} onKnowledge={onKnowledge} onWorkflow={onWorkflow} isStreaming={true} streamEvents={[{stage:'researching'}]}/>);fireEvent.click(screen.getByText('New chat'));expect(onNew).toHaveBeenCalled();fireEvent.click(screen.getByText('Refund case'));expect(onSelect).toHaveBeenCalledWith('1');const settingsBtn=screen.getByRole('button',{name:'Settings'});expect(settingsBtn).toBeInTheDocument();fireEvent.click(settingsBtn);expect(onKnowledge).toHaveBeenCalled();const howItWorksBtn=screen.getByRole('button',{name:'How It Works'});expect(howItWorksBtn).toBeInTheDocument();fireEvent.click(howItWorksBtn);expect(onWorkflow).toHaveBeenCalled();expect(screen.queryByText(/Trace/)).toBeNull()})
   it('clears immediately and restores a failed draft',async()=>{let finish!:(ok:boolean)=>void;const send=vi.fn(()=>new Promise<boolean>(resolve=>{finish=resolve}));render(<Composer disabled={false} onSend={send} onUpload={()=>{}}/>);const input=screen.getByLabelText('Message');fireEvent.change(input,{target:{value:'My refund is late'}});fireEvent.keyDown(input,{key:'Enter',shiftKey:false});expect(send).toHaveBeenCalledWith('My refund is late');expect(input).toHaveValue('');await act(async()=>finish(false));await waitFor(()=>expect(input).toHaveValue('My refund is late'))})
   it('renders markdown without unsafe raw HTML',()=>{render(<MessageView message={{id:'m',role:'assistant',content:'**Safe** <script>alert(1)</script>',created_at:'',status:'complete',metadata:{}}} onSources={()=>{}}/>);expect(screen.getByText('Safe')).toBeInTheDocument();expect(document.querySelector('script')).toBeNull()})
   it('opens inspectable official source content',()=>{render(<Sources sources={[{source_id:'s',passage_id:'p',title:'Consumer Protection Act 2019',locator:'Section 69',text:'Two years',canonical_url:'https://www.indiacode.nic.in/',retrieved_at:'2026-11-05',limitations:'Check applicability'}]}/>);expect(screen.getByText('Section 69')).toBeInTheDocument();expect(screen.getByText('Check applicability')).toBeInTheDocument()})
-  it('shows friendly case facts and evidence without internal identifiers',()=>{render(<CasePanel detail={{conversation:{id:'c',title:'Case',language:'en',created_at:'',updated_at:''},messages:[],summary:'Domain: consumer. Facts: amount=8000 [user_allegation]',attachments:[{id:'a',filename:'invoice.pdf',mime_type:'application/pdf',extraction_status:'partial',extracted_text:''}],drafts:[],case_memory:{version:2,domain:'consumer',facts:{amount:{value:'8000',status:'user_allegation'}},contradictions:[{description:'Was 18000'}],unknowns:[],actions_completed:[],evidence:[]}}}/>);expect(screen.getAllByText('8000').length).toBeGreaterThan(0);expect(screen.getByText('Partial')).toBeInTheDocument();expect(screen.getByText('Was 18000')).toBeInTheDocument();expect(screen.queryByText(/user_allegation/)).toBeNull();expect(screen.queryByText(/private upload a/)).toBeNull()})
+  it('shows friendly case facts and evidence without internal identifiers',()=>{render(<CasePanel detail={{conversation:{id:'c',title:'Case',language:'en',created_at:'',updated_at:''},messages:[],summary:'Domain: consumer. Facts: amount=8000 [user_allegation]',attachments:[{id:'a',filename:'invoice.pdf',mime_type:'application/pdf',extraction_status:'partial',extracted_text:''}],drafts:[],case_memory:{version:2,domain:'consumer',facts:{amount:{value:'8000',status:'user_allegation'}},contradictions:[{description:'Was 18000'}],unknowns:[],actions_completed:[],evidence:[]}}}/>);expect(screen.getAllByText('8000').length).toBeGreaterThan(0);expect(screen.getByText('Partially read')).toBeInTheDocument();expect(screen.getByText('Was 18000')).toBeInTheDocument();expect(screen.queryByText(/user_allegation/)).toBeNull();expect(screen.queryByText(/private upload a/)).toBeNull()})
   it('renders structured document intelligence fields, quality notes, and masked PII warnings',()=>{
     cleanup()
     render(<CasePanel detail={{
@@ -67,8 +67,8 @@ describe('chat interface',()=>{
       uploadSpy.mockRestore()
     }
   })
-  it('shows layered knowledge and actual indexed source counts',()=>{render(<KnowledgeBasePanel data={{corpus_version:'abc',collection_name:'law',total_passages:24,vector_index_enabled:true,vector_passages:24,retrieval_pipeline:['BM25'],knowledge_id:'consumer-v1',knowledge_version:'1',last_checked:'2026-11-05',review_status:'pending_indian_lawyer_review',scope:'Consumer disputes',separation_rule:'Private evidence stays outside the shared index.',layers:[{id:'evidence',label:'Evidence playbooks',count:7,storage:'versioned playbook'}],intake_playbooks:[],evidence_playbooks:[],procedures:[],templates:[],selected_judgments:[],lawyer_preparation:{pack_sections:[],consultation_questions:[],source_ids:[]},referrals:[],storage_map:[{store:'SQLite private case workspace',content:'User facts'}],sources:[{source_id:'act',title:'Consumer Protection Act 2019',issuing_authority:'India Code',canonical_url:'https://www.indiacode.nic.in',source_type:'statute',jurisdiction:'India',retrieved_at:'2026-11-05',verification_status:'verified_official',known_limitations:'Selected passages',passage_count:6,vector_passage_count:6,locators:['Section 35']} ]}}/>);expect(screen.getByText('24 searchable passages')).toBeInTheDocument();expect(screen.getByText('Evidence playbooks')).toBeInTheDocument();fireEvent.click(screen.getByRole('tab',{name:'sources'}));expect(screen.getAllByText('Consumer Protection Act 2019').length).toBeGreaterThan(0);expect(screen.getByText('Section 35')).toBeInTheDocument()})
-  it('shows workflow branches and decision rules',()=>{render(<AgentWorkflowPanel data={{name:'flow',version:'v2',nodes:['checks','context','triage','intake','research','respond','review','revise','verify','persist','withhold'].map(id=>({id,label:id,detail:`${id} detail`})),edges:[{from:'intake',to:'research',condition:'needs_retrieval'}],decisions:[{if:'law asked',then:'retrieve'}],limits:{model_calls_per_turn:4,retrieval_expansions:1,revision_attempts:1}}}/>);expect(screen.getByText('IF needs_retrieval?')).toBeInTheDocument();expect(screen.getByText('IF review passes?')).toBeInTheDocument();expect(screen.getByText('IF verification passes?')).toBeInTheDocument();expect(screen.getByText('law asked')).toBeInTheDocument()})
+  it('renders Legal Resource Library with official sources and zero internal storage or Chroma jargon',()=>{render(<KnowledgeBasePanel data={{last_checked:'2026-12-07',review_status:'source_verified_pending_advocate_review',scope:['Consumer disputes'],separation_rule:'Public legal references are strictly separated from your private case notes.',intake_playbooks:[],evidence_playbooks:[],procedures:[],templates:[],selected_judgments:[],lawyer_preparation:{pack_sections:[],consultation_questions:[],source_ids:[]},referrals:[],sources:[{source_id:'act',title:'Consumer Protection Act 2019',issuing_authority:'India Code',canonical_url:'https://www.indiacode.nic.in',source_type:'statute',jurisdiction:'India',retrieved_at:'2026-12-07',verification_status:'source_verified',known_limitations:'Selected passages',passage_count:6,vector_passage_count:0,locators:['Section 35']}]}}/>);expect(screen.getByText('Legal Resource Library')).toBeInTheDocument();expect(screen.queryByText(/Chroma/i)).toBeNull();expect(screen.queryByText(/Vector index/i)).toBeNull();expect(screen.queryByText(/Storage boundary/i)).toBeNull();fireEvent.click(screen.getByRole('tab',{name:'Official Sources'}));expect(screen.getAllByText('Consumer Protection Act 2019').length).toBeGreaterThan(0)})
+  it('shows non-technical How It Works guidance without internal decision rules or turn limits',()=>{render(<AgentWorkflowPanel data={{name:'How NyaySaathi prepares legal guidance',version:'consumer-guide'}}/>);expect(screen.getByText('How NyaySaathi prepares legal guidance')).toBeInTheDocument();expect(screen.getByText('1. Understand your situation')).toBeInTheDocument();expect(screen.queryByText(/IF needs_retrieval/i)).toBeNull();expect(screen.queryByText(/Decision rules/i)).toBeNull();expect(screen.queryByText(/Turn limits/i)).toBeNull()})
   it('renders streaming safety event as an alert card rather than a duplicate message bubble',async()=>{
     cleanup()
     Element.prototype.scrollIntoView=vi.fn()
@@ -280,57 +280,50 @@ describe('sidebar case actions',()=>{
     expect(onDelete).toHaveBeenCalledWith('1')
   })
 
-  it('clubs tools into bottom-left Settings and provides unified tabbed access',()=>{
+  it('clubs tools into bottom-left Settings and opens on Your key by default',()=>{
     cleanup()
     const onSettings=vi.fn()
     render(<Sidebar open items={[]} onNew={()=>{}} onSelect={()=>{}} onClose={()=>{}} onKnowledge={()=>{}} onWorkflow={()=>{}} onSettings={onSettings}/>)
     const settingsBtn=screen.getByRole('button',{name:'Settings'})
     expect(settingsBtn).toBeInTheDocument()
     fireEvent.click(settingsBtn)
-    expect(onSettings).toHaveBeenCalledWith('devspace')
+    expect(onSettings).toHaveBeenCalledWith('key')
   })
 
-  it('renders Flowinggg showing one element at a time and disappears when idle',()=>{
+  it('renders clean Research progress without raw agent traces, tool names, or Flowinggg branding',()=>{
     cleanup()
-    const repairEvents = [
+    const events = [
       {stage:'saving',status:'running'},
-      {stage:'primary',status:'running',round:1},
-      {stage:'review',status:'running'},
-      {stage:'revision',status:'running',attempt:1}
+      {stage:'primary',status:'running',tool:'legal_hybrid_search',agent:'Primary Reasoning Agent'},
+      {stage:'revision',status:'running',warning:'Verifier flagged repair → Feedback loop'}
     ]
-    const {rerender} = render(<AgentFlowWidget isStreaming={true} events={repairEvents}/>)
-    // Box title
-    expect(screen.getByText('Flowinggg')).toBeInTheDocument()
-    // Current active element
-    expect(screen.getByText('Feedback Loop')).toBeInTheDocument()
-    expect(screen.getByText('Preparing')).toBeInTheDocument()
-    expect(screen.queryByText('5/6')).toBeNull()
-    expect(screen.queryByText('Certified')).toBeNull()
-    // Other elements are not shown (only ONE element at a time)
-    expect(screen.queryByText('Context & Intake')).toBeNull()
-    expect(screen.queryByText('Primary Reasoning')).toBeNull()
+    render(<AgentFlowWidget isStreaming={true} events={events}/>)
+    expect(screen.getByText('Research progress')).toBeInTheDocument()
+    expect(screen.getByText('Verifying citations')).toBeInTheDocument()
+    expect(screen.queryByText('Flowinggg')).toBeNull()
+    expect(screen.queryByText(/Trace/)).toBeNull()
+    expect(screen.queryByText(/legal_hybrid_search/)).toBeNull()
+    expect(screen.queryByText(/Primary Reasoning Agent/)).toBeNull()
+    expect(screen.queryByText(/Verifier flagged repair/)).toBeNull()
 
-    // When idle / not streaming, widget disappears
     cleanup()
     render(<AgentFlowWidget isStreaming={false} events={[]}/>)
-    expect(screen.queryByText('Flowinggg')).toBeNull()
+    expect(screen.queryByText('Research progress')).toBeNull()
   })
 
-  it('shows the actual selected route and escalation without claiming certification',()=>{
+  it('maps internal stage names cleanly to citizen-friendly progress labels',()=>{
     cleanup()
     render(<AgentFlowWidget isStreaming events={[
       {stage:'routing', status:'complete', route:'fast'},
-      {stage:'routing', status:'complete', route:'research', previous_route:'fast'},
-      {stage:'applicability', status:'running', detail:'Checking incident date'}
+      {stage:'applicability', status:'running', detail:'Internal check'}
     ]}/>)
-    expect(screen.getByText('Research')).toBeInTheDocument()
-    expect(screen.getByText('Applicability checks')).toBeInTheDocument()
-    expect(screen.getByText('Checking incident date')).toBeInTheDocument()
-    expect(screen.queryByText(/Certified/)).toBeNull()
-    expect(screen.queryByText('8/6')).toBeNull()
+    expect(screen.getByText('Verifying citations')).toBeInTheDocument()
+    expect(screen.getByText('Step 3 of 4')).toBeInTheDocument()
+    expect(screen.queryByText('Internal check')).toBeNull()
+    expect(screen.queryByText('Research')).toBeNull()
   })
 
-  it('switches tabs smoothly in SettingsPanel',()=>{
+  it('switches tabs smoothly in SettingsPanel with consumer-friendly labels',()=>{
     cleanup()
     const onLoadKnowledge = vi.fn()
     const onLoadWorkflow = vi.fn()
@@ -346,13 +339,11 @@ describe('sidebar case actions',()=>{
       />
     )
     const tabs = screen.getAllByRole('tab').map(t => t.textContent)
-    expect(tabs).toEqual(['Your key', 'DevSpace', 'Agent Workflow', 'Knowledge Base'])
+    expect(tabs).toEqual(['Your key', 'DevSpace', 'How It Works', 'Legal Library'])
     expect(onLoadKnowledge).toHaveBeenCalled()
-    const workflowTab = screen.getByRole('tab', {name: 'Agent Workflow'})
+    const workflowTab = screen.getByRole('tab', {name: 'How It Works'})
     fireEvent.click(workflowTab)
     expect(onLoadWorkflow).toHaveBeenCalled()
-    const devspaceTab = screen.getByRole('tab', {name: 'DevSpace'})
-    expect(devspaceTab).toBeInTheDocument()
   })
 
   it('deleting the open case opens the next one',async()=>{

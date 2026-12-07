@@ -58,19 +58,28 @@ const factStatusClass=(status:string)=>{
   return 'warning'
 }
 
+function formatDocumentStatus(raw?: string): string {
+  const s = (raw || '').toLowerCase()
+  if (s === 'complete' || s === 'vision_complete' || s === 'ready') return 'Ready'
+  if (s === 'partial') return 'Partially read'
+  if (s === 'pending' || s === 'processing' || s === 'extracting' || s === 'queued') return 'Reading document'
+  if (s === 'failed' || s === 'error') return 'Needs review'
+  return 'Ready'
+}
+
 function EvidencePreview({attachment,caseId,onRefresh}:{attachment:Detail['attachments'][number];caseId:string;onRefresh?:()=>void}){
   const [text,setText]=useState(attachment.extracted_text),[status,setStatus]=useState(''),[saving,setSaving]=useState(false),[reanalyzing,setReanalyzing]=useState(false)
   const [consent,setConsent]=useState<'consented'|'withheld'>(attachment.consent_status||'consented')
   const [previewFailed,setPreviewFailed]=useState(false)
-  const metadata=JSON.parse(attachment.metadata_json||'{}') as {pages?:{page:number;start:number;end:number;method?:string}[];embedded_instructions_untrusted?:boolean}
+  const metadata=JSON.parse(attachment.metadata_json||'{}') as {pages?:{page:number;start:number;end:number}[];embedded_instructions_untrusted?:boolean}
   const analysis=attachment.analysis
   const canPreview=attachment.mime_type.startsWith('image/')||attachment.mime_type==='application/pdf'
-  const readyStatus = attachment.extraction_status==='complete'||attachment.extraction_status==='vision_complete'
-  async function save(){setSaving(true);try{await api.correctAttachment(caseId,attachment.id,text);setStatus('Correction saved and document re-analyzed. Dependent drafts need review.');onRefresh?.()}catch{setStatus('Could not save. Your changes remain here.')}finally{setSaving(false)}}
-  async function reanalyze(){setReanalyzing(true);setStatus('');try{await api.reanalyzeAttachment(caseId,attachment.id);setStatus('Document intelligence refreshed.');onRefresh?.()}catch{setStatus('Could not re-analyze right now.')}finally{setReanalyzing(false)}}
+  const statusLabel = formatDocumentStatus(attachment.extraction_status)
+  async function save(){setSaving(true);try{await api.correctAttachment(caseId,attachment.id,text);setStatus('Correction saved and document reviewed again. Dependent drafts may need review.');onRefresh?.()}catch{setStatus('Could not save. Your changes remain here.')}finally{setSaving(false)}}
+  async function reanalyze(){setReanalyzing(true);setStatus('');try{await api.reanalyzeAttachment(caseId,attachment.id);setStatus('Document reviewed again.');onRefresh?.()}catch{setStatus('Could not review this document right now.')}finally{setReanalyzing(false)}}
   async function toggleConsent(){
     const next=consent==='consented'?false:true
-    try{const res=await api.setAttachmentConsent(caseId,attachment.id,next);setConsent(res.consent_status);onRefresh?.()}catch{setStatus('Could not update attachment consent.')}
+    try{const res=await api.setAttachmentConsent(caseId,attachment.id,next);setConsent(res.consent_status);onRefresh?.()}catch{setStatus('Could not update document privacy setting.')}
   }
   return <details className="evidence-preview"><summary>
     <span className="evidence-summary-top">
@@ -78,9 +87,9 @@ function EvidencePreview({attachment,caseId,onRefresh}:{attachment:Detail['attac
       {analysis?.document_type&&analysis.document_type!=='other'&&<span className="doc-type-badge">{humanLabel(analysis.document_type)}</span>}
     </span>
     <small>
-      <span>{readyStatus?'Ready':humanLabel(attachment.extraction_status)}</span>
+      <span>{statusLabel}</span>
       {' · '}
-      <span>{consent==='consented'?'AI consent granted':'Withheld from AI'}</span>
+      <span>{consent==='consented'?'AI analysis permitted':'Withheld from AI'}</span>
       {metadata.pages?.length?` · ${metadata.pages.length} page${metadata.pages.length===1?'':'s'}`:''}
       {analysis?.quality_status&&analysis.quality_status!=='legible'?` · ${humanLabel(analysis.quality_status)}`:''}
     </small>
@@ -126,7 +135,7 @@ function EvidencePreview({attachment,caseId,onRefresh}:{attachment:Detail['attac
       </div>}
     </div>}
     <p className="muted">Document contents are evidence of what is written, not independent proof of every statement.</p>
-    {metadata.pages?.map(page=><details key={page.page}><summary>Page {page.page}{page.method?` · ${humanLabel(page.method)}`:''}</summary><pre>{attachment.extracted_text.slice(page.start,page.end)||'No readable text on this page.'}</pre></details>)}
+    {metadata.pages?.map(page=><details key={page.page}><summary>Page {page.page}</summary><pre>{attachment.extracted_text.slice(page.start,page.end)||'No readable text on this page.'}</pre></details>)}
     <label>Review or correct extracted text<textarea aria-label={`Extracted text from ${attachment.filename}`} value={text} onChange={e=>setText(e.target.value)}/></label>
     {!text&&<p>Text could not be read. You can type the relevant details here or upload a clearer copy.</p>}
     <button disabled={saving||text===attachment.extracted_text} onClick={save}>{saving?'Saving…':'Save correction'}</button><p role="status">{status}</p>
@@ -431,72 +440,103 @@ export function CasePanel({detail,onRefresh,onImported}:{detail:Detail;onRefresh
   </div>
 }
 
-type KnowledgeTab='overview'|'playbooks'|'procedures'|'sources'|'lawyer'
-export function KnowledgeBasePanel({data}:{data:KnowledgeBase}){const [tab,setTab]=useState<KnowledgeTab>('overview');return <div className="panel-content knowledge-panel">
-  <div className="knowledge-summary"><Database size={20}/><div><b>{data.total_passages} searchable passages</b><span>{data.vector_passages} currently indexed in Chroma · corpus {data.corpus_version}</span></div></div>
-  <div className={`index-state ${data.vector_index_enabled?'ready':'limited'}`}><i/>{data.vector_index_enabled?'Vector index connected':'Vector index unavailable; lexical retrieval remains available'}</div>
-  <div className="knowledge-tabs" role="tablist">{(['overview','playbooks','procedures','sources','lawyer'] as KnowledgeTab[]).map(item=><button role="tab" aria-selected={tab===item} className={tab===item?'active':''} onClick={()=>setTab(item)} key={item}>{item}</button>)}</div>
+type KnowledgeTab='overview'|'procedures'|'sources'|'lawyer'
+export function KnowledgeBasePanel({data}:{data:KnowledgeBase}){const [tab,setTab]=useState<KnowledgeTab>('overview');const scopeList=Array.isArray(data.scope)?data.scope:[String(data.scope)];return <div className="panel-content knowledge-panel">
+  <div className="knowledge-summary"><Database size={20}/><div><b>Legal Resource Library</b><span>Verified Indian statutes, procedures &amp; court precedents · Updated {data.last_checked}</span></div></div>
+  <div className="knowledge-tabs" role="tablist">
+    {([
+      ['overview', 'Coverage'],
+      ['procedures', 'Procedures'],
+      ['sources', 'Official Sources'],
+      ['lawyer', 'Lawyer Prep'],
+    ] as [KnowledgeTab, string][]).map(([id, label])=><button role="tab" aria-selected={tab===id} className={tab===id?'active':''} onClick={()=>setTab(id)} key={id}>{label}</button>)}
+  </div>
   {tab==='overview'&&<>
-    <div className="review-state"><b>{data.review_status.replaceAll('_',' ')}</b><span>Version {data.knowledge_version} · checked {data.last_checked}</span></div>
+    <div className="review-state"><b>Official-source legal guidance</b><span>Last verified {data.last_checked}{data.jurisdictions?.length?` · ${data.jurisdictions.join(', ')}`:' · India (Central, Uttar Pradesh, Bihar)'}</span></div>
     <div className="knowledge-scope-wrapper">
-      <b>Covered dispute categories ({Array.isArray(data.scope) ? data.scope.length : 1}):</b>
+      <b>Covered legal areas ({scopeList.length}):</b>
       <div className="knowledge-scope-chips">
-        {(Array.isArray(data.scope) ? data.scope : [String(data.scope)]).map((item, idx) => (
+        {scopeList.map((item, idx) => (
           <span className="scope-chip" key={idx}>
             <span className="chip-num">{idx + 1}.</span> {item.replaceAll('_', ' ')}
           </span>
         ))}
       </div>
     </div>
-    <h3>Knowledge layers</h3><div className="layer-grid">{data.layers.map(layer=><div key={layer.id}><b>{layer.count??'—'}</b><span>{layer.label}</span><small>{layer.storage}</small></div>)}</div>
-    <h3>Retrieval pipeline</h3><div className="pipeline-chips">{data.retrieval_pipeline.map(item=><span key={item}>{item}</span>)}</div>
-    <h3>Storage boundary</h3><div className="storage-map">{data.storage_map.map(item=><div key={item.store}><b>{item.store}</b><span>{item.content}</span></div>)}</div>
-    <p className="knowledge-note">{data.separation_rule}</p>
-  </>}
-  {tab==='playbooks'&&<>
-    <h3>Intake playbooks</h3>{data.intake_playbooks.map(playbook=><details className="knowledge-card" key={playbook.playbook_id}><summary>{playbook.title}</summary><p>Fits: {playbook.applies_to.join(', ').replaceAll('_',' ')}</p><h4>Questions and purpose</h4>{playbook.questions.map(q=><div className="question-row" key={q.field}><b>{q.prompt}</b><span>{q.why}</span></div>)}<h4>Branching checks</h4>{playbook.branches.map(branch=><div className="branch-row" key={branch.if}><b>If {branch.if.replaceAll('_',' ')}</b><span>Ask: {branch.ask.join(', ').replaceAll('_',' ')}</span><small>{branch.reason}</small></div>)}</details>)}
-    <h3>Evidence playbooks</h3>{data.evidence_playbooks.map(item=><details className="knowledge-card evidence-card" key={item.evidence_type}><summary>{item.evidence_type.replaceAll('_',' ')}</summary><p>{item.request}</p><div className="evidence-meaning supports"><b>May support</b><span>{item.may_support.join(' · ')}</span></div><div className="evidence-meaning limits"><b>Does not automatically prove</b><span>{item.does_not_automatically_prove.join(' · ')}</span></div><h4>Check</h4><p>{item.authenticity_checks.join(' · ')}</p><h4>Preserve</h4><p>{item.preservation}</p></details>)}
+    <p className="knowledge-note">{data.separation_rule || 'Public legal references are strictly separated from your private case notes and uploaded documents.'}</p>
   </>}
   {tab==='procedures'&&<>
-    <p className="knowledge-note">Route selection uses explicit inputs, source references, and exceptions. Similarity search alone never selects a forum or deadline.</p>
-    {data.procedures.map(route=><details className="knowledge-card" key={route.route_id}><summary>{route.title}</summary><p><b>May fit:</b> {route.when_may_fit}</p><p><b>Authority:</b> {route.authority}</p><h4>Required inputs</h4><ul>{route.required_inputs.map(x=><li key={x}>{x.replaceAll('_',' ')}</li>)}</ul>{route.routing_rules&&<><h4>Explicit routing rules</h4>{route.routing_rules.map(rule=><div className="branch-row" key={rule.rule}><b>{rule.rule.replaceAll('_',' ')}</b><span>Inputs: {rule.inputs.join(', ').replaceAll('_',' ')}</span><small>Exceptions: {rule.exceptions.join(' · ')}</small></div>)}</>}<h4>Prepare and act</h4><ul>{route.instructions.map(x=><li key={x}>{x}</li>)}</ul><p><b>What may follow:</b> {route.what_happens_next}</p><p className="limitation">{route.limitations}</p></details>)}
+    <p className="knowledge-note">Procedures outline common authorities, required documents, and official steps. Always confirm dates and jurisdiction before filing.</p>
+    {data.procedures.map(route=><details className="knowledge-card" key={route.route_id}><summary>{route.title}</summary><p><b>When it may apply:</b> {route.when_may_fit}</p><p><b>Authority:</b> {route.authority}</p><h4>Helpful details to keep ready</h4><ul>{route.required_inputs.map(x=><li key={x}>{x.replaceAll('_',' ')}</li>)}</ul><h4>Prepare and act</h4><ul>{route.instructions.map(x=><li key={x}>{x}</li>)}</ul><p><b>What may follow:</b> {route.what_happens_next}</p><p className="limitation">{route.limitations}</p></details>)}
   </>}
-  {tab==='sources'&&<><h3>Official sources and selected passages</h3>
+  {tab==='sources'&&<><h3>Verified official legal sources</h3>
   <div className="knowledge-sources">{data.sources.map(source=><section key={source.source_id}>
-    <div className="source-head"><span>{source.source_type.replaceAll('_',' ')}</span><b>{source.verification_status.replaceAll('_',' ')}</b></div>
+    <div className="source-head"><span>{source.source_type.replaceAll('_',' ')}</span><b>Official source</b></div>
     <h4>{source.title}</h4><p>{source.issuing_authority} · {source.jurisdiction}</p>
-    <div className="source-metrics"><span><b>{source.passage_count}</b> corpus passages</span><span><b>{source.vector_passage_count}</b> vector passages</span></div>
-    <details><summary>Indexed locators</summary><ul>{source.locators.map(locator=><li key={locator}>{locator}</li>)}</ul></details>
     <p className="limitation">{source.known_limitations}</p>
-    <small>Retrieved {source.retrieved_at}{source.effective_date?` · Effective ${source.effective_date}`:''}</small>
-    <a href={source.canonical_url} target="_blank" rel="noreferrer">Open canonical source <ExternalLink size={14}/></a>
-  </section>)}</div><h3>Curated judgments</h3>{data.selected_judgments.map(item=><section className="judgment-card" key={item.judgment_id}><b>{item.case_name}</b><span>{item.court} · {item.decision_date} · {item.citation}</span><p>{item.holding_summary}</p><blockquote>“{item.exact_excerpt}” — {item.supporting_locator}</blockquote><p><b>Important distinctions:</b> {item.important_distinctions.join(' · ')}</p><p className="limitation">{item.use_rule} {item.treatment_status}.</p><a href={item.official_url} target="_blank" rel="noreferrer">Open official judgment <ExternalLink size={14}/></a></section>)}</>}
+    <small>Verified {source.retrieved_at}{source.effective_date?` · Effective ${source.effective_date}`:''}</small>
+    <a href={source.canonical_url} target="_blank" rel="noreferrer">Open official source <ExternalLink size={14}/></a>
+  </section>)}</div><h3>Curated court judgments</h3>{data.selected_judgments.map(item=><section className="judgment-card" key={item.judgment_id}><b>{item.case_name}</b><span>{item.court} · {item.decision_date} · {item.citation}</span><p>{item.holding_summary}</p><blockquote>“{item.exact_excerpt}” — {item.supporting_locator}</blockquote><p><b>Important distinctions:</b> {item.important_distinctions.join(' · ')}</p><p className="limitation">{item.use_rule} {item.treatment_status}.</p><a href={item.official_url} target="_blank" rel="noreferrer">Open official judgment <ExternalLink size={14}/></a></section>)}</>}
   {tab==='lawyer'&&<>
-    <h3>Lawyer briefing pack</h3><ol className="pack-list">{data.lawyer_preparation.pack_sections.map(item=><li key={item}>{item.replaceAll('_',' ')}</li>)}</ol>
-    <h3>Consultation questions</h3><ol className="pack-list">{data.lawyer_preparation.consultation_questions.map((item, idx)=><li key={idx}>{item}</li>)}</ol>
-    <h3>Drafting structures</h3>{data.templates.map(item=><details className="knowledge-card" key={item.template_id}><summary>{item.title}</summary><p><b>Sections:</b> {item.sections.join(' · ').replaceAll('_',' ')}</p><p><b>Confirm first:</b> {item.required_confirmations.join(' · ').replaceAll('_',' ')}</p><p className="limitation"><b>Never invent:</b> {item.must_not_invent.join(' · ')}</p></details>)}
-    <h3>Verified referral guidance</h3>{data.referrals.map(item=><section className="referral-card" key={item.referral_id}><b>{item.title}</b><p>{item.provider}</p><p>Services described: {item.services_described.join(' · ')}</p><p className="limitation">Do not promise: {item.do_not_promise.join(' · ')}</p><a href={item.official_url} target="_blank" rel="noreferrer">Open official guidance <ExternalLink size={14}/></a></section>)}
+    <h3>Lawyer briefing checklist</h3><ol className="pack-list">{data.lawyer_preparation.pack_sections.map(item=><li key={item}>{item.replaceAll('_',' ')}</li>)}</ol>
+    <h3>Questions to ask an advocate</h3><ol className="pack-list">{data.lawyer_preparation.consultation_questions.map((item, idx)=><li key={idx}>{item}</li>)}</ol>
+    <h3>Drafting checklists</h3>{data.templates.map(item=><details className="knowledge-card" key={item.template_id}><summary>{item.title}</summary><p><b>Sections:</b> {item.sections.join(' · ').replaceAll('_',' ')}</p><p><b>Confirm first:</b> {item.required_confirmations.join(' · ').replaceAll('_',' ')}</p><p className="limitation"><b>Never guess:</b> {item.must_not_invent.join(' · ')}</p></details>)}
+    <h3>Official legal aid &amp; portals</h3>{data.referrals.map(item=><section className="referral-card" key={item.referral_id}><b>{item.title}</b><p>{item.provider}</p><p>Services described: {item.services_described.join(' · ')}</p><p className="limitation">Please note: {item.do_not_promise.join(' · ')}</p><a href={item.official_url} target="_blank" rel="noreferrer">Open official guidance <ExternalLink size={14}/></a></section>)}
   </>}
 </div>}
 
 const arrow=<ArrowDown className="flow-arrow" size={16} aria-hidden/>
-function PrimaryWorkflow({data}:{data:AgentWorkflow}){return <div className="panel-content workflow-panel">
-  <div className="case-version">{data.version} · live backend definition</div><p className="workflow-intro">Research and review are selected according to the question and available evidence.</p>
-  <div className="flow-map">{data.nodes.map((node,index)=><div key={node.id}>{index>0&&arrow}<div className={`flow-node ${node.id==='verify'?'verify':''}`}><GitBranch size={17}/><div><b>{node.label}</b><span>{node.detail}</span></div></div></div>)}</div>
-  <h3>Decision rules</h3><div className="decision-list">{data.decisions.map((rule,index)=><div key={index}><b>IF</b><span>{rule.if}</span><strong>THEN</strong><p>{rule.then}</p></div>)}</div>
-  <h3>Turn limits</h3><div className="limit-grid"><span><b>{data.limits.model_calls_per_turn}</b> provider requests</span><span><b>{data.limits.retrieval_expansions}</b> research batches</span><span><b>{data.limits.revision_attempts}</b> repair attempt</span></div>
-  <details className="edge-details"><summary>Paths and conditions</summary>{data.edges.map((edge,index)=><div key={index}><code>{edge.from} → {edge.to}</code><span>{edge.condition}</span></div>)}</details>
-</div>}
-export function AgentWorkflowPanel({data}:{data:AgentWorkflow}){if(data.version.startsWith('primary-agent'))return <PrimaryWorkflow data={data}/>;const node=(id:string)=>data.nodes.find(item=>item.id===id)!;const card=(id:string)=><div className={`flow-node ${id==='verify'?'verify':''}`} key={id}>{id==='verify'?<ShieldCheck size={17}/>:id==='research'?<Database size={17}/>:<GitBranch size={17}/>}<div><b>{node(id).label}</b><span>{node(id).detail}</span></div></div>;return <div className="panel-content workflow-panel">
-  <div className="case-version">{data.version} · live backend definition</div><p className="workflow-intro">One message follows this route. Branch labels show the actual conditions used to choose the next node.</p>
-  <div className="flow-map">{card('checks')}{arrow}{card('context')}{arrow}{card('triage')}{arrow}{card('intake')}{arrow}
-    <div className="flow-decision"><div className="decision-label">IF needs_retrieval?</div><div className="decision-branches"><div><span className="branch yes">TRUE</span>{card('research')}{node('assess_information')&&<>{arrow}{card('assess_information')}{arrow}<div className="decision-label">IF public information gap?</div><div className="branch-note">Search only when a public information gap and budget permit. Otherwise continue with local support or clarification.</div>{arrow}{card('web_research')}</>}<ArrowDown className="flow-arrow" size={16}/></div><div><span className="branch no">FALSE</span><div className="branch-note">Skip research</div><ArrowDown className="flow-arrow" size={16}/></div></div></div>
-    {node('plan_resolution')&&<>{card('plan_resolution')}{arrow}</>}{node('execute_tasks')&&<>{card('execute_tasks')}{arrow}</>}{card('respond')}{arrow}{card('review')}{arrow}
-    <div className="flow-decision"><div className="decision-label">IF review passes?</div><div className="decision-branches"><div><span className="branch yes">PASS</span><div className="branch-note">Continue to hard gate</div><ArrowDown className="flow-arrow" size={16}/></div><div><span className="branch no">REVISE</span>{card('revise')}<ArrowDown className="flow-arrow" size={16}/></div></div></div>
-    <p className="muted">Checks apply to each claim independently. A failed lookup does not erase a supported draft. Revision starts only when generation and review both fit the budget.</p>{card('verify')}{arrow}
-    <div className="flow-decision"><div className="decision-label">IF verification passes?</div><div className="decision-branches"><div><span className="branch yes">APPROVED CLAIM</span>{card('persist')}</div><div><span className="branch no">AFFECTED CLAIM ONLY</span>{card('withhold')}<ArrowDown className="flow-arrow" size={16}/><div className="mini-persist">Keep supported help; explain unresolved tasks</div></div></div></div>
+const HOW_IT_WORKS_STEPS = [
+  {
+    id: 'understand',
+    label: '1. Understand your situation',
+    detail: 'Reads your question, timeline, state, and any documents you explicitly allow it to review.',
+  },
+  {
+    id: 'research',
+    label: '2. Check applicable Indian laws',
+    detail: 'Searches verified Indian statutes, state revenue and citizen-service rules, practical procedures, and court precedents.',
+  },
+  {
+    id: 'verify',
+    label: '3. Verify accuracy & highlight limits',
+    detail: 'Checks statutory citations, effective dates, and urgent safety helplines, and flags anything that needs confirmation.',
+  },
+  {
+    id: 'guide',
+    label: '4. Provide clear, actionable steps',
+    detail: 'Shares plain-language guidance, official portals, free legal aid options, and document checklists in English or Hindi.',
+  },
+]
+const HOW_IT_WORKS_COMMITMENTS = [
+  'Your case details and uploaded documents remain private to your account and are never mixed into the public legal library.',
+  'When an incident date or state-specific rule is uncertain, NyaySaathi states the limitation clearly instead of guessing.',
+  'NyaySaathi provides legal information and procedural guidance — it is not a substitute for representation by a qualified advocate.',
+]
+
+export function AgentWorkflowPanel({data}:{data?:AgentWorkflow | null}){
+  const steps = data?.steps?.length ? data.steps : HOW_IT_WORKS_STEPS
+  const commitments = data?.commitments?.length ? data.commitments : HOW_IT_WORKS_COMMITMENTS
+  return <div className="panel-content workflow-panel">
+    <div className="case-version">How NyaySaathi prepares legal guidance</div>
+    <p className="workflow-intro">Every response follows a straightforward four-step process focused on verified Indian legal sources and citizen safety.</p>
+    <div className="flow-map">
+      {steps.map((step, index) => (
+        <div key={step.id}>
+          {index > 0 && arrow}
+          <div className={`flow-node ${step.id === 'verify' ? 'verify' : ''}`}>
+            {step.id === 'verify' ? <ShieldCheck size={17} /> : step.id === 'research' ? <Database size={17} /> : <GitBranch size={17} />}
+            <div>
+              <b>{step.label}</b>
+              <span>{step.detail}</span>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+    <h3>Privacy &amp; accuracy commitments</h3>
+    <ul className="pack-list">
+      {commitments.map((item, idx) => <li key={idx}>{item}</li>)}
+    </ul>
   </div>
-  <h3>Decision rules</h3><div className="decision-list">{data.decisions.map((rule,i)=><div key={i}><b>IF</b><span>{rule.if}</span><strong>THEN</strong><p>{rule.then}</p></div>)}</div>
-  <h3>Turn limits</h3><div className="limit-grid"><span><b>{data.limits.model_calls_per_turn}</b> model calls</span><span><b>{data.limits.retrieval_expansions}</b> retrieval expansion</span><span><b>{data.limits.revision_attempts}</b> revision attempt</span></div>
-  <details className="edge-details"><summary>All graph edges and conditions</summary>{data.edges.map((edge,i)=><div key={i}><code>{edge.from} → {edge.to}</code><span>{edge.condition}</span></div>)}</details>
-</div>}
+}

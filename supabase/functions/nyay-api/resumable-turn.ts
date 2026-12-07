@@ -71,7 +71,21 @@ interface WorkerDependencies {
 }
 
 const messageInput = (content:unknown): ModelInput['input'] => [{role:'user',content:JSON.stringify(content)}]
-const stageEvent = (stage:string) => ({stage,status:'running'})
+const PUBLIC_STAGE_MAP: Record<string, { stage: string; detail: string }> = {
+  understanding: { stage: 'understanding', detail: 'Understanding your question' },
+  generate: { stage: 'researching', detail: 'Checking applicable Indian laws and procedures' },
+  primary: { stage: 'researching', detail: 'Checking applicable Indian laws and procedures' },
+  waiting_for_model: { stage: 'researching', detail: 'Analyzing relevant legal provisions' },
+  research: { stage: 'researching', detail: 'Checking applicable Indian laws and procedures' },
+  review: { stage: 'verifying', detail: 'Reviewing legal accuracy and citations' },
+  repair: { stage: 'verifying', detail: 'Double-checking citations and guidance' },
+  verifying: { stage: 'verifying', detail: 'Reviewing legal accuracy and citations' },
+  publishing: { stage: 'preparing', detail: 'Preparing your legal guidance' },
+}
+const stageEvent = (stage:string) => {
+  const pub = PUBLIC_STAGE_MAP[stage] || { stage: 'researching', detail: 'Preparing your legal guidance' }
+  return { stage: pub.stage, status: 'running', detail: pub.detail }
+}
 const unique = (ids:string[]) => new Set(ids).size===ids.length
 function covers(seen:string[], expected:string[]) {
   return unique(seen) && seen.length===expected.length && seen.every(id=>expected.includes(id))
@@ -206,7 +220,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
       if (!state.route) {
         state.route = (isBrief && isGreeting) ? 'fast' : 'verified'
       }
-      await advance('retrieve',{event:state.context.safety || {stage:'routing',status:'complete',route:state.route}})
+      await advance('retrieve',{event:state.context.safety || {stage:'understanding',status:'complete',detail:'Understanding your question'}})
     } else if(job.stage==='retrieve') {
       state.evidence=await retrieve(state.input.content)
       await submitNext({stage:'primary',input:messageInput({

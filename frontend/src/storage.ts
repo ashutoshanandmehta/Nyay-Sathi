@@ -1,5 +1,9 @@
 import { backendConfig } from './backend'
+import { SafeAppError, toSafeError } from './errors'
 import { getSupabaseClient } from './supabase-session'
+
+const PRIVATE_FILE_COLUMNS =
+  'id,owner_id,bucket_id,storage_path,purpose,case_id,document_id,ticket_id,filename,mime_type,byte_length,sha256,created_at,updated_at'
 
 export type PrivateBucketId = 'nyay-case-evidence' | 'nyay-user-uploads'
 export type PrivateFilePurpose = 'case_evidence' | 'avatar' | 'support_attachment' | 'case_export'
@@ -52,7 +56,7 @@ export const PRIVATE_BUCKET_RULES: Record<
 function requireSupabase() {
   const cfg = backendConfig()
   if (cfg.mode !== 'supabase' || !cfg.url || !cfg.key) {
-    throw new Error('Private file storage requires Supabase backend mode.')
+    throw new SafeAppError('storage_unavailable')
   }
   return getSupabaseClient(cfg.url, cfg.key)
 }
@@ -61,7 +65,7 @@ async function requireSignedInUserId(): Promise<string> {
   const sb = requireSupabase()
   const { data, error } = await sb.auth.getUser()
   if (error || !data.user || data.user.is_anonymous) {
-    throw new Error('Sign in with your Gmail account to access private file storage.')
+    throw new SafeAppError('auth_required')
   }
   return data.user.id
 }
@@ -78,15 +82,16 @@ export function sanitizeStorageFilename(filename: string): string {
 export function validatePrivateFile(file: File, bucket: PrivateBucketId): void {
   const rules = PRIVATE_BUCKET_RULES[bucket]
   if (!file || file.size <= 0) {
-    throw new Error('Cannot upload an empty file.')
+    throw new SafeAppError('upload_empty')
   }
   if (file.size > rules.maxBytes) {
     const mb = Math.round(rules.maxBytes / (1024 * 1024))
-    throw new Error(`File exceeds the ${mb} MB limit for ${bucket}.`)
+    throw new SafeAppError('upload_too_large', 'en', `This file is too large (maximum ${mb} MB). Please upload a smaller file.`)
   }
   const mime = file.type || 'application/octet-stream'
   if (!rules.allowedMimeTypes.includes(mime)) {
-    throw new Error(`Unsupported file type (${mime}). Allowed: PDF, PNG, JPEG, WebP, TXT${bucket === 'nyay-case-evidence' ? ', DOCX' : ''}.`)
+    const allowed = bucket === 'nyay-case-evidence' ? 'PDF, PNG, JPEG, WebP, TXT, or DOCX' : 'PDF, PNG, JPEG, WebP, or TXT'
+    throw new SafeAppError('unsupported_file_type', 'en', `This file format is not supported. Allowed types: ${allowed}.`)
   }
 }
 
@@ -143,7 +148,7 @@ export async function uploadPrivateFile(params: {
     })
 
   if (uploadError) {
-    throw new Error(uploadError.message || 'Failed to upload file to private storage.')
+    throw toSafeError(uploadError, 'storage_upload_failed')
   }
 
   const { data, error: dbError } = await sb
@@ -162,13 +167,13 @@ export async function uploadPrivateFile(params: {
       sha256,
       metadata: params.metadata ?? {},
     })
-    .select('*')
+    .select(PRIVATE_FILE_COLUMNS)
     .single()
 
   if (dbError || !data) {
     // Roll back Storage object so we never leave orphaned private blobs
     await sb.storage.from(params.bucket).remove([storagePath]).catch(() => undefined)
-    throw new Error(dbError?.message || 'Failed to register uploaded private file.')
+    throw toSafeError(dbError, 'storage_upload_failed')
   }
 
   return data as PrivateFileRecord
@@ -184,7 +189,7 @@ export async function getPrivateFileSignedUrl(
   const ttl = Math.max(30, Math.min(3600, Math.floor(expiresInSeconds)))
   const { data, error } = await sb.storage.from(bucket).createSignedUrl(storagePath, ttl)
   if (error || !data?.signedUrl) {
-    throw new Error(error?.message || 'Could not generate a private download link.')
+    throw toSafeError(error, 'storage_link_failed')
   }
   return data.signedUrl
 }
@@ -198,7 +203,7 @@ export async function listMyPrivateFiles(filters?: {
   const userId = await requireSignedInUserId()
   let query = sb
     .from('nyay_private_files')
-    .select('*')
+    .select(PRIVATE_FILE_COLUMNS)
     .eq('owner_id', userId)
     .order('created_at', { ascending: false })
 
@@ -208,7 +213,7 @@ export async function listMyPrivateFiles(filters?: {
 
   const { data, error } = await query
   if (error) {
-    throw new Error(error.message || 'Could not list private files.')
+    throw toSafeError(error, 'storage_list_failed')
   }
   return (data ?? []) as PrivateFileRecord[]
 }
@@ -219,7 +224,7 @@ export async function deletePrivateFile(file: Pick<PrivateFileRecord, 'id' | 'bu
 
   const { error: storageError } = await sb.storage.from(file.bucket_id).remove([file.storage_path])
   if (storageError) {
-    throw new Error(storageError.message || 'Failed to delete file from private storage.')
+    throw toSafeError(storageError, 'storage_delete_failed')
   }
 
   const { error: dbError } = await sb
@@ -229,6 +234,6 @@ export async function deletePrivateFile(file: Pick<PrivateFileRecord, 'id' | 'bu
     .eq('owner_id', userId)
 
   if (dbError) {
-    throw new Error(dbError.message || 'File removed from storage, but failed to delete its metadata row.')
+    throw toSafeError(dbError, 'storage_delete_failed')
   }
 }

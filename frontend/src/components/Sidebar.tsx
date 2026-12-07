@@ -44,7 +44,7 @@ export default function Sidebar({
   onRename?: (id: string, title: string) => void | Promise<void>
   onDelete?: (id: string) => void | Promise<void>
   onDevspace?: () => void
-  onSettings?: (tab?: 'knowledge' | 'workflow' | 'devspace') => void
+  onSettings?: (tab?: 'key' | 'knowledge' | 'workflow' | 'devspace') => void
   isStreaming?: boolean
   streamEvents?: StreamEvent[]
   utilityLinks?: {
@@ -95,7 +95,7 @@ export default function Sidebar({
 
   const handleOpenSettings = () => {
     if (onSettings) {
-      onSettings('devspace')
+      onSettings('key')
     } else {
       onKnowledge()
     }
@@ -220,18 +220,18 @@ export default function Sidebar({
           className="sidebar-settings-button"
           onClick={handleOpenSettings}
           aria-label="Settings"
-          title="Open Settings (DevSpace, Agent Workflow, Knowledge Base)"
+          title="Open Settings"
         >
           <Settings size={16} />
           <span>Settings</span>
         </button>
-        <div className="sidebar-quick-links" aria-label="Quick system drawers">
-          <button type="button" className="sidebar-quick-link" onClick={onKnowledge} title="Open Knowledge Base">
-            Knowledge Base
+        <div className="sidebar-quick-links" aria-label="Legal resources">
+          <button type="button" className="sidebar-quick-link" onClick={onKnowledge} title="Open Legal Library">
+            Legal Library
           </button>
           <span className="sidebar-quick-sep" aria-hidden="true">·</span>
-          <button type="button" className="sidebar-quick-link" onClick={onWorkflow} title="Open Agent Workflow">
-            Agent Workflow
+          <button type="button" className="sidebar-quick-link" onClick={onWorkflow} title="How NyaySaathi works">
+            How It Works
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import type { AgentWorkflow, CaseRecord, Conversation, Detail, DevspaceData, DevspaceSaveResult, DevspaceValue, DocumentAnalysis, DriveFolderInfo, DriveManifestRecord, EscalationBundle, GmailApproval, GmailDispatch, GmailEvidenceMessage, GoogleProviderConnection, KnowledgeBase, Language, PracticeScenario, PracticeSession, PracticeTurn, RoleplayChatResponse, RoleplaySetup, RoleplayStartResponse, StreamEvent, SubmissionAuditStep, UserActionItem, VerifiedContact } from './types'
 import { apiFetch } from './byok'
 import { backendConfig } from './backend'
+import { SafeAppError, mapHttpStatusToErrorCode } from './errors'
 
 export interface UserKeyStatus { stored: boolean; unlocked: boolean; hint: string | null; server_key: boolean }
 
@@ -81,12 +82,47 @@ async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   if (init.method && init.method !== 'GET') headers.set('X-CSRF-Token', decodeURIComponent(csrf()))
-  const response = await apiFetch(url, { ...init, headers, credentials: 'include' })
+  let response: Response
+  try {
+    response = await apiFetch(url, { ...init, headers, credentials: 'include' })
+  } catch {
+    throw new SafeAppError('network_error')
+  }
   if (!response.ok) {
-    const payload = await response.json().catch(() => ({detail: response.statusText}))
-    throw new Error(typeof payload.detail === 'string' ? payload.detail : payload.detail?.code ?? 'Request failed')
+    const payload = await response.json().catch(() => ({}))
+    const serverCode = typeof payload?.code === 'string'
+      ? payload.code
+      : typeof payload?.detail === 'object' && payload?.detail !== null
+        ? payload.detail.code
+        : undefined
+    throw new SafeAppError(mapHttpStatusToErrorCode(response.status, serverCode))
   }
   return response.json() as Promise<T>
+}
+
+const APPROVED_PROGRESS_STAGES = new Set(['understanding', 'researching', 'verifying', 'preparing', 'complete'])
+
+function sanitizeProgressPayload(raw: Partial<StreamEvent>): Partial<StreamEvent> {
+  const rawStage = String(raw.stage || '').toLowerCase()
+  let stage = 'researching'
+  if (APPROVED_PROGRESS_STAGES.has(rawStage)) {
+    stage = rawStage
+  } else if (['saving', 'routing', 'context', 'intake', 'triage', 'checks'].includes(rawStage)) {
+    stage = 'understanding'
+  } else if (['review', 'assess_information', 'repair', 'revision', 'revise', 'applicability'].includes(rawStage)) {
+    stage = 'verifying'
+  } else if (['verify', 'compose', 'structuring', 'publishing', 'result', 'complete'].includes(rawStage)) {
+    stage = 'preparing'
+  }
+  const status = raw.status === 'complete' || raw.status === 'failed' || raw.status === 'fallback'
+    ? (raw.status === 'complete' ? 'complete' : 'limited')
+    : 'running'
+  return {
+    stage,
+    status,
+    // Strip internal agent, tool, action, warning, error, result, route, and passages_count fields
+    detail: typeof raw.detail === 'string' && raw.detail.length <= 120 ? raw.detail : undefined,
+  }
 }
 
 type ResumableStatus = {request_id:string; execution_id:string; status:string; error_detail?:{detail?:string}}
@@ -108,16 +144,20 @@ async function followTurn(chat:string, request:string, progress:(event:StreamEve
     for(const event of page.events) {
       if(event.seq<=cursor) continue
       cursor=event.seq
-      if(event.kind==='safety' || event.kind==='answer_block' || event.kind==='progress') {
+      if(event.kind==='progress') {
+        const clean = sanitizeProgressPayload(event.payload || {})
+        progress({stage:clean.stage || 'researching',...clean,
+          request_id:event.request_id,execution_id:event.execution_id,seq:event.seq})
+      } else if(event.kind==='safety' || event.kind==='answer_block') {
         progress({stage:event.kind,...event.payload,
-          ...(event.kind==='progress' ? {} : {type:event.kind}),
+          type:event.kind,
           request_id:event.request_id,execution_id:event.execution_id,seq:event.seq})
       }
     }
     if(page.events.length===100) continue
     if(page.turn.status==='completed') return
     if(['interrupted','failed'].includes(page.turn.status)) {
-      throw new Error(page.turn.error_detail?.detail || 'Turn ended before an answer was published.')
+      throw new SafeAppError('turn_failed')
     }
     await new Promise(resolve=>setTimeout(resolve,1500))
   }
@@ -133,7 +173,7 @@ export const api = {
   saveDevspace: async (updates:Record<string,DevspaceValue>, clearApiKey=false):Promise<DevspaceSaveResult> => {
     const response = await apiFetch('/api/system/devspace',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(csrf())},body:JSON.stringify({updates,clear_api_key:clearApiKey})})
     const payload = await response.json().catch(()=>({}))
-    if(!response.ok){const errors=payload.detail?.errors||{};throw Object.assign(new Error(Object.keys(errors).length?'Some settings were not saved.':typeof payload.detail==='string'?payload.detail:'Could not save settings.'),{errors})}
+    if(!response.ok){const errors=payload.detail?.errors||{};throw Object.assign(new SafeAppError('settings_save_failed'),{errors})}
     return payload
   },
   knowledgeBase: () => call<KnowledgeBase>('/api/system/knowledge-base'),
@@ -167,7 +207,7 @@ export const api = {
     if(!response.ok || !response.body) throw new Error('Could not start this turn. Please retry.')
     const reader=response.body.getReader(), decoder=new TextDecoder();let buffer='',completed=false,lastSeq=afterSeq,activeExecId:string|null=null;const seenRevisions=new Set<string>()
     while(true){const {done,value}=await reader.read();buffer+=decoder.decode(value,{stream:!done});let index:number
-      while((index=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,index);buffer=buffer.slice(index+2);const event=frame.split('\n').find(l=>l.startsWith('event: '))?.slice(7);const idLine=frame.split('\n').find(l=>l.startsWith('id: '))?.slice(4);const data=frame.split('\n').filter(l=>l.startsWith('data: ')).map(l=>l.slice(6)).join('\n');if(!data)continue;const payload=JSON.parse(data);if(payload.publication_status==='superseded'||payload.publication_status==='withheld')continue;if(typeof payload.execution_id==='string'&&payload.execution_id){if(activeExecId&&activeExecId!==payload.execution_id){seenRevisions.clear()}activeExecId=payload.execution_id}const seq=typeof payload.seq==='number'?payload.seq:(idLine?Number(idLine):undefined);if(typeof seq==='number'&&!Number.isNaN(seq)){if(seq<=lastSeq)continue;lastSeq=seq}if(event==='progress')progress(payload);if(event==='safety'&&payload.type==='safety'&&typeof payload.content_id==='string'&&typeof payload.text==='string'&&payload.text.length<=5000)progress({...payload,stage:'safety',request_id:requestId});if(event==='answer_block'&&payload.block&&typeof payload.block.block_id==='string'&&typeof payload.block.content==='string'){const revKey=`${payload.execution_id||requestId}:${payload.block.block_id}:${payload.block_revision||1}`;if(!seenRevisions.has(revKey)){seenRevisions.add(revKey);progress({...payload,type:'answer_block',stage:'answer_block',request_id:requestId})}}if(event==='result')completed=true;if(event==='error')throw new Error(typeof payload.detail==='string'?payload.detail:payload.detail?.code||'Turn failed; your message is saved.')}
+      while((index=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,index);buffer=buffer.slice(index+2);const event=frame.split('\n').find(l=>l.startsWith('event: '))?.slice(7);const idLine=frame.split('\n').find(l=>l.startsWith('id: '))?.slice(4);const data=frame.split('\n').filter(l=>l.startsWith('data: ')).map(l=>l.slice(6)).join('\n');if(!data)continue;const payload=JSON.parse(data);if(payload.publication_status==='superseded'||payload.publication_status==='withheld')continue;if(typeof payload.execution_id==='string'&&payload.execution_id){if(activeExecId&&activeExecId!==payload.execution_id){seenRevisions.clear()}activeExecId=payload.execution_id}const seq=typeof payload.seq==='number'?payload.seq:(idLine?Number(idLine):undefined);if(typeof seq==='number'&&!Number.isNaN(seq)){if(seq<=lastSeq)continue;lastSeq=seq}if(event==='progress'){const clean=sanitizeProgressPayload(payload);progress({stage:clean.stage||'researching',...clean,request_id:requestId})}if(event==='safety'&&payload.type==='safety'&&typeof payload.content_id==='string'&&typeof payload.text==='string'&&payload.text.length<=5000)progress({...payload,stage:'safety',request_id:requestId});if(event==='answer_block'&&payload.block&&typeof payload.block.block_id==='string'&&typeof payload.block.content==='string'){const revKey=`${payload.execution_id||requestId}:${payload.block.block_id}:${payload.block_revision||1}`;if(!seenRevisions.has(revKey)){seenRevisions.add(revKey);progress({...payload,type:'answer_block',stage:'answer_block',request_id:requestId})}}if(event==='result')completed=true;if(event==='error')throw new SafeAppError('turn_failed')}
       if(done)break
     }
     if(!completed)throw new Error('Connection interrupted. Your message may still be processing; retry safely.')

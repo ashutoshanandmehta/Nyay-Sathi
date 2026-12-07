@@ -1,24 +1,14 @@
 import {
-  AlertTriangle,
-  ArrowRight,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Cpu,
-  Inbox,
-  Layers,
-  RotateCw,
+  FileSearch,
   Scale,
   Search,
-  Sparkles,
-  Terminal,
   Timer,
-  Wrench,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { StreamEvent } from '../types'
 
-export type AgentStageId = 'routing' | 'applicability' | 'context' | 'reasoning' | 'research' | 'verifier' | 'repair' | 'final'
+export type PublicProgressStageId = 'understanding' | 'researching' | 'verifying' | 'preparing'
 
 export interface AgentFlowWidgetProps {
   isStreaming: boolean
@@ -28,76 +18,67 @@ export interface AgentFlowWidgetProps {
 }
 
 interface StageDefinition {
-  id: AgentStageId
+  id: PublicProgressStageId
   label: string
-  agentName: string
   sublabel: string
-  icon: typeof Sparkles
+  icon: typeof Search
   color: string
 }
 
-const STAGES: StageDefinition[] = [
-  { id: 'routing', label: 'Choosing workflow', agentName: 'Workflow Router', sublabel: 'Fast, Verified or Research', icon: Layers, color: '#0284c7' },
-  { id: 'applicability', label: 'Applicability checks', agentName: 'Applicability Agent', sublabel: 'Jurisdiction, dates and source currency', icon: Scale, color: '#7c3aed' },
+const PUBLIC_STAGES: StageDefinition[] = [
   {
-    id: 'context',
-    label: 'Context & Intake',
-    agentName: 'Context & Intake Agent',
-    sublabel: 'Facts & retrieved legal provisions',
-    icon: Layers,
-    color: '#0284c7', // Sky
+    id: 'understanding',
+    label: 'Understanding your question',
+    sublabel: 'Reviewing your facts and timeline',
+    icon: FileSearch,
+    color: '#0284c7',
   },
   {
-    id: 'reasoning',
-    label: 'Primary Reasoning',
-    agentName: 'Primary Reasoning Agent',
-    sublabel: 'Synthesizing response & legal claims',
-    icon: Cpu,
-    color: '#2563eb', // Indigo
-  },
-  {
-    id: 'research',
-    label: 'Legal Retrieval',
-    agentName: 'Legal Retrieval Agent',
-    sublabel: 'Statutory corpus & official portals',
+    id: 'researching',
+    label: 'Checking Indian laws',
+    sublabel: 'Looking up relevant statutes, procedures & helplines',
     icon: Search,
-    color: '#d97706', // Amber
+    color: '#d97706',
   },
   {
-    id: 'verifier',
-    label: 'Verifier Agent',
-    agentName: 'Verifier Agent',
-    sublabel: 'Independent grounding & safety audit',
+    id: 'verifying',
+    label: 'Verifying citations',
+    sublabel: 'Checking legal accuracy, dates & limitations',
     icon: Scale,
-    color: '#7c3aed', // Purple
+    color: '#7c3aed',
   },
   {
-    id: 'repair',
-    label: 'Feedback Loop',
-    agentName: 'Feedback Repair Loop',
-    sublabel: 'Targeted repair within the turn allowance',
-    icon: RotateCw,
-    color: '#ea580c', // Orange
-  },
-  {
-    id: 'final',
-    label: 'Response preparation',
-    agentName: 'Output Structuring Agent',
-    sublabel: 'Publication checks and limitations',
+    id: 'preparing',
+    label: 'Preparing your guidance',
+    sublabel: 'Organizing clear next steps',
     icon: CheckCircle2,
-    color: '#16a34a', // Emerald
+    color: '#16a34a',
   },
 ]
+
+function mapToPublicStage(rawStage?: string): PublicProgressStageId {
+  const s = (rawStage || '').toLowerCase()
+  if (s === 'understanding' || s === 'saving' || s === 'routing' || s === 'context' || s === 'intake' || s === 'triage' || s === 'checks') {
+    return 'understanding'
+  }
+  if (s === 'researching' || s === 'research' || s === 'web_research' || s === 'web_search' || s === 'web_fetch' || s === 'primary' || s === 'reasoning' || s === 'generate' || s === 'waiting_for_model' || s === 'fast' || s === 'respond' || s === 'plan_resolution') {
+    return 'researching'
+  }
+  if (s === 'verifying' || s === 'review' || s === 'assess_information' || s === 'applicability' || s === 'repair' || s === 'revision' || s === 'revise') {
+    return 'verifying'
+  }
+  if (s === 'preparing' || s === 'publishing' || s === 'verify' || s === 'complete' || s === 'result' || s === 'compose' || s === 'structuring') {
+    return 'preparing'
+  }
+  return 'researching'
+}
 
 export default function AgentFlowWidget({
   isStreaming,
   events,
-  onOpenWorkflow,
 }: AgentFlowWidgetProps) {
   const [visible, setVisible] = useState(isStreaming)
-  const [showTrace, setShowTrace] = useState(false)
   const [elapsed, setElapsed] = useState(0)
-  const traceEndRef = useRef<HTMLDivElement>(null)
   const startTimeRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -113,92 +94,49 @@ export default function AgentFlowWidget({
       return () => clearInterval(timer)
     } else {
       startTimeRef.current = null
-      // Disappear smoothly after response is delivered
       const timer = setTimeout(() => {
         setVisible(false)
-        setShowTrace(false)
       }, 1200)
       return () => clearTimeout(timer)
     }
   }, [isStreaming])
 
-  // Auto-scroll trace log when new events arrive
-  useEffect(() => {
-    if (showTrace && traceEndRef.current) {
-      traceEndRef.current.scrollIntoView({ behavior: 'smooth' })
-    }
-  }, [events, showTrace])
-
-  // Map incoming raw stage strings to our 6 stages
-  const activeStageId = useMemo<AgentStageId>(() => {
-    if (!events.length) return 'context'
+  const activeStageId = useMemo<PublicProgressStageId>(() => {
+    if (!events.length) return 'understanding'
     const last = events[events.length - 1]
-    const s = last.stage?.toLowerCase() || ''
-    if (s === 'routing') return 'routing'
-    if (s === 'applicability') return 'applicability'
-    if (s === 'fast') return 'reasoning'
-    if (s === 'saving' || s === 'context' || s === 'triage' || s === 'intake' || s === 'checks') {
-      return 'context'
-    }
-    if (s === 'primary' || s === 'reasoning' || s === 'model_call' || s === 'respond' || s === 'plan_resolution') {
-      return 'reasoning'
-    }
-    if (s === 'web_research' || s === 'research' || s === 'web_search' || s === 'web_fetch') {
-      return 'research'
-    }
-    if (s === 'review' || s === 'assess_information') {
-      return 'verifier'
-    }
-    if (s === 'revision' || s === 'repair' || s === 'fix' || s === 'revise') {
-      return 'repair'
-    }
-    if (s === 'verify' || s === 'complete' || s === 'result' || s === 'compose' || s === 'structuring') {
-      return 'final'
-    }
-    return 'reasoning'
+    return mapToPublicStage(last.stage)
   }, [events])
 
-  const stageIndex = STAGES.findIndex(s => s.id === activeStageId)
-  const activeStage = STAGES[stageIndex >= 0 ? stageIndex : 0]
-  const isLoop = activeStage.id === 'repair'
-  const route = [...events].reverse().find(event => event.route)?.route
-  const isFinal = activeStage.id === 'final'
+  const stageIndex = PUBLIC_STAGES.findIndex(s => s.id === activeStageId)
+  const activeStage = PUBLIC_STAGES[stageIndex >= 0 ? stageIndex : 0]
   const Icon = activeStage.icon
 
-  // Last event details for comprehensive transparency
-  const lastEvent = events[events.length - 1]
-  const activeTool = lastEvent?.tool
-  const fetchedResult = lastEvent?.result || (lastEvent?.passages_count ? `Loaded ${lastEvent.passages_count} legal provisions` : null)
-  const whatWentWrong = lastEvent?.warning || lastEvent?.error || (isLoop ? 'Verifier flagged repair → Feedback loop' : null)
-  const currentAction = lastEvent?.action || lastEvent?.detail || activeStage.sublabel
-
-  // Disappear when not streaming and no active visible turn
   if (!visible) return null
 
   return (
     <div
-      className={`flowing-widget ${isLoop ? 'loop-active' : ''} ${showTrace ? 'expanded' : ''}`}
+      className="flowing-widget"
       role="status"
-      aria-label="Flowinggg"
+      aria-label="Legal research progress"
     >
-      {/* Flowinggg Header with Elapsed Timer */}
       <div className="flowing-header">
         <div className="flowing-brand">
           <span className="flowing-pulse-dot" />
-          <span className="flowing-title">Flowinggg</span>
+          <span className="flowing-title">Research progress</span>
         </div>
         <div className="flowing-meta">
           {isStreaming && (
-            <span className="flowing-timer-pill" title="Elapsed execution time">
+            <span className="flowing-timer-pill" title="Elapsed time">
               <Timer size={11} aria-hidden="true" />
               {elapsed}s
             </span>
           )}
-          <span className="flowing-step-pill" title="Selected workflow">{route ? `${route[0].toUpperCase()}${route.slice(1)}` : 'Preparing'}</span>
+          <span className="flowing-step-pill">
+            Step {stageIndex + 1} of {PUBLIC_STAGES.length}
+          </span>
         </div>
       </div>
 
-      {/* Main Single Active Card */}
       <div className="flowing-card" key={activeStage.id}>
         <div
           className="flowing-icon-wrap"
@@ -207,12 +145,12 @@ export default function AgentFlowWidget({
             color: activeStage.color,
           }}
         >
-          <Icon size={16} className={isLoop ? 'spin-loop' : 'flowing-icon-breathing'} />
+          <Icon size={16} className="flowing-icon-breathing" />
         </div>
 
         <div className="flowing-info">
           <div className="flowing-stage-name-row">
-            <span className="flowing-stage-name" title={activeStage.label}>{activeStage.label}</span>
+            <span className="flowing-stage-name">{activeStage.label}</span>
             <span
               className="flowing-status-badge"
               style={{
@@ -221,99 +159,12 @@ export default function AgentFlowWidget({
                 borderColor: `${activeStage.color}45`,
               }}
             >
-              {lastEvent?.status === 'failed' || lastEvent?.status === 'fallback' ? 'Limited' : isLoop ? 'Repairing' : isFinal ? 'Preparing' : lastEvent?.status === 'complete' ? 'Done' : 'Working'}
+              {activeStage.id === 'preparing' ? 'Finalizing' : 'In progress'}
             </span>
           </div>
-
-          {/* Tool Pill if tool was called */}
-          {activeTool && (
-            <div className="flowing-tool-pill" title={`Tool: ${activeTool}`}>
-              <Wrench size={11} aria-hidden="true" />
-              <span>{activeTool}</span>
-            </div>
-          )}
-
-          {/* Current action / detail */}
-          <p className="flowing-detail-text" title={currentAction}>{currentAction}</p>
-
-          {/* Fetched Result Banner */}
-          {fetchedResult && (
-            <div className="flowing-result-pill" title={fetchedResult}>
-              <Inbox size={11} aria-hidden="true" />
-              <span>{fetchedResult}</span>
-            </div>
-          )}
-
-          {/* What Went Wrong / Warning Banner */}
-          {whatWentWrong && (
-            <div className="flowing-warning-pill" title={whatWentWrong}>
-              <AlertTriangle size={11} aria-hidden="true" />
-              <span>{whatWentWrong}</span>
-            </div>
-          )}
+          <p className="flowing-detail-text">{activeStage.sublabel}</p>
         </div>
       </div>
-
-      {/* Trace and Workflow actions */}
-      <div className="flowing-actions">
-        <button
-          type="button"
-          className="flowing-trace-toggle-btn"
-          onClick={() => setShowTrace(prev => !prev)}
-          aria-expanded={showTrace}
-          title="Toggle live execution trace"
-        >
-          <Terminal size={11} aria-hidden="true" />
-          <span>Trace ({events.length})</span>
-          {showTrace ? <ChevronUp size={11} aria-hidden="true" /> : <ChevronDown size={11} aria-hidden="true" />}
-        </button>
-        {onOpenWorkflow && (
-          <button
-            type="button"
-            className="flowing-workflow-link"
-            onClick={onOpenWorkflow}
-            title="Inspect complete Agent Workflow"
-          >
-            Workflow
-            <ArrowRight size={11} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
-      {/* Expandable Live Execution Trace Feed */}
-      {showTrace && (
-        <div className="flowing-trace-container">
-          <div className="flowing-trace-header">
-            <span>Live trace</span>
-            <small>{events.length} event{events.length === 1 ? '' : 's'}</small>
-          </div>
-          <div className="flowing-trace-feed">
-            {events.map((ev, i) => (
-              <div
-                key={i}
-                className={`flowing-trace-item ${ev.warning || ev.error ? 'item-warning' : ev.status === 'complete' || ev.status === 'passed' ? 'item-complete' : ''}`}
-              >
-                <div className="trace-item-meta">
-                  <span className="trace-time">{ev.timestamp || 'now'}</span>
-                  {ev.agent && <span className="trace-agent-badge">{ev.agent.replace(' Agent', '')}</span>}
-                  {ev.tool && <span className="trace-tool-badge">{ev.tool}</span>}
-                </div>
-                <p className="trace-item-msg">
-                  {ev.warning ? (
-                    <span className="trace-warning-msg">{ev.warning}</span>
-                  ) : ev.result ? (
-                    <span className="trace-result-msg">{ev.result}</span>
-                  ) : (
-                    ev.action || ev.detail || ev.stage
-                  )}
-                </p>
-              </div>
-            ))}
-            <div ref={traceEndRef} />
-          </div>
-        </div>
-      )}
-
     </div>
   )
 }
