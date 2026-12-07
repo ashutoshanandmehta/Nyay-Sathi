@@ -18,7 +18,7 @@ const DEFAULT_ATTACHMENT_PROMPT: Record<Language, string> = {
   hinglish: 'Please attached documents check karke batayein ki ye mere case mein kaise help karenge.',
 }
 
-interface PendingChip {
+export type ComposerAttachment = {
   id: string
   name: string
   status: string
@@ -27,9 +27,12 @@ interface PendingChip {
   privacyCount?: number
 }
 
-export default function Composer({disabled, initial='', caseId, onSend, onUpload, onRemove, welcome=false, language='en'}:{welcome?:boolean;disabled:boolean;initial?:string;caseId?:string;language?:Language;onSend:(text:string)=>Promise<boolean>;onUpload:(id:string,name:string)=>void;onRemove?:(id:string)=>void}) {
+export default function Composer({disabled, initial='', initialAttachments=[], conversationId, caseId, onSend, onUpload, onRemove, onDraftChange, welcome=false, language='en', suspended=false}:{
+  welcome?:boolean;disabled:boolean;initial?:string;initialAttachments?:ComposerAttachment[];conversationId?:string;caseId?:string;language?:Language;suspended?:boolean;
+  onDraftChange?:(text:string)=>void;onSend:(text:string,attachmentIds?:string[])=>Promise<boolean>;onUpload:(id:string,name:string,status:string)=>void;onRemove?:(id:string)=>void
+}) {
   const [text,setText]=useState(initial), [uploading,setUploading]=useState(false), [dragging,setDragging]=useState(false)
-  const [attachments,setAttachments]=useState<PendingChip[]>([]), [error,setError]=useState('')
+  const [attachments,setAttachments]=useState<ComposerAttachment[]>(initialAttachments), [error,setError]=useState('')
   const [voice,setVoice]=useState<VoiceState|'idle'>('idle'), [live,setLive]=useState({final:'',partial:''})
   const [level,setLevel]=useState(0), [seconds,setSeconds]=useState(0), [hint,setHint]=useState('')
   const input=useRef<HTMLTextAreaElement>(null)
@@ -38,60 +41,74 @@ export default function Composer({disabled, initial='', caseId, onSend, onUpload
   const recording=useRef<Promise<LiveRecording|null>|null>(null)
   const copy = CHAT_COPY[language]
   const currentContent = WELCOME_CONTENT[language]
-  useEffect(()=>{ if(input.current){ input.current.style.height='auto'; input.current.style.height=Math.min(input.current.scrollHeight,180)+'px' } },[text])
+  useEffect(()=>{ if(!suspended&&input.current){ input.current.style.height='auto'; input.current.style.height=Math.min(input.current.scrollHeight,180)+'px' } },[text,suspended])
+  useEffect(() => { onDraftChange?.(text) }, [text, onDraftChange])
   useEffect(()=>{ if(voice!=='listening')return; setSeconds(0); const t=setInterval(()=>setSeconds(s=>s+1),1000); return ()=>clearInterval(t) },[voice])
   const canSend = (Boolean(text.trim()) || attachments.length > 0) && !disabled && !uploading && voice === 'idle'
-  async function submit(){
-    if(!canSend)return
+  async function submit() {
+    if (!canSend) return
     const raw = text.trim()
     const snapshot = raw || DEFAULT_ATTACHMENT_PROMPT[language]
     const files = attachments
-    setError('');setText('');setAttachments([])
-    try{
-      const ok=await onSend(snapshot)
-      if(!ok){setText(current=>current||raw);setAttachments(files)}
-    }catch{
-      setText(current=>current||raw);setAttachments(files);setError(copy.sendError)
+    setError('')
+    setText('')
+    setAttachments([])
+    try {
+      const ok = await (files.length ? onSend(snapshot, files.map(file => file.id)) : onSend(snapshot))
+      if (!ok) {
+        setText(current => current || raw)
+        setAttachments(files)
+      }
+    } catch {
+      setText(current => current || raw)
+      setAttachments(files)
+      setError(copy.sendError)
     }
   }
-  async function uploadFiles(fileList: FileList | File[] | null | undefined){
+  async function uploadFiles(fileList: FileList | File[] | null | undefined) {
     const files = Array.from(fileList || []).filter(Boolean)
-    if(!files.length||disabled)return
-    const targetCaseId = caseId || location.pathname.split('/').pop() || ''
-    if(!targetCaseId){setError('Open or start a chat before attaching files.');return}
-    setUploading(true);setError('')
-    try{
-      for(const file of files){
-        const item=await api.upload(targetCaseId,file)
-        setAttachments(a=>[...a,{
-          id:item.id,
-          name:item.filename,
-          status:item.extraction_status,
-          docType:item.analysis?.document_type,
-          qualityStatus:item.analysis?.quality_status,
-          privacyCount:item.analysis?.privacy_flags?.length||0,
-        }])
-        onUpload(item.id,item.filename)
+    const targetCaseId = conversationId || caseId || ''
+    if (!files.length || disabled || !targetCaseId) return
+    setUploading(true)
+    setError('')
+    try {
+      for (const file of files) {
+        const item = await api.upload(targetCaseId, file)
+        setAttachments(current => [
+          ...current,
+          {
+            id: item.id,
+            name: item.filename,
+            status: item.extraction_status,
+            docType: item.analysis?.document_type,
+            qualityStatus: item.analysis?.quality_status,
+            privacyCount: item.analysis?.privacy_flags?.length || 0,
+          },
+        ])
+        onUpload(item.id, item.filename, item.extraction_status)
       }
-    }catch(e){setError((e as Error).message)}
-    finally{setUploading(false)}
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setUploading(false)
+    }
   }
-  function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>){
+  function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
     const items = Array.from(e.clipboardData?.items || [])
     const pastedFiles = items
       .filter(it => it.kind === 'file')
       .map(it => it.getAsFile())
       .filter((f): f is File => Boolean(f))
-    if(pastedFiles.length){
+    if (pastedFiles.length) {
       e.preventDefault()
       void uploadFiles(pastedFiles)
     }
   }
-  function handleDrop(e: React.DragEvent<HTMLDivElement>){
+  function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault()
     setDragging(false)
-    if(disabled||uploading)return
-    if(e.dataTransfer?.files?.length) void uploadFiles(e.dataTransfer.files)
+    if (disabled || uploading) return
+    if (e.dataTransfer?.files?.length) void uploadFiles(e.dataTransfer.files)
   }
 
   function reset(){ phase.current='idle'; recording.current=null; setVoice('idle'); setLive({final:'',partial:''}); setLevel(0) }
@@ -136,6 +153,7 @@ export default function Composer({disabled, initial='', caseId, onSend, onUpload
   // Space to talk; Esc cancels; leaving the window finishes and keeps what was said.
   const handlers=useRef({press,release,cancel}); handlers.current={press,release,cancel}
   useEffect(()=>{
+    if(suspended){ handlers.current.release(); return }
     const down=(e:KeyboardEvent)=>{
       if(e.key==='Escape'&&phase.current!=='idle'){ e.preventDefault(); void handlers.current.cancel(); return }
       if(e.code!=='Space'||!spaceTalks(document.activeElement))return
@@ -147,7 +165,7 @@ export default function Composer({disabled, initial='', caseId, onSend, onUpload
     const hidden=()=>{ if(document.visibilityState==='hidden')leave() }
     window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',leave);document.addEventListener('visibilitychange',hidden)
     return ()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',leave);document.removeEventListener('visibilitychange',hidden)}
-  },[])
+  },[suspended])
 
   const busy=voice!=='idle'
   const status = uploading ? copy.uploading
@@ -183,9 +201,8 @@ export default function Composer({disabled, initial='', caseId, onSend, onUpload
       {feedback}
     </div>}
     {attachments.length>0&&<div className="attachment-row">{attachments.map(a=><span className={`chip ${a.qualityStatus==='blurry_or_cropped'||a.qualityStatus==='unreadable'?'chip-warn':''}`} key={a.id}>
-      <span>{a.name}</span>
+      {a.name} · {a.status==='complete'||a.status==='vision_complete'?'Ready':a.status.replaceAll('_',' ')}
       {a.docType&&a.docType!=='other'&&<span className="chip-type">{a.docType.replaceAll('_',' ')}</span>}
-      <span>· {a.status==='complete'||a.status==='vision_complete'?'Ready':a.status.replaceAll('_',' ')}</span>
       {a.privacyCount? <span className="chip-pii" title="Contains personal IDs; kept private">PII</span> : null}
       <button aria-label={`Remove ${a.name}`} onClick={()=>{setAttachments(x=>x.filter(v=>v.id!==a.id));onRemove?.(a.id)}}><X size={13}/></button>
     </span>)}</div>}

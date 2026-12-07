@@ -176,7 +176,27 @@ export const api = {
   reanalyzeAttachment:(cid:string,id:string)=>call<{attachment_id:string;analysis:DocumentAnalysis;contradictions_detected:unknown[];proposed_fact_keys:string[]}>(`/api/conversations/${cid}/attachments/${id}/reanalyze`,{method:'POST',body:'{}'}),
   attachmentPreviewUrl:(cid:string,id:string)=>`/api/conversations/${cid}/attachments/${id}/preview`,
   setAttachmentConsent:(cid:string,id:string,consented:boolean)=>call<{attachment_id:string;consent_status:'consented'|'withheld'}>(`/api/conversations/${cid}/attachments/${id}/consent`,{method:'POST',body:JSON.stringify({consented})}),
-  upload: async (id: string, file: File) => { const body=new FormData(); body.append('file',file); return call<AttachmentUpload>(`/api/conversations/${id}/attachments`,{method:'POST',body}) },
+  upload: async (id: string, file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    const uploaded = await call<AttachmentUpload>(`/api/conversations/${id}/attachments`, { method: 'POST', body })
+    if (backendConfig().mode === 'supabase') {
+      try {
+        const { uploadPrivateFile } = await import('./storage')
+        const archived = await uploadPrivateFile({
+          bucket: 'nyay-case-evidence',
+          purpose: 'case_evidence',
+          file,
+          caseId: uploaded.case_id ?? null,
+          documentId: uploaded.id,
+        })
+        return { ...uploaded, storage_bucket: archived.bucket_id, storage_path: archived.storage_path }
+      } catch {
+        // Keep text-extracted attachment usable even if private binary archival fails transiently
+      }
+    }
+    return uploaded
+  },
   transcribe: async (file: File) => { const body=new FormData(); body.append('file',file); return call<{transcript:string}>('/api/audio/transcribe',{method:'POST',body}) },
   saveDraft: (cid:string, title:string, content:string) => call(`/api/conversations/${cid}/drafts`,{method:'POST',body:JSON.stringify({title,content})}),
   updateDraft:(cid:string,id:string,title:string,content:string,expected_version:number)=>call<{version:number}>(`/api/conversations/${cid}/drafts/${id}`,{method:'PATCH',body:JSON.stringify({title,content,expected_version})}),
@@ -254,4 +274,14 @@ export const api = {
   },
 }
 
-interface AttachmentUpload { id:string; filename:string; extraction_status:string; analysis?:DocumentAnalysis|null; contradictions_detected?:unknown[]; proposed_fact_keys?:string[] }
+interface AttachmentUpload {
+  id: string
+  case_id?: string
+  filename: string
+  extraction_status: string
+  storage_bucket?: string
+  storage_path?: string
+  analysis?: DocumentAnalysis | null
+  contradictions_detected?: unknown[]
+  proposed_fact_keys?: string[]
+}
