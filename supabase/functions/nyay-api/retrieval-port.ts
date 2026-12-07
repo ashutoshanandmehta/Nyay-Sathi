@@ -62,4 +62,3 @@ export function applicablePassages(results: RetrievalResult, request: RetrievalR
     eligible=next
   }
 }
-

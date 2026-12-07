@@ -15,7 +15,13 @@ import { boundedCaseContext, publicIssueQuery, questionSlot, updateQuestionLedge
 import { routineReply } from './fast-route.ts'
 import { applyReviewVerdicts, assembleResolutionBlocks, authorizeCasePatches, EvidenceRegistry, mechanicalChecks, propagateDependencies } from './verification.ts'
 
-export interface TurnInput {content:string; language:Language; attachment_ids:string[]}
+export interface UserLocationHint {
+  city?: string
+  district?: string
+  state?: string
+  source?: 'browser_geolocation' | 'manual' | 'inferred_from_text'
+}
+export interface TurnInput {content:string; language:Language; attachment_ids:string[]; user_location?:UserLocationHint}
 export type TurnMemory = Awaited<ReturnType<DatabasePort['loadCaseMemory']>>
 export interface PreparedContext {
   memory: TurnMemory
@@ -28,6 +34,8 @@ export interface PreparedContext {
   attachments: Array<{id:string;filename:string;extracted_text:string;consent_status:string;evidence_id?:string;page?:number;span?:string}>
   urgent: boolean
   safety?: Record<string, unknown>
+  currentLocation?: UserLocationHint | null
+  verifiedAuthorities?: RetrievedPassage[]
 }
 export interface TurnCheckpoint {
   input: TurnInput
@@ -243,8 +251,14 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
     } else if(job.stage==='retrieve') {
       const query=publicIssueQuery(state.input.content,state.context!.priorMessages,state.context!.memory.memory.domain)
       state.evidence=query ? await retrieve(query) : []
+      const authorityEvidence=(state.context!.verifiedAuthorities||[]).filter(a=>(a.region==='India'||a.region===state.context!.region)&&!state.evidence!.some(p=>p.passageId===a.passageId))
+      state.evidence=[...state.evidence,...authorityEvidence].slice(0,10)
+      const loc = state.context!.currentLocation || null
+      const locationGuidanceRule = 'Current location is a hint, not confirmed incident jurisdiction. Ask for the incident city/state only when it materially affects the next step. Do not assume jurisdiction from location permission. Use only supplied, applicable evidence for laws, deadlines and official contact details; never invent local phone numbers or addresses.'
       await submitNext({stage:'primary',input:messageInput({
         user_message:state.input.content, language:state.input.language, region:state.context!.region,
+        current_user_location:loc,
+        location_guidance_rule:locationGuidanceRule,
         incident_date:state.context!.incidentDate, date_basis:dateBasis(),
         law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null, evidence:evidenceRegistry(state).entries,
         limitations:state.limitations,
@@ -438,4 +452,3 @@ export async function prepareSafety(content:string,language:Language,memory:Case
     })} : undefined,
   }
 }
-

@@ -1,9 +1,11 @@
 import { BookOpenText, GitBranch, KeyRound, Terminal } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type { AgentWorkflow, DevspaceSaveResult, KnowledgeBase } from '../types'
-import DevSpacePanel from './DevSpacePanel'
 import UserKeyCard from './UserKeyCard'
 import { AgentWorkflowPanel, KnowledgeBasePanel } from './Drawer'
+
+// Statically excluded from production bundles (import.meta.env.DEV === false in vite build)
+const DevSpacePanel = import.meta.env.DEV ? lazy(() => import('./DevSpacePanel')) : null
 
 export type SettingsTab = 'key' | 'knowledge' | 'workflow' | 'devspace'
 
@@ -20,7 +22,7 @@ export interface SettingsPanelProps {
 }
 
 export default function SettingsPanel({
-  initialTab = 'devspace',
+  initialTab = 'key',
   knowledge,
   workflow,
   devspaceEnabled,
@@ -30,18 +32,20 @@ export default function SettingsPanel({
   onTabChange,
   onKeyChange,
 }: SettingsPanelProps) {
-  // Without DevSpace (public deployments) Settings opens on the user's own key.
-  const [activeTab, setActiveTab] = useState<SettingsTab>(devspaceEnabled || initialTab !== 'devspace' ? initialTab : 'key')
+  const canUseDevspace = Boolean(import.meta.env.DEV && devspaceEnabled && DevSpacePanel)
+  const resolveTab = (tab: SettingsTab): SettingsTab =>
+    !canUseDevspace && tab === 'devspace' ? 'key' : tab
+
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => resolveTab(initialTab))
 
   useEffect(() => {
-    if (initialTab) {
-      setActiveTab(devspaceEnabled ? initialTab : (initialTab === 'devspace' ? 'key' : initialTab))
-    }
-  }, [initialTab, devspaceEnabled])
+    setActiveTab(resolveTab(initialTab))
+  }, [initialTab, canUseDevspace])
 
   const selectTab = (tab: SettingsTab) => {
-    setActiveTab(tab)
-    onTabChange?.(tab)
+    const next = resolveTab(tab)
+    setActiveTab(next)
+    onTabChange?.(next)
   }
 
   useEffect(() => {
@@ -54,7 +58,6 @@ export default function SettingsPanel({
 
   return (
     <div className="settings-panel">
-      {/* Segmented Tab Bar: DevSpace -> Workflow -> Knowledge Base */}
       <div className="settings-tab-bar" role="tablist" aria-label="Settings navigation">
         <button
           type="button"
@@ -66,7 +69,7 @@ export default function SettingsPanel({
           <KeyRound size={15} />
           <span>Your key</span>
         </button>
-        {devspaceEnabled && (
+        {canUseDevspace && (
           <button
             type="button"
             role="tab"
@@ -86,7 +89,7 @@ export default function SettingsPanel({
           onClick={() => selectTab('workflow')}
         >
           <GitBranch size={15} />
-          <span>Agent Workflow</span>
+          <span>How It Works</span>
         </button>
         <button
           type="button"
@@ -96,34 +99,27 @@ export default function SettingsPanel({
           onClick={() => selectTab('knowledge')}
         >
           <BookOpenText size={15} />
-          <span>Knowledge Base</span>
+          <span>Legal Library</span>
         </button>
       </div>
 
-      {/* Tab Contents */}
       <div className="settings-tab-body">
         {activeTab === 'key' && <UserKeyCard onChange={onKeyChange} />}
 
-        {activeTab === 'devspace' && devspaceEnabled && (
-          <DevSpacePanel onSaved={onDevspaceSaved} />
+        {activeTab === 'devspace' && canUseDevspace && DevSpacePanel && (
+          <Suspense fallback={<div className="panel-content"><p>Loading local settings…</p></div>}>
+            <DevSpacePanel onSaved={onDevspaceSaved} />
+          </Suspense>
         )}
 
-        {activeTab === 'workflow' && (
-          workflow ? (
-            <AgentWorkflowPanel data={workflow} />
-          ) : (
-            <div className="panel-content">
-              <p>Loading workflow definition…</p>
-            </div>
-          )
-        )}
+        {activeTab === 'workflow' && <AgentWorkflowPanel data={workflow} />}
 
         {activeTab === 'knowledge' && (
           knowledge ? (
             <KnowledgeBasePanel data={knowledge} />
           ) : (
             <div className="panel-content">
-              <p>Loading indexed legal sources…</p>
+              <p>Loading legal resource library…</p>
             </div>
           )
         )}

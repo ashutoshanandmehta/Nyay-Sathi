@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useEffect, useRef, useState } from 'react'
 import authHeroImg from '../assets/auth-hero.jpg'
 import { getSupabaseClient } from '../supabase-session'
+import { getLocalizedError, getSafeErrorMessage } from '../errors'
 import './AuthPage.css'
 
 interface ToastItem {
@@ -236,7 +237,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
 
     const { error } = await sb.auth.signInWithOtp({ email: targetEmail, options })
     if (error) {
-      const msg = error.message || 'Unable to send Gmail OTP right now.'
+      const msg = getSafeErrorMessage(error, 'en', 'auth_otp_failed')
       if (isResend) setOtpError(msg)
       else setGmailError(msg)
       pushToast('Could not send OTP', msg, 'error')
@@ -279,8 +280,8 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
         if (!settings?.external?.google) {
           setGoogleLoading(false)
           pushToast(
-            'Enable Google in Supabase',
-            'Turn on Google under Supabase Dashboard → Authentication → Providers → Google, or sign in with Gmail OTP above.',
+            'Google Sign-In Unavailable',
+            getLocalizedError('auth_google_unavailable'),
             'info',
           )
           return
@@ -297,7 +298,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
     })
     if (error) {
       setGoogleLoading(false)
-      pushToast('Google Sign-In Failed', error.message || 'Unable to start Google sign-in.', 'error')
+      pushToast('Google Sign-In Failed', getSafeErrorMessage(error, 'en', 'auth_google_failed'), 'error')
     }
   }
 
@@ -320,7 +321,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
 
     setVerifyingOtp(false)
     if (error || !data?.session) {
-      const msg = error?.message || 'Invalid or expired code. Please check your Gmail and try again.'
+      const msg = getSafeErrorMessage(error, 'en', 'auth_verify_failed')
       setOtpError(msg)
       pushToast('Verification Failed', msg, 'error')
       return
@@ -712,7 +713,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
                   </button>
 
                   <p className="ns-auth-terms">
-                    No password required. Secured via Supabase Auth. By continuing, you agree to NyaySaathi’s{' '}
+                    No password required. Protected with one-time verification. By continuing, you agree to NyaySaathi’s{' '}
                     <button type="button" onClick={() => pushToast('Terms of Service', 'Standard Indian consumer privacy & AI usage terms apply.', 'info')}>
                       Terms
                     </button>{' '}

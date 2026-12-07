@@ -740,4 +740,3 @@ export function renderDocxXmlBytes(title: string, bodyText: string): Uint8Array 
     { name: 'word/document.xml', data: encoder.encode(documentXml) },
   ])
 }
-

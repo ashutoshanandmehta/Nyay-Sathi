@@ -147,6 +147,17 @@ def _require_enabled(request: Request) -> Settings:
     settings = _settings(request)
     if not settings.devspace_enabled:
         raise HTTPException(status_code=404, detail="Not Found")
+    # Enforce backend authorization: DevSpace is permitted only on local loopback
+    # hosts or when an explicit server-configured admin token matches.
+    admin_token = os.environ.get("DEVSPACE_ADMIN_TOKEN", "").strip()
+    client_host = (request.client.host if request.client else "") or ""
+    is_local = client_host in {"127.0.0.1", "::1", "localhost", "testclient"}
+    if admin_token:
+        provided = (request.headers.get("X-Devspace-Admin-Token") or "").strip()
+        if not provided or provided != admin_token:
+            raise HTTPException(status_code=403, detail="Forbidden")
+    elif not is_local:
+        raise HTTPException(status_code=404, detail="Not Found")
     return settings
 
 

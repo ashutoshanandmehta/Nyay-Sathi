@@ -91,4 +91,3 @@ export class OpenAiBackgroundProvider implements BackgroundProvider {
 export function validResponseId(value:unknown):value is string {
   return typeof value==='string' && /^resp_[a-zA-Z0-9_-]{1,150}$/.test(value)
 }
-

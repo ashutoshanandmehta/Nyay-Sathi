@@ -374,4 +374,3 @@ export async function buildSafetyEvent(options: {
     sources,
   }
 }
-

@@ -48,4 +48,3 @@ export function usageCost(config:RuntimeConfig,usage:TokenUsage):number {
     shortWrites*price.input*1.25+longWrites*price.input*2.5+unclassified*price.input*0.25+
     usage.output_tokens*price.output)*1000)/1e9
 }
-

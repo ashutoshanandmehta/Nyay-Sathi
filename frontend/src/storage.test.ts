@@ -20,12 +20,21 @@ describe('private file storage client', () => {
     expect(sanitizeStorageFilename('...hidden.png')).toBe('hidden.png')
   })
 
-  it('rejects empty, oversized, or disallowed MIME files before uploading', () => {
+  it('rejects empty, oversized, or disallowed MIME files without exposing internal bucket names', () => {
     const empty = new File([], 'empty.pdf', { type: 'application/pdf' })
     expect(() => validatePrivateFile(empty, 'nyay-case-evidence')).toThrow(/empty/i)
 
     const exe = new File(['abc'], 'payload.exe', { type: 'application/x-msdownload' })
-    expect(() => validatePrivateFile(exe, 'nyay-case-evidence')).toThrow(/Unsupported file type/i)
+    expect(() => validatePrivateFile(exe, 'nyay-case-evidence')).toThrow(/file format is not supported/i)
+
+    const oversized = new File([new Uint8Array(16 * 1024 * 1024)], 'huge.pdf', { type: 'application/pdf' })
+    try {
+      validatePrivateFile(oversized, 'nyay-case-evidence')
+      expect.fail('Expected oversized file to throw')
+    } catch (err) {
+      expect((err as Error).message).toMatch(/too large/i)
+      expect((err as Error).message).not.toContain('nyay-case-evidence')
+    }
 
     const valid = new File(['invoice'], 'receipt.pdf', { type: 'application/pdf' })
     expect(() => validatePrivateFile(valid, 'nyay-case-evidence')).not.toThrow()
@@ -63,7 +72,7 @@ describe('private file storage client', () => {
         file,
         caseId: 'case-9',
       }),
-    ).rejects.toThrow('RLS denied')
+    ).rejects.toThrow('Could not upload your file right now. Please try again.')
 
     expect(upload).toHaveBeenCalledTimes(1)
     const uploadedPath = upload.mock.calls[0][0] as string

@@ -1,6 +1,6 @@
 export interface CaseDocument {id:string;filename:string;extracted_text:string;consent_status:string;metadata?:Record<string,unknown>;version?:number}
 export interface DocumentExcerpt {id:string;filename:string;extracted_text:string;consent_status:string;evidence_id:string;page?:number;span:string}
-const words=(s:string)=>new Set((s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]).slice(0,100))
+const words=(s:string)=>new Set((s.toLowerCase().match(/[\p{L}\p{M}\p{N}]{3,}/gu)||[]).slice(0,100))
 
 // Select complete bounded spans from all consented case documents, not simply
 // their opening characters. Page/offset/version remain part of the citation ID.

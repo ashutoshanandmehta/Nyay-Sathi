@@ -1,0 +1,1433 @@
+[
+  {
+    "authority_id": "auth-nalsa",
+    "name": "National Legal Services Authority (NALSA)",
+    "name_hi": "राष्ट्रीय विधिक सेवा प्राधिकरण (NALSA)",
+    "category": "legal_aid",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://nalsa.gov.in/",
+    "services": [
+      "Free legal aid and advocate representation",
+      "Legal Aid Defense Counsel (LADC)",
+      "National Lok Adalat & Permanent Lok Adalat",
+      "Victim compensation coordination"
+    ],
+    "eligibility": "Free under Section 12 of Legal Services Authorities Act, 1987 for women, children, SC/ST, persons with disability, victims of disaster/trafficking, industrial workmen, persons in custody, and citizens below state income limit.",
+    "offline_channel": "Visit nearest District Legal Services Authority (DLSA) / Taluka Legal Services Committee (TLSC) or Front Office at District Court complex.",
+    "operating_hours": "Mon-Sat working hours; Helpline 15100 (24x7/official hours)",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://nalsa.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-tele-law",
+    "name": "Tele-Law (Department of Justice, Ministry of Law & Justice)",
+    "name_hi": "टेली-लॉ (न्याय विभाग)",
+    "category": "legal_aid",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://www.tele-law.in/",
+    "services": [
+      "Pre-litigation free legal advice via video/tele-conferencing with Panel Lawyers",
+      "Case registration through Nyaya Bandhu / PLVs"
+    ],
+    "eligibility": "Free for Section 12 LSA Act eligible citizens via CSCs; nominal fee for others where applicable.",
+    "offline_channel": "Visit nearest Common Service Centre (CSC) or Gram Panchayat VLE with Aadhaar/ID; also available via Tele-Law Citizens Mobile App.",
+    "operating_hours": "CSC operating hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://www.tele-law.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-csc-india",
+    "name": "Common Service Centres (CSC Digital Seva)",
+    "name_hi": "कॉमन सर्विस सेंटर (सीएससी / जन सेवा केंद्र)",
+    "category": "legal_aid",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "14599"
+    ],
+    "official_url": "https://csc.gov.in/",
+    "services": [
+      "Tele-Law pre-litigation legal consultation",
+      "Online filing assistance for e-District certificates, PM-KISAN, Ayushman card, pension, RTI, ration card",
+      "Digital banking & grievance portal assistance"
+    ],
+    "eligibility": "Open to all rural and urban citizens; prescribed government service charges apply for non-exempt services.",
+    "offline_channel": "Visit village/ward-level CSC / Jan Seva Kendra / Vasudha Kendra.",
+    "operating_hours": "Mon-Sat 9:00 AM - 6:00 PM (local VLE hours)",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://csc.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-upslsa",
+    "name": "Uttar Pradesh State Legal Services Authority (UPSLSA)",
+    "name_hi": "उत्तर प्रदेश राज्य विधिक सेवा प्राधिकरण",
+    "category": "legal_aid",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": null,
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://upslsa.up.nic.in/",
+    "services": [
+      "Free legal aid across all 75 UP districts",
+      "UP Lok Adalat & Permanent Lok Adalat (public utility disputes)",
+      "High Court Legal Services Committee (Prayagraj & Lucknow Bench)",
+      "UP Rani Laxmi Bai Mahila Evam Bal Samman Kosh / Victim Compensation"
+    ],
+    "eligibility": "Section 12 LSA Act categories + UP state annual income threshold for general citizens (verify current UP threshold at DLSA front office).",
+    "offline_channel": "UPSLSA Head Office (Lucknow) or any District Court DLSA Front Office in Uttar Pradesh.",
+    "operating_hours": "Court working hours (Mon-Sat except 2nd Saturday)",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://upslsa.up.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-bslsa",
+    "name": "Bihar State Legal Services Authority (BSLSA)",
+    "name_hi": "बिहार राज्य विधिक सेवा प्राधिकरण",
+    "category": "legal_aid",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": null,
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://patnahighcourt.gov.in/bslsa/",
+    "services": [
+      "Free legal aid across all 38 Bihar districts",
+      "Bihar Lok Adalat & Permanent Lok Adalat",
+      "Patna High Court Legal Services Committee",
+      "Bihar Victim Compensation Scheme"
+    ],
+    "eligibility": "Section 12 LSA Act categories + Bihar state annual income threshold for general citizens (verify current Bihar threshold at DLSA front office).",
+    "offline_channel": "BSLSA Office (Patna) or any District Court DLSA Front Office in Bihar.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://patnahighcourt.gov.in/bslsa/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-dlsa-up-lucknow",
+    "name": "District Legal Services Authority (DLSA), Lucknow",
+    "name_hi": "जिला विधिक सेवा प्राधिकरण, लखनऊ",
+    "category": "legal_aid",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": "Lucknow",
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://lucknow.dcourts.gov.in/",
+    "services": [
+      "Free advocate for civil/criminal/revenue/family cases",
+      "Legal Aid Front Office",
+      "Pre-litigation mediation & Lok Adalat"
+    ],
+    "eligibility": "Section 12 LSA Act 1987 eligible categories and income-eligible Lucknow residents.",
+    "offline_channel": "DLSA Front Office, District Court Complex, Lucknow, Uttar Pradesh.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://upslsa.up.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-dlsa-up-varanasi",
+    "name": "District Legal Services Authority (DLSA), Varanasi",
+    "name_hi": "जिला विधिक सेवा प्राधिकरण, वाराणसी",
+    "category": "legal_aid",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": "Varanasi",
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://varanasi.dcourts.gov.in/",
+    "services": [
+      "Free legal aid & LADC criminal defence",
+      "Lok Adalat & mediation",
+      "Para-Legal Volunteer (PLV) support"
+    ],
+    "eligibility": "Section 12 LSA Act 1987 eligible categories and income-eligible Varanasi residents.",
+    "offline_channel": "DLSA Front Office, District Court Complex, Varanasi, Uttar Pradesh.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://upslsa.up.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-dlsa-up-prayagraj",
+    "name": "District Legal Services Authority (DLSA), Prayagraj",
+    "name_hi": "जिला विधिक सेवा प्राधिकरण, प्रयागराज",
+    "category": "legal_aid",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": "Prayagraj",
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://allahabad.dcourts.gov.in/",
+    "services": [
+      "Free legal aid & Allahabad High Court Legal Services coordination",
+      "Lok Adalat & Permanent Lok Adalat",
+      "Victim compensation applications"
+    ],
+    "eligibility": "Section 12 LSA Act 1987 eligible categories and income-eligible Prayagraj residents.",
+    "offline_channel": "DLSA Front Office, District Court Complex, Prayagraj, Uttar Pradesh.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://upslsa.up.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-dlsa-up-gorakhpur",
+    "name": "District Legal Services Authority (DLSA), Gorakhpur",
+    "name_hi": "जिला विधिक सेवा प्राधिकरण, गोरखपुर",
+    "category": "legal_aid",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": "Gorakhpur",
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://gorakhpur.dcourts.gov.in/",
+    "services": [
+      "Free legal aid & LADC",
+      "Lok Adalat & mediation",
+      "Rural PLV legal awareness clinics"
+    ],
+    "eligibility": "Section 12 LSA Act 1987 eligible categories and income-eligible Gorakhpur residents.",
+    "offline_channel": "DLSA Front Office, District Court Complex, Gorakhpur, Uttar Pradesh.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://upslsa.up.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-dlsa-up-agra",
+    "name": "District Legal Services Authority (DLSA), Agra",
+    "name_hi": "जिला विधिक सेवा प्राधिकरण, आगरा",
+    "category": "legal_aid",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": "Agra",
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://agra.dcourts.gov.in/",
+    "services": [
+      "Free legal aid & advocate panel",
+      "Lok Adalat & Permanent Lok Adalat",
+      "Family & motor accident mediation"
+    ],
+    "eligibility": "Section 12 LSA Act 1987 eligible categories and income-eligible Agra residents.",
+    "offline_channel": "DLSA Front Office, District Court Complex, Agra, Uttar Pradesh.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://upslsa.up.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-dlsa-br-patna",
+    "name": "District Legal Services Authority (DLSA), Patna",
+    "name_hi": "जिला विधिक सेवा प्राधिकरण, पटना",
+    "category": "legal_aid",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": "Patna",
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://patna.dcourts.gov.in/",
+    "services": [
+      "Free advocate & LADC defence",
+      "Lok Adalat & Permanent Lok Adalat",
+      "Victim compensation & mediation"
+    ],
+    "eligibility": "Section 12 LSA Act 1987 eligible categories and income-eligible Patna residents.",
+    "offline_channel": "DLSA Front Office, Civil Court Complex, Patna, Bihar.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://patnahighcourt.gov.in/bslsa/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-dlsa-br-gaya",
+    "name": "District Legal Services Authority (DLSA), Gaya",
+    "name_hi": "जिला विधिक सेवा प्राधिकरण, गया",
+    "category": "legal_aid",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": "Gaya",
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://gaya.dcourts.gov.in/",
+    "services": [
+      "Free legal aid & panel advocates",
+      "Lok Adalat & mediation",
+      "Rural PLV assistance"
+    ],
+    "eligibility": "Section 12 LSA Act 1987 eligible categories and income-eligible Gaya residents.",
+    "offline_channel": "DLSA Front Office, Civil Court Complex, Gaya, Bihar.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://patnahighcourt.gov.in/bslsa/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-dlsa-br-muzaffarpur",
+    "name": "District Legal Services Authority (DLSA), Muzaffarpur",
+    "name_hi": "जिला विधिक सेवा प्राधिकरण, मुजफ्फरपुर",
+    "category": "legal_aid",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": "Muzaffarpur",
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://muzaffarpur.dcourts.gov.in/",
+    "services": [
+      "Free legal aid & LADC",
+      "Lok Adalat & Permanent Lok Adalat",
+      "Pre-litigation settlement"
+    ],
+    "eligibility": "Section 12 LSA Act 1987 eligible categories and income-eligible Muzaffarpur residents.",
+    "offline_channel": "DLSA Front Office, Civil Court Complex, Muzaffarpur, Bihar.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://patnahighcourt.gov.in/bslsa/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-dlsa-br-bhagalpur",
+    "name": "District Legal Services Authority (DLSA), Bhagalpur",
+    "name_hi": "जिला विधिक सेवा प्राधिकरण, भागलपुर",
+    "category": "legal_aid",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": "Bhagalpur",
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://bhagalpur.dcourts.gov.in/",
+    "services": [
+      "Free legal aid & LADC",
+      "Lok Adalat & mediation",
+      "Victim compensation support"
+    ],
+    "eligibility": "Section 12 LSA Act 1987 eligible categories and income-eligible Bhagalpur residents.",
+    "offline_channel": "DLSA Front Office, Civil Court Complex, Bhagalpur, Bihar.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://patnahighcourt.gov.in/bslsa/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-dlsa-br-darbhanga",
+    "name": "District Legal Services Authority (DLSA), Darbhanga",
+    "name_hi": "जिला विधिक सेवा प्राधिकरण, दरभंगा",
+    "category": "legal_aid",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": "Darbhanga",
+    "phone_numbers": [
+      "15100"
+    ],
+    "official_url": "https://darbhanga.dcourts.gov.in/",
+    "services": [
+      "Free legal aid & panel advocates",
+      "Lok Adalat & rural mediation",
+      "Para-Legal Volunteer front office"
+    ],
+    "eligibility": "Section 12 LSA Act 1987 eligible categories and income-eligible Darbhanga residents.",
+    "offline_channel": "DLSA Front Office, Civil Court Complex, Darbhanga, Bihar.",
+    "operating_hours": "Court working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://patnahighcourt.gov.in/bslsa/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-erss-112",
+    "name": "Emergency Response Support System (ERSS 112)",
+    "name_hi": "आपातकालीन सहायता सेवा (112)",
+    "category": "police_emergency",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "112"
+    ],
+    "official_url": "https://112.gov.in/",
+    "services": [
+      "Immediate police dispatch",
+      "Fire and medical emergency integration",
+      "Women & child distress emergency response"
+    ],
+    "eligibility": "All citizens and residents across India (free emergency call/SMS/112 India app).",
+    "offline_channel": "Dial 112 from any mobile/landline (works even without balance) or visit nearest police station.",
+    "operating_hours": "24x7",
+    "is_emergency": true,
+    "is_active": true,
+    "source_url": "https://www.mha.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-up-police-112",
+    "name": "Uttar Pradesh Police & UP-112 / CCTNS Citizen Portal",
+    "name_hi": "उत्तर प्रदेश पुलिस (UP-112 / ई-एफआईआर)",
+    "category": "police_emergency",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": null,
+    "phone_numbers": [
+      "112",
+      "1090"
+    ],
+    "official_url": "https://uppolice.gov.in/",
+    "services": [
+      "UP-112 emergency police dispatch",
+      "Women Power Line 1090 (UP)",
+      "Online e-FIR for eligible offences & FIR copy download via UPCOP app"
+    ],
+    "eligibility": "All residents and visitors in Uttar Pradesh.",
+    "offline_channel": "Nearest Police Station (Thana), SP/SSP/Police Commissioner office, or UPCOP mobile app.",
+    "operating_hours": "24x7 (112 & 1090)",
+    "is_emergency": true,
+    "is_active": true,
+    "source_url": "https://uppolice.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-bihar-police-112",
+    "name": "Bihar Police & Dial 112 Bihar",
+    "name_hi": "बिहार पुलिस (डायल 112)",
+    "category": "police_emergency",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": null,
+    "phone_numbers": [
+      "112"
+    ],
+    "official_url": "https://police.bihar.gov.in/",
+    "services": [
+      "Emergency Dial 112 police response",
+      "Online FIR copy search & citizen grievance",
+      "Zero FIR & SP escalation"
+    ],
+    "eligibility": "All residents and visitors in Bihar.",
+    "offline_channel": "Nearest Police Station (Thana) or District Superintendent of Police (SP) office.",
+    "operating_hours": "24x7 (112)",
+    "is_emergency": true,
+    "is_active": true,
+    "source_url": "https://police.bihar.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-cybercrime-1930",
+    "name": "National Cyber Crime Reporting Portal & 1930 Financial Fraud Helpline (I4C, MHA)",
+    "name_hi": "राष्ट्रीय साइबर अपराध पोर्टल एवं 1930 हेल्पलाइन",
+    "category": "cyber_fraud",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "1930"
+    ],
+    "official_url": "https://cybercrime.gov.in/",
+    "services": [
+      "Immediate transaction freeze/lien marking for UPI/bank/card fraud",
+      "Online cybercrime FIR/complaint reporting",
+      "Anonymous reporting of women/child cyber abuse",
+      "Fake loan app & sextortion reporting"
+    ],
+    "eligibility": "All citizens across India; call 1930 immediately within the golden hour for financial fraud.",
+    "offline_channel": "Local Cyber Crime Police Station or nearest Police Station with transaction UTR/bank statement.",
+    "operating_hours": "24x7",
+    "is_emergency": true,
+    "is_active": true,
+    "source_url": "https://cybercrime.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-sancharsaathi",
+    "name": "Sanchar Saathi (Chakshu / CEIR — Department of Telecommunications)",
+    "name_hi": "संचार साथी (चक्षु / खोया फोन ब्लॉक)",
+    "category": "cyber_fraud",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://sancharsaathi.gov.in/",
+    "services": [
+      "Report suspected fraud calls/SMS/WhatsApp (Chakshu)",
+      "Block lost/stolen mobile phone by IMEI (CEIR)",
+      "Check fraudulent SIMs issued in your name (TAFCOP)"
+    ],
+    "eligibility": "All Indian telecom subscribers.",
+    "offline_channel": "Online portal; pair with police lost-report/FIR for stolen phone.",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://sancharsaathi.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-women-181",
+    "name": "Women Helpline (All India 181) & One Stop Centre (Sakhi)",
+    "name_hi": "महिला हेल्पलाइन (181) एवं सखी वन स्टॉप सेंटर",
+    "category": "women_child",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "181"
+    ],
+    "official_url": "https://wcd.gov.in/",
+    "services": [
+      "24x7 domestic violence & dowry emergency response",
+      "Referral to One Stop Centre (Sakhi) for medical, shelter, police & legal aid",
+      "Protection Officer contact under PWDVA 2005"
+    ],
+    "eligibility": "All women facing violence or distress in private or public spaces across India.",
+    "offline_channel": "District One Stop Centre (Sakhi) usually located near District Hospital / District Magistrate complex.",
+    "operating_hours": "24x7",
+    "is_emergency": true,
+    "is_active": true,
+    "source_url": "https://wcd.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-childline-1098",
+    "name": "Child Helpline (1098) — Mission Vatsalya",
+    "name_hi": "चाइल्ड हेल्पलाइन (1098)",
+    "category": "women_child",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "1098"
+    ],
+    "official_url": "https://wcd.gov.in/",
+    "services": [
+      "Emergency rescue for children in distress",
+      "POCSO child sexual abuse reporting & CWC referral",
+      "Child labour & child marriage intervention"
+    ],
+    "eligibility": "Any child under 18 or adult reporting a child in distress across India.",
+    "offline_channel": "District Child Protection Unit (DCPU) / Child Welfare Committee (CWC) / Special Juvenile Police Unit.",
+    "operating_hours": "24x7",
+    "is_emergency": true,
+    "is_active": true,
+    "source_url": "https://wcd.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-ncw",
+    "name": "National Commission for Women (NCW)",
+    "name_hi": "राष्ट्रीय महिला आयोग",
+    "category": "women_child",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "7827170170"
+    ],
+    "official_url": "https://ncw.nic.in/",
+    "services": [
+      "Online complaint registration for domestic violence, dowry, workplace harassment, police inaction against women",
+      "24x7 NCW helpline"
+    ],
+    "eligibility": "Any woman in India or person filing on her behalf.",
+    "offline_channel": "Online complaint portal at ncwapps.nic.in or written complaint to NCW / State Women Commission.",
+    "operating_hours": "24x7 helpline",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://ncw.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-shebox",
+    "name": "SHe-Box (Sexual Harassment Electronic Box — MWCD)",
+    "name_hi": "शी-बॉक्स (कार्यस्थल यौन उत्पीड़न पोर्टल)",
+    "category": "women_child",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://shebox.wcd.gov.in/",
+    "services": [
+      "Online POSH Act 2013 complaint filing for public and private sector women employees",
+      "Routing to Internal Committee (IC) / Local Committee (LC)"
+    ],
+    "eligibility": "All working women (regular, temporary, contractual, domestic, unorganised).",
+    "offline_channel": "Submit written complaint to employer's Internal Committee (IC) or District Officer's Local Committee (LC).",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://shebox.wcd.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-elderline-14567",
+    "name": "Elderline — National Helpline for Senior Citizens (14567)",
+    "name_hi": "एल्डरलाइन — वरिष्ठ नागरिक हेल्पलाइन (14567)",
+    "category": "senior_disability",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "14567"
+    ],
+    "official_url": "https://socialjustice.gov.in/",
+    "services": [
+      "Guidance on Maintenance & Welfare of Parents and Senior Citizens Act, 2007",
+      "Pension & elder abuse intervention",
+      "Field rescue and legal aid referral"
+    ],
+    "eligibility": "Senior citizens (60+ years) and caregivers across India.",
+    "offline_channel": "Sub-Divisional Magistrate (SDM) Maintenance Tribunal for maintenance/property revocation claims.",
+    "operating_hours": "8:00 AM - 8:00 PM (all days)",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://socialjustice.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-scst-helpline-14566",
+    "name": "National Helpline Against Atrocities on SC/ST (14566 — MoSJE)",
+    "name_hi": "अनुसूचित जाति/जनजाति अत्याचार निवारण हेल्पलाइन (14566)",
+    "category": "human_rights_scst",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "14566"
+    ],
+    "official_url": "https://socialjustice.gov.in/",
+    "services": [
+      "Assistance for FIR registration under SC/ST (PoA) Act, 1989",
+      "Information on statutory relief/compensation & Special Courts",
+      "Tracking grievance escalation"
+    ],
+    "eligibility": "Members of Scheduled Castes and Scheduled Tribes facing atrocities or untouchability.",
+    "offline_channel": "Nearest Police Station / DSP / District Magistrate / District Social Welfare Officer.",
+    "operating_hours": "24x7",
+    "is_emergency": true,
+    "is_active": true,
+    "source_url": "https://socialjustice.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-ncsc",
+    "name": "National Commission for Scheduled Castes (NCSC)",
+    "name_hi": "राष्ट्रीय अनुसूचित जाति आयोग",
+    "category": "human_rights_scst",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://ncsc.nic.in/",
+    "services": [
+      "Constitutional grievance redressal for caste atrocities, discrimination, and service/land rights violations"
+    ],
+    "eligibility": "Members of Scheduled Castes across India.",
+    "offline_channel": "Online grievance portal or regional NCSC offices (including Lucknow & Patna).",
+    "operating_hours": "Office hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://ncsc.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-ncst",
+    "name": "National Commission for Scheduled Tribes (NCST)",
+    "name_hi": "राष्ट्रीय अनुसूचित जनजाति आयोग",
+    "category": "human_rights_scst",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://ncst.nic.in/",
+    "services": [
+      "Constitutional grievance redressal for ST atrocities, land alienation, and forest/welfare rights"
+    ],
+    "eligibility": "Members of Scheduled Tribes across India.",
+    "offline_channel": "Online portal or NCST regional offices.",
+    "operating_hours": "Office hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://ncst.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-ccpd-rpwd",
+    "name": "Chief Commissioner for Persons with Disabilities (CCPD / Swavlamban UDID)",
+    "name_hi": "दिव्यांगजन मुख्य आयुक्त / स्वावलंबन यूडीआईडी",
+    "category": "senior_disability",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://www.ccdisabilities.nic.in/",
+    "services": [
+      "Complaints for disability discrimination, accessibility, reservation, and RPwD Act 2016 violations",
+      "UDID card grievance via swavlambancard.gov.in"
+    ],
+    "eligibility": "Persons with benchmark/specified disabilities under RPwD Act, 2016.",
+    "offline_channel": "State Commissioner for Persons with Disabilities or District Empowerment of PwD Office.",
+    "operating_hours": "Office hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://www.ccdisabilities.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-telemanas-14416",
+    "name": "Tele-MANAS National Mental Health Helpline (14416)",
+    "name_hi": "टेली-मानस मानसिक स्वास्थ्य हेल्पलाइन (14416)",
+    "category": "women_child",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "14416",
+      "1800-891-4416"
+    ],
+    "official_url": "https://telemanas.mohfw.gov.in/",
+    "services": [
+      "24x7 free crisis counselling and mental health support in 20+ Indian languages"
+    ],
+    "eligibility": "All citizens experiencing distress, trauma, or mental health crisis.",
+    "offline_channel": "District Mental Health Programme (DMHP) at District Hospital.",
+    "operating_hours": "24x7",
+    "is_emergency": true,
+    "is_active": true,
+    "source_url": "https://telemanas.mohfw.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-nch-1915",
+    "name": "National Consumer Helpline (NCH 1915 / INGRAM)",
+    "name_hi": "राष्ट्रीय उपभोक्ता हेल्पलाइन (1915)",
+    "category": "consumer",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "1915"
+    ],
+    "official_url": "https://consumerhelpline.gov.in/",
+    "services": [
+      "Pre-litigation consumer grievance registration for e-commerce, telecom, healthcare, coaching, real estate, defective goods",
+      "WhatsApp / NCH App / SMS tracking"
+    ],
+    "eligibility": "All consumers across India (free pre-litigation service).",
+    "offline_channel": "Call 1915 or register via CSC / NCH portal before or alongside Consumer Commission filing.",
+    "operating_hours": "8:00 AM - 8:00 PM (all days except national holidays)",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://consumerhelpline.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-ejagriti",
+    "name": "e-Jagriti — Unified Consumer Commission e-Filing Portal (DoCA)",
+    "name_hi": "ई-जागृति उपभोक्ता आयोग ई-फाइलिंग पोर्टल",
+    "category": "consumer",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://e-jagriti.gov.in/",
+    "services": [
+      "Online complaint filing before District, State (SCDRC), and National (NCDRC) Consumer Commissions",
+      "Case status, virtual hearings, and fee payment (zero fee up to ₹5 lakh)"
+    ],
+    "eligibility": "Any consumer under Consumer Protection Act, 2019 (replaces legacy e-Daakhil for new filings).",
+    "offline_channel": "District Consumer Disputes Redressal Commission (DCDRC) filing counter in person or via CSC.",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://consumeraffairs.gov.in/pages/consumer-protection-unit",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-rbi-cms",
+    "name": "RBI Complaint Management System (Integrated Ombudsman Scheme — RB-IOS 2021)",
+    "name_hi": "आरबीआई लोकपाल शिकायत पोर्टल (CMS)",
+    "category": "banking_finance",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "14448"
+    ],
+    "official_url": "https://cms.rbi.org.in/",
+    "services": [
+      "Free banking/NBFC/UPI/card/digital-lending/recovery-agent complaints against RBI-regulated entities",
+      "Zero-liability unauthorised debit & ₹100/day failed-transaction compensation claims"
+    ],
+    "eligibility": "Any customer whose written complaint to the bank/NBFC/payment app was rejected or unanswered for 30 days.",
+    "offline_channel": "Send physical complaint to Centralised Receipt and Processing Centre (CRPC), RBI Chandigarh, or call 14448.",
+    "operating_hours": "24x7 online; 14448 (9:30 AM - 5:15 PM Mon-Sat)",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://cms.rbi.org.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-rbi-sachet",
+    "name": "RBI Sachet Portal (Illegal Deposits & Unregulated Lending)",
+    "name_hi": "आरबीआई सचेत पोर्टल",
+    "category": "banking_finance",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://sachet.rbi.org.in/",
+    "services": [
+      "Report illegal deposit schemes, fake loan apps, and unauthorized non-bank financial entities"
+    ],
+    "eligibility": "All citizens across India.",
+    "offline_channel": "Online portal; pair with 1930 / local police complaint for extortion/harassment.",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://sachet.rbi.org.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-irdai-bima",
+    "name": "IRDAI Bima Bharosa & Insurance Ombudsman",
+    "name_hi": "आईआरडीएआई बीमा भरोसा एवं बीमा लोकपाल",
+    "category": "banking_finance",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "155255",
+      "1800-4254-732"
+    ],
+    "official_url": "https://bimabharosa.irdai.gov.in/",
+    "services": [
+      "Health/life/motor/crop insurance claim rejection, delay, and mis-selling complaints",
+      "Insurance Ombudsman free adjudication up to ₹50 lakh (https://www.cioins.co.in/)"
+    ],
+    "eligibility": "Policyholders who first complained to the insurer's Grievance Redressal Officer (GRO) and waited 15-30 days.",
+    "offline_channel": "Regional Insurance Ombudsman offices (including Lucknow for UP and Patna for Bihar).",
+    "operating_hours": "Mon-Sat 8:00 AM - 8:00 PM (helpline)",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://bimabharosa.irdai.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-labour-samadhan",
+    "name": "SAMADHAN Portal (Central Labour Commissioner — Ministry of Labour & Employment)",
+    "name_hi": "समाधान श्रम शिकायत पोर्टल (केंद्र सरकार)",
+    "category": "labour",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://samadhan.labour.gov.in/",
+    "services": [
+      "Online industrial dispute, unpaid wages, gratuity, bonus, and termination claims for central-sphere establishments"
+    ],
+    "eligibility": "Workers/employees in central-sphere industries (railways, banks, mines, telecom, central PSUs, etc.).",
+    "offline_channel": "Office of Regional/Assistant Labour Commissioner (Central).",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://samadhan.labour.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-epfo-epfigms",
+    "name": "EPFO Grievance Portal (EPFiGMS) & Unified Member Portal",
+    "name_hi": "ईपीएफओ शिकायत पोर्टल (EPFiGMS)",
+    "category": "labour",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://epfigms.gov.in/",
+    "services": [
+      "Unpaid PF contributions by employer, PF withdrawal/transfer delay, UAN/KYC & pension (EPS-95) grievances"
+    ],
+    "eligibility": "All EPF members, pensioners, and employees of establishments with 20+ workers.",
+    "offline_channel": "Regional Provident Fund Commissioner (RPFC) office / PRO desk.",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://epfigms.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-up-labour",
+    "name": "Uttar Pradesh Labour Department (Shram Vibhag UP)",
+    "name_hi": "उत्तर प्रदेश श्रम विभाग (श्रम आयुक्त)",
+    "category": "labour",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://uplabour.gov.in/",
+    "services": [
+      "Unpaid salary/wages & minimum wage complaints",
+      "Contractor wage withholding claims",
+      "UP Building & Other Construction Workers (UPBOCW) benefits",
+      "Gratuity & workplace injury claims"
+    ],
+    "eligibility": "Private-sector, contractual, daily-wage, shop/establishment, and construction workers in Uttar Pradesh.",
+    "offline_channel": "Assistant Labour Commissioner (ALC) / Deputy Labour Commissioner (DLC) office at district headquarters; also escalatable on Jansunwai IGRS.",
+    "operating_hours": "Government office hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://uplabour.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-bihar-labour",
+    "name": "Bihar Labour Resources Department (Shram Sansadhan Vibhag)",
+    "name_hi": "बिहार श्रम संसाधन विभाग",
+    "category": "labour",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://state.bihar.gov.in/labour/",
+    "services": [
+      "Minimum wages & unpaid salary recovery",
+      "Migrant worker & construction worker (BBOCW) support",
+      "Labour Superintendent / Labour Enforcement Officer adjudication"
+    ],
+    "eligibility": "Private-sector, daily-wage, contractual, and migrant workers in Bihar.",
+    "offline_channel": "Block Labour Enforcement Officer (LEO) / District Labour Superintendent / Assistant Labour Commissioner; also escalatable via Bihar Lok Shikayat.",
+    "operating_hours": "Government office hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://state.bihar.gov.in/labour/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-up-bhulekh-vaad",
+    "name": "UP Board of Revenue — Bhulekh & Revenue Court Case Management System (Vaad)",
+    "name_hi": "उत्तर प्रदेश भूलेख एवं राजस्व न्यायालय (वाद पोर्टल)",
+    "category": "revenue_land",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://upbhulekh.gov.in/",
+    "services": [
+      "Certified Khatauni & Khasra land record verification",
+      "Online mutation (Dakhil-Kharij), demarcation (S.24), record correction (S.38), partition (S.116), and anti-encroachment (S.67) case status at vaad.up.nic.in"
+    ],
+    "eligibility": "All landholders, tenure holders (Bhumidhar/Asami), and citizens in Uttar Pradesh.",
+    "offline_channel": "Tehsildar / Naib Tehsildar / Sub-Divisional Officer (SDM) / Lekhpal office at Tehsil.",
+    "operating_hours": "24x7 online; Tehsil office Mon-Sat",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://upbhulekh.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-up-jansunwai",
+    "name": "UP Jansunwai — Integrated Grievance Redressal System (IGRS) & CM Helpline 1076",
+    "name_hi": "उत्तर प्रदेश जनसुनवाई (IGRS) एवं सीएम हेल्पलाइन 1076",
+    "category": "public_grievance",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": null,
+    "phone_numbers": [
+      "1076"
+    ],
+    "official_url": "https://jansunwai.up.nic.in/",
+    "services": [
+      "Online grievances against police inaction, revenue/mutation delay, ration dealer, pension stoppage, electricity, bribery, and delayed UP Janhit Guarantee certificates"
+    ],
+    "eligibility": "All citizens of Uttar Pradesh.",
+    "offline_channel": "Tehsil Sampurna Samadhan Diwas (1st & 3rd Saturday), Thana Diwas (2nd & 4th Saturday), District Magistrate Janata Darshan, or CSC.",
+    "operating_hours": "24x7 online & 1076 helpline",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://jansunwai.up.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-up-edistrict",
+    "name": "UP e-District Portal (Certificates & Janhit Guarantee Services)",
+    "name_hi": "उत्तर प्रदेश ई-डिस्ट्रिक्ट पोर्टल",
+    "category": "welfare_ration",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://edistrict.up.gov.in/",
+    "services": [
+      "Online Caste, Income, Domicile, Birth/Death certificates and Ration Card services under UP Janhit Guarantee Adhiniyam, 2011"
+    ],
+    "eligibility": "Residents of Uttar Pradesh.",
+    "offline_channel": "Jan Seva Kendra (CSC) or Tehsil e-District centre.",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://edistrict.up.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-bihar-bhumi",
+    "name": "Bihar Bhumi — Department of Revenue & Land Reforms (Online Mutation, Parimarjan Plus, Jamabandi)",
+    "name_hi": "बिहार भूमि पोर्टल (ऑनलाइन दाखिल-खारिज एवं परिमार्जन प्लस)",
+    "category": "revenue_land",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://biharbhumi.bihar.gov.in/",
+    "services": [
+      "Online Dakhil-Kharij (mutation under Bihar Land Mutation Act, 2011)",
+      "Parimarjan Plus (Jamabandi & Khesra record correction)",
+      "Online Lagan (land rent) & LPC",
+      "DCLR appeal tracking"
+    ],
+    "eligibility": "All raiyats/landholders in Bihar.",
+    "offline_channel": "Circle Officer (CO / Anchal Adhikari) office at Block/Anchal; DCLR (Deputy Collector Land Reforms) for appeals & BLDR Act disputes.",
+    "operating_hours": "24x7 online; Anchal office working hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://biharbhumi.bihar.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-bihar-lokshikayat",
+    "name": "Bihar Lok Shikayat Nivaran — Right to Public Grievance Redressal Portal",
+    "name_hi": "बिहार लोक शिकायत निवारण पोर्टल",
+    "category": "public_grievance",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://lokshikayat.bihar.gov.in/",
+    "services": [
+      "Time-bound statutory redressal (within 60 days) with right to hearing for welfare denial, ration, pension, MGNREGA, police inaction, revenue delay, electricity, and public service complaints"
+    ],
+    "eligibility": "All citizens in Bihar under Bihar Right to Public Grievance Redressal Act, 2015.",
+    "offline_channel": "Sub-Divisional / District Public Grievance Redressal Officer (PGRO) counter at Anumandal/District headquarters.",
+    "operating_hours": "24x7 online; counters Mon-Fri",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://lokshikayat.bihar.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-bihar-rtps",
+    "name": "Bihar RTPS (ServicePlus) — Right to Public Services Portal",
+    "name_hi": "बिहार आरटीपीएस (सर्विस प्लस) प्रमाण-पत्र पोर्टल",
+    "category": "welfare_ration",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://serviceonline.bihar.gov.in/",
+    "services": [
+      "Time-bound Caste, Income, Residence, Non-Creamy Layer, Ration Card, and Birth/Death certificates under Bihar RTPS Act, 2011"
+    ],
+    "eligibility": "Residents of Bihar.",
+    "offline_channel": "RTPS Counter at Block/Anchal office or Vasudha Kendra (CSC).",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://serviceonline.bihar.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-cpgrams",
+    "name": "CPGRAMS — Centralised Public Grievance Redress and Monitoring System (DARPG)",
+    "name_hi": "सीपीग्राम्स — केंद्रीय लोक शिकायत पोर्टल",
+    "category": "public_grievance",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://pgportal.gov.in/",
+    "services": [
+      "Escalation against Central Government ministries/departments (Railways, Post, EPFO, UIDAI, Central Banks, PM-KISAN, Ayushman, Central Vigilance)"
+    ],
+    "eligibility": "Any citizen of India (does not cover sub-judice court matters or RTI appeals).",
+    "offline_channel": "Online via pgportal.gov.in or CSC.",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://pgportal.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-rti-online",
+    "name": "RTI Online Portal (Central Government — DoPT)",
+    "name_hi": "आरटीआई ऑनलाइन पोर्टल (केंद्र सरकार)",
+    "category": "public_grievance",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://rtionline.gov.in/",
+    "services": [
+      "File RTI applications (₹10 fee; free for BPL citizens) and First Appeals to Central Public Authorities under RTI Act, 2005"
+    ],
+    "eligibility": "All citizens of India (free for Below Poverty Line citizens with BPL proof).",
+    "offline_channel": "Send written RTI application by Registered/Speed Post with IPO/DD/court-fee stamp to the concerned Public Information Officer (PIO); state portals exist for UP (rtionline.up.gov.in) and Bihar (jaankari.bihar.gov.in).",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://rtionline.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-nfsa-1967",
+    "name": "National Food Security (NFSA) Toll-Free Ration Helpline (1967) & Mera Ration",
+    "name_hi": "राष्ट्रीय खाद्य सुरक्षा राशन हेल्पलाइन (1967)",
+    "category": "welfare_ration",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "1967"
+    ],
+    "official_url": "https://nfsa.gov.in/",
+    "services": [
+      "Ration dealer denial, under-weighing, overcharging, and ration card grievances",
+      "One Nation One Ration Card (ONORC) portability support"
+    ],
+    "eligibility": "Priority Household (PHH) and Antyodaya Anna Yojana (AAY) beneficiaries under NFSA 2013.",
+    "offline_channel": "District Grievance Redressal Officer (DGRO) / District Supply Officer (DSO) / State Food Commission.",
+    "operating_hours": "State helpline operating hours",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://nfsa.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-mgnrega",
+    "name": "MGNREGA Portal & District Ombudsman (MoRD)",
+    "name_hi": "मनरेगा पोर्टल एवं जिला लोकपाल",
+    "category": "welfare_ration",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://nrega.nic.in/",
+    "services": [
+      "Job card, work demand receipt, muster roll & wage payment tracking",
+      "Complaint to District MGNREGA Ombudsman for unpaid wages, job card denial, or fake muster rolls"
+    ],
+    "eligibility": "Rural households demanding unskilled manual work under MGNREGA, 2005.",
+    "offline_channel": "Gram Panchayat Rojgar Sevak, Block Programme Officer (BPO / BDO), or District MGNREGA Ombudsman.",
+    "operating_hours": "Office hours; portal 24x7",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://nrega.nic.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-pmkisan",
+    "name": "PM-KISAN Samman Nidhi Portal & Helpline",
+    "name_hi": "पीएम-किसान सम्मान निधि पोर्टल",
+    "category": "welfare_ration",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "155261",
+      "011-24300606"
+    ],
+    "official_url": "https://pmkisan.gov.in/",
+    "services": [
+      "Installment status, e-KYC, land seeding & DBT bank seeding grievance",
+      "Self-registration & beneficiary correction"
+    ],
+    "eligibility": "Eligible landholding farmer families as per PM-KISAN scheme exclusion criteria.",
+    "offline_channel": "Village Lekhpal/Patwari, Block Agriculture Officer, or CSC.",
+    "operating_hours": "Portal 24x7",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://pmkisan.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-ayushman-14555",
+    "name": "Ayushman Bharat PM-JAY National Helpline (14555) & Grievance Portal",
+    "name_hi": "आयुष्मान भारत हेल्पलाइन (14555)",
+    "category": "welfare_ration",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "14555"
+    ],
+    "official_url": "https://pmjay.gov.in/",
+    "services": [
+      "Hospital denial of cashless treatment, extra money demand by empanelled hospital, Ayushman card eligibility & grievance (cgrms.pmjay.gov.in)"
+    ],
+    "eligibility": "Eligible SECC/state-database/70+ senior citizen beneficiaries under PM-JAY.",
+    "offline_channel": "Ayushman Mitra helpdesk at any empanelled hospital or District Grievance Redressal Officer (DGRO/CMO).",
+    "operating_hours": "24x7",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://pmjay.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-uidai-1947",
+    "name": "UIDAI Aadhaar Helpline (1947) & myAadhaar Grievance Portal",
+    "name_hi": "आधार हेल्पलाइन (1947) एवं शिकायत पोर्टल",
+    "category": "welfare_ration",
+    "jurisdiction": "India",
+    "state": "India",
+    "district": null,
+    "phone_numbers": [
+      "1947"
+    ],
+    "official_url": "https://myaadhaar.uidai.gov.in/",
+    "services": [
+      "Aadhaar update delay, operator overcharging, authentication failure, and biometric lock/unlock grievances"
+    ],
+    "eligibility": "All Aadhaar holders and residents in India.",
+    "offline_channel": "Aadhaar Seva Kendra (ASK) or UIDAI Regional Office (Lucknow for UP, Ranchi for Bihar).",
+    "operating_hours": "24x7 IVR; agent support 7 AM - 11 PM",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://uidai.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-up-rera",
+    "name": "Uttar Pradesh Real Estate Regulatory Authority (UP RERA)",
+    "name_hi": "उत्तर प्रदेश रेरा (UP RERA)",
+    "category": "revenue_land",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://www.up-rera.in/",
+    "services": [
+      "Builder possession delay refund/interest complaints under RERA 2016 Section 18 & 31",
+      "Conciliation Forum & Adjudicating Officer compensation"
+    ],
+    "eligibility": "Homebuyers/allottees of RERA-registrable real estate projects in Uttar Pradesh.",
+    "offline_channel": "UP RERA benches at Lucknow and Greater Noida.",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://www.up-rera.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-bihar-rera",
+    "name": "Real Estate Regulatory Authority (RERA) Bihar",
+    "name_hi": "बिहार रेरा (RERA Bihar)",
+    "category": "revenue_land",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": null,
+    "phone_numbers": [],
+    "official_url": "https://rera.bihar.gov.in/",
+    "services": [
+      "Homebuyer complaints for delayed possession, refund, structural defects, and unregistered projects in Bihar"
+    ],
+    "eligibility": "Homebuyers/allottees in Bihar under RERA 2016.",
+    "offline_channel": "RERA Bihar office, Patna.",
+    "operating_hours": "24x7 online",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://rera.bihar.gov.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-up-electricity-1912",
+    "name": "UP Power Corporation (UPPCL) Consumer Helpline 1912 & CGRF/Electricity Ombudsman",
+    "name_hi": "उत्तर प्रदेश बिजली उपभोक्ता हेल्पलाइन (1912) एवं CGRF",
+    "category": "electricity_utility",
+    "jurisdiction": "Uttar Pradesh",
+    "state": "Uttar Pradesh",
+    "district": null,
+    "phone_numbers": [
+      "1912"
+    ],
+    "official_url": "https://uppcl.org/",
+    "services": [
+      "Inflated/wrong electricity bills, faulty meter testing, wrongful disconnection, and CGRF/Electricity Ombudsman appeals (UPERC)"
+    ],
+    "eligibility": "All electricity consumers in Uttar Pradesh DISCOMs (PVVNL, MVVNL, DVVNL, PuVVNL, KESCO).",
+    "offline_channel": "Sub-Divisional Officer (SDO) / Executive Engineer Electricity office, District Consumer Grievance Redressal Forum (CGRF), or UP Electricity Ombudsman (Lucknow).",
+    "operating_hours": "24x7 (1912)",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://uppcl.org/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  },
+  {
+    "authority_id": "auth-bihar-electricity-1912",
+    "name": "Bihar Electricity (NBPDCL / SBPDCL) Helpline 1912 & CGRF/Electricity Ombudsman",
+    "name_hi": "बिहार बिजली उपभोक्ता हेल्पलाइन (1912) एवं CGRF",
+    "category": "electricity_utility",
+    "jurisdiction": "Bihar",
+    "state": "Bihar",
+    "district": null,
+    "phone_numbers": [
+      "1912"
+    ],
+    "official_url": "https://nbpdcl.co.in/",
+    "services": [
+      "Smart meter/billing disputes, wrong disconnection, new connection delay, and CGRF/BERC Ombudsman escalation"
+    ],
+    "eligibility": "All electricity consumers under NBPDCL (North Bihar) and SBPDCL (South Bihar).",
+    "offline_channel": "Local Electric Supply Division office, CGRF, or Bihar Electricity Regulatory Commission (BERC) Ombudsman, Patna.",
+    "operating_hours": "24x7 (1912)",
+    "is_emergency": false,
+    "is_active": true,
+    "source_url": "https://nbpdcl.co.in/",
+    "last_verified_at": "2026-12-07T10:24:39Z",
+    "revalidate_after": "2027-03-07",
+    "metadata": {}
+  }
+]

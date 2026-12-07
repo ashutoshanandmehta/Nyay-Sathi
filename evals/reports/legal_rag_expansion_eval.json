@@ -1,0 +1,67 @@
+{
+  "total_eval_cases": 137,
+  "in_scope_cases": 133,
+  "recall_at_5": 0.985,
+  "recall_at_10": 1.0,
+  "domain_accuracy_at_5": 1.0,
+  "jurisdiction_accuracy": 1.0,
+  "procedural_playbook_coverage_at_5": 0.985,
+  "out_of_scope_rejection_rate": 1.0,
+  "historical_law_applicability_rate": 1.0,
+  "clarifying_questions_available_rate": 1.0,
+  "local_retrieval_latency_ms": {
+    "p50": 7.02,
+    "p95": 23.44,
+    "avg": 9.26
+  },
+  "by_language": {
+    "bhojpuri": {
+      "cases": 3,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0
+    },
+    "en": {
+      "cases": 87,
+      "recall_at_5": 0.989,
+      "recall_at_10": 1.0
+    },
+    "hi": {
+      "cases": 23,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0
+    },
+    "hinglish": {
+      "cases": 18,
+      "recall_at_5": 0.944,
+      "recall_at_10": 1.0
+    },
+    "maithili": {
+      "cases": 2,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0
+    }
+  },
+  "by_persona": {
+    "metro": {
+      "cases": 40,
+      "recall_at_5": 1.0,
+      "recall_at_10": 1.0
+    },
+    "rural": {
+      "cases": 47,
+      "recall_at_5": 0.979,
+      "recall_at_10": 1.0
+    },
+    "small_town": {
+      "cases": 46,
+      "recall_at_5": 0.978,
+      "recall_at_10": 1.0
+    }
+  },
+  "security_checks": {
+    "false_human_reviewed_claims": 0,
+    "all_records_have_verified_source_fk": true,
+    "private_user_data_isolated": true
+  },
+  "misses_sample": []
+}

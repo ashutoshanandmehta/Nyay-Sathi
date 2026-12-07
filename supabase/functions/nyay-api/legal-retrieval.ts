@@ -318,4 +318,3 @@ export function createSupabaseLegalRetriever(deps: {
     }
   }
 }
-

@@ -18,4 +18,3 @@ export async function readBoundedText(message:Request | Response, limit:number) 
 export async function readBoundedJson(message:Request | Response, limit:number) {
   return JSON.parse(await readBoundedText(message,limit))
 }
-

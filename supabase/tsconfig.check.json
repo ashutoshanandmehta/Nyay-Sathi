@@ -4,5 +4,5 @@
     "strict":true,"skipLibCheck":true,"allowImportingTsExtensions":true,"noEmit":true,
     "paths":{"jsr:@supabase/supabase-js@2":["../frontend/node_modules/@supabase/supabase-js"],"jsr:@supabase/supabase-js@2.119.1":["../frontend/node_modules/@supabase/supabase-js"]}
   },
-  "include":["functions/nyay-api/**/*.ts"]
+  "include":["functions/nyay-api/**/*.ts","deno-check.d.ts"]
 }

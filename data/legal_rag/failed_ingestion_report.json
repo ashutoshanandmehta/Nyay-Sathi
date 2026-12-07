@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "payment-of-wages-1936",
+    "document_title": "The Payment of Wages Act, 1936, 4 of 1936 (Rep., Act 29 of 2019)",
+    "official_url": "https://indiacode.gov.in/server/api/core/bitstreams/b25ef0c3-0f47-4eb7-9179-c44290662ea6/content",
+    "stage": "text_extraction",
+    "error": "Image-only/scanned PDF (12 pages, 0 text pages)",
+    "sha256": "df7e22193986c6fdcba9c0d4aa41dc7e61362d9dc0f925b82b08301be2dbac18"
+  },
+  {
+    "source_id": "minimum-wages-1948",
+    "document_title": "The Minimum Wages Act, 1948, 11 of 1948 (Rep., Act 29 of 2019)",
+    "official_url": "https://indiacode.gov.in/server/api/core/bitstreams/d88d0249-1299-4c63-8ef4-3754b9f5b127/content",
+    "stage": "text_extraction",
+    "error": "Image-only/scanned PDF (10 pages, 0 text pages)",
+    "sha256": "bd2b03367df0a973d6487fedca5f8a65a21a1b256d520c57c4081f2f7da46885"
+  },
+  {
+    "source_id": "employees-compensation-1923",
+    "document_title": "The Employee's Compensation Act, 1923, 8 of 1923 (Rep., Act 36 of 2020)",
+    "official_url": "https://indiacode.gov.in/server/api/core/bitstreams/a449b506-f291-419f-ac76-99d957fef7a6/content",
+    "stage": "text_extraction",
+    "error": "Image-only/scanned PDF (32 pages, 0 text pages)",
+    "sha256": "2043c53b5555862452ff8addccfbdc9f2a6f7a731aa0f5be8ff27acfc64e1343"
+  }
+]

@@ -989,4 +989,3 @@ export function assembleResolutionBlocks(options: {
     publicationStatus: nonOptionalRejected ? 'partial' : 'supported',
   }
 }
-

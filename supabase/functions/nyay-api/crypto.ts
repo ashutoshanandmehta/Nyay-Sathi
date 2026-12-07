@@ -224,4 +224,3 @@ export async function importEncryptedTransferBundle(
     throw new Error('Decryption failed: wrong passphrase or tampered transfer package')
   }
 }
-

@@ -1,9 +1,16 @@
 import { describe,expect,it } from 'vitest'
 import { defaultCaseMemory } from '../../supabase/functions/nyay-api/contracts.ts'
-import { boundedCaseContext,explicitIncidentDate,publicIssueQuery,updateQuestionLedger } from '../../supabase/functions/nyay-api/case-context.ts'
+import { boundedCaseContext,explicitIncidentDate,explicitIncidentRegion,publicIssueQuery,updateQuestionLedger } from '../../supabase/functions/nyay-api/case-context.ts'
 import { selectDocumentExcerpts } from '../../supabase/functions/nyay-api/document-context.ts'
 
 describe('case continuity and applicability intake',()=>{
+  it('projects an explicit incident state, keeping current location and conflicting places separate',()=>{
+    expect(explicitIncidentRegion('The incident happened in Bihar')).toBe('Bihar')
+    expect(explicitIncidentRegion('Bihar','In which state did the incident happen?')).toBe('Bihar')
+    expect(explicitIncidentRegion('घटना बिहार में हुई')).toBe('Bihar')
+    expect(explicitIncidentRegion('I am currently in Bihar')).toBeNull()
+    expect(explicitIncidentRegion('The incident started in Delhi and ended in Bihar')).toBeNull()
+  })
   it('accepts one literal incident date in English, Hindi and a reply to the active question',()=>{
     expect(explicitIncidentDate('My phone was delivered on 1 December 2026.','2026-12-07')).toBe('2026-12-01')
     expect(explicitIncidentDate('भुगतान १ दिसंबर २०२६ को हुआ','2026-12-07')).toBe('2026-12-01')

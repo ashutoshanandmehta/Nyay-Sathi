@@ -33,10 +33,45 @@ export interface TemplateKnowledge { template_id:string; title:string; sections:
 export interface JudgmentKnowledge { judgment_id:string; case_name:string; citation:string; court:string; decision_date:string; official_url:string; material_facts:string; issues:string[]; holding_summary:string; supporting_locator:string; exact_excerpt:string; important_distinctions:string[]; treatment_status:string; last_checked:string; use_rule:string }
 export interface LawyerPreparation { pack_sections:string[]; consultation_questions:string[]; source_ids:string[] }
 export interface ReferralKnowledge { referral_id:string; title:string; provider:string; official_url:string; services_described:string[]; do_not_promise:string[]; source_ids:string[] }
-export interface KnowledgeBase { corpus_version:string; collection_name:string; total_passages:number; vector_index_enabled:boolean; vector_passages:number; retrieval_pipeline:string[]; knowledge_id:string; knowledge_version:string; last_checked:string; review_status:string; scope:string; separation_rule:string; layers:KnowledgeLayer[]; intake_playbooks:IntakePlaybook[]; evidence_playbooks:EvidencePlaybook[]; procedures:ProcedureKnowledge[]; templates:TemplateKnowledge[]; selected_judgments:JudgmentKnowledge[]; lawyer_preparation:LawyerPreparation; referrals:ReferralKnowledge[]; storage_map:{store:string;content:string}[]; sources:KnowledgeSource[] }
+export interface KnowledgeBase {
+  total_passages?: number
+  total_sources?: number
+  last_checked: string
+  review_status: string
+  scope: string | string[]
+  jurisdictions?: string[]
+  separation_rule: string
+  intake_playbooks: IntakePlaybook[]
+  evidence_playbooks: EvidencePlaybook[]
+  procedures: ProcedureKnowledge[]
+  templates: TemplateKnowledge[]
+  selected_judgments: JudgmentKnowledge[]
+  lawyer_preparation: LawyerPreparation
+  referrals: ReferralKnowledge[]
+  sources: KnowledgeSource[]
+  // Optional legacy fields retained only for backwards compatibility with older fixtures
+  corpus_version?: string
+  collection_name?: string
+  vector_index_enabled?: boolean
+  vector_passages?: number
+  retrieval_pipeline?: string[]
+  knowledge_id?: string
+  knowledge_version?: string
+  layers?: KnowledgeLayer[]
+  storage_map?: { store: string; content: string }[]
+}
 export interface WorkflowNode { id:string; label:string; detail:string }
 export interface WorkflowEdge { from:string; to:string; condition:string }
-export interface AgentWorkflow { name:string; version:string; nodes:WorkflowNode[]; edges:WorkflowEdge[]; decisions:{if:string;then:string}[]; limits:{model_calls_per_turn:number;retrieval_expansions:number;revision_attempts:number} }
+export interface AgentWorkflow {
+  name: string
+  version: string
+  steps?: WorkflowNode[]
+  commitments?: string[]
+  nodes?: WorkflowNode[]
+  edges?: WorkflowEdge[]
+  decisions?: { if: string; then: string }[]
+  limits?: { model_calls_per_turn: number; retrieval_expansions: number; revision_attempts: number }
+}
 
 export interface StatutorySafeguard { section:string; act:string; title:string; relevance:string }
 export interface CoachFeedback { assessment:'strong'|'caution'|'risky_admission'; strengths:string[]; vulnerabilities:string[]; statutory_safeguards:StatutorySafeguard[]; suggested_phrasing:string; anti_fabrication_warning?:string|null; is_crisis?:boolean; crisis_text?:string|null }

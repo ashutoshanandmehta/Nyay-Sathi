@@ -12,4 +12,3 @@ export function operationalLog(executionId:string,event:StepObservation):void {
     ...(event.blockedClaims===undefined?{}:{blocked_claims:event.blockedClaims}),
   }))
 }
-

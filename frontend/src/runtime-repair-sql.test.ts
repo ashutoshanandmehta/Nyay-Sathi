@@ -27,6 +27,7 @@ beforeAll(async()=>{
 afterAll(async()=>{await db?.close()})
 
 it('admits idempotently, rejects another owner and reserves shared spend exactly once',async()=>{
+ expect(await rpc('nyay_resume_next_delay')).toBeNull()
  const first=await admit();expect(first.document.id).toBeTruthy()
  const second=await admit();expect(second.document.id).toBe(first.document.id)
  expect((await sql('select * from nyay_document_jobs')).length).toBe(1)
@@ -65,6 +66,19 @@ it('restricts worker authentication, jobs and economic RPCs to the service role'
  await db.exec('reset role')
 })
 
+it('does not resubmit or refund an ambiguously submitted document after lease expiry',async()=>{
+ file=(await sql("insert into nyay_private_files(owner_id,case_id,bucket_id,storage_path,purpose,filename,mime_type,byte_length,metadata) values($1::uuid,$2,'nyay-case-evidence',$1::text||'/second.txt','case_evidence','second.txt','text/plain',16,'{\"kind\":\"agent_document_original\"}') returning id",[owner,caseId]))[0].id
+ const admitted=await admit();const work=await rpc('nyay_document_claim')
+ expect(work.document_id).toBe(admitted.document.id)
+ expect(await rpc('nyay_document_submitting',{p_id:work.id,p_token:work.lease_token})).toBe(true)
+ const before=Number((await sql('select estimated_spend_usd from nyay_usage_budgets where owner_id=$1',[owner]))[0].estimated_spend_usd)
+ await sql("update nyay_document_jobs set lease_until=clock_timestamp()-interval '1 second' where id=$1",[work.id])
+ expect(await rpc('nyay_document_claim')).toBeNull()
+ expect(await rpc('nyay_document_claim')).toBeNull()
+ expect((await sql('select status,error_code,actual_usd from nyay_document_jobs where id=$1',[work.id]))[0]).toEqual({status:'failed',error_code:'analysis_not_confirmed',actual_usd:null})
+ expect(Number((await sql('select estimated_spend_usd from nyay_usage_budgets where owner_id=$1',[owner]))[0].estimated_spend_usd)).toBeCloseTo(before)
+})
+
 it('projects a literal user date only under the active prepare lease and version',async()=>{
  const admitted=await rpc('nyay_resume_admit',{p_owner:owner,p_chat:chat,p_request:'date-fixture',p_payload:{content:'My payment was on 1 December 2026',language:'en',attachment_ids:[]},p_reserve:runReserve(DEFAULT_RUNTIME),p_runtime:DEFAULT_RUNTIME})
  expect(admitted.error).toBeUndefined()
@@ -75,4 +89,9 @@ it('projects a literal user date only under the active prepare lease and version
  expect(result.incident_date).toBe('2026-12-01')
  expect(result.memory.facts.incident_date.status).toBe('user_allegation')
  expect(result.version).toBe(version+1)
+ const located=await rpc('nyay_confirm_turn_context',{p_id:work.execution_id,p_token:work.lease_token,p_version:result.version,p_region:'Bihar'})
+ expect(located.jurisdiction).toBe('Bihar')
+ expect(located.memory.facts.incident_state.status).toBe('user_allegation')
+ expect(located.version).toBe(version+2)
+ expect(await rpc('nyay_confirm_turn_context',{p_id:work.execution_id,p_token:work.lease_token,p_version:located.version,p_region:'Delhi'})).toBeNull()
 })

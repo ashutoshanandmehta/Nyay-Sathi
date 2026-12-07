@@ -1,7 +1,14 @@
 import { backendConfig } from './backend'
+import { SafeAppError, toSafeError } from './errors'
 import { getPrivateFileSignedUrl, uploadPrivateFile, type PrivateFileRecord } from './storage'
 import { getSupabaseClient } from './supabase-session'
 import type { Language } from './types'
+
+const USER_PROFILE_COLUMNS =
+  'user_id,email,full_name,indian_mobile,preferred_language,primary_topics,city,state,avatar_storage_path,notification_preferences,created_at,updated_at'
+
+const SUPPORT_TICKET_COLUMNS =
+  'id,owner_id,case_id,category,subject,message,status,priority,attachment_paths,metadata,created_at,updated_at'
 
 export interface UserNotificationPreferences {
   email_updates: boolean
@@ -66,7 +73,7 @@ export interface CreateSupportTicketInput {
 function requireSupabase() {
   const cfg = backendConfig()
   if (cfg.mode !== 'supabase' || !cfg.url || !cfg.key) {
-    throw new Error('Database profile and support features require Supabase backend mode.')
+    throw new SafeAppError('auth_required')
   }
   return getSupabaseClient(cfg.url, cfg.key)
 }
@@ -75,7 +82,7 @@ async function requireSignedInUser() {
   const sb = requireSupabase()
   const { data, error } = await sb.auth.getUser()
   if (error || !data.user || data.user.is_anonymous) {
-    throw new Error('Please sign in with your Gmail account first.')
+    throw new SafeAppError('auth_required')
   }
   return { sb, user: data.user }
 }
@@ -85,7 +92,7 @@ export function normalizeIndianMobile(input: string | null | undefined): string 
   const digits = input.replace(/\D/g, '')
   const ten = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits
   if (!/^[6-9][0-9]{9}$/.test(ten)) {
-    throw new Error('Enter a valid 10-digit Indian mobile number starting with 6-9.')
+    throw new SafeAppError('invalid_input', 'en', 'Enter a valid 10-digit Indian mobile number starting with 6-9.')
   }
   return `+91${ten}`
 }
@@ -94,12 +101,12 @@ export async function getMyProfile(): Promise<UserProfile> {
   const { sb, user } = await requireSignedInUser()
   const { data, error } = await sb
     .from('nyay_user_profiles')
-    .select('*')
+    .select(USER_PROFILE_COLUMNS)
     .eq('user_id', user.id)
     .maybeSingle()
 
   if (error) {
-    throw new Error(error.message || 'Could not load your account profile.')
+    throw toSafeError(error, 'profile_load_failed')
   }
   if (data) return data as UserProfile
 
@@ -113,11 +120,11 @@ export async function getMyProfile(): Promise<UserProfile> {
       },
       { onConflict: 'user_id' },
     )
-    .select('*')
+    .select(USER_PROFILE_COLUMNS)
     .single()
 
   if (createErr || !created) {
-    throw new Error(createErr?.message || 'Could not initialize your account profile.')
+    throw toSafeError(createErr, 'profile_load_failed')
   }
   return created as UserProfile
 }
@@ -145,11 +152,11 @@ export async function updateMyProfile(patch: UserProfilePatch): Promise<UserProf
     .from('nyay_user_profiles')
     .update(payload)
     .eq('user_id', user.id)
-    .select('*')
+    .select(USER_PROFILE_COLUMNS)
     .single()
 
   if (error || !data) {
-    throw new Error(error?.message || 'Could not update your account profile.')
+    throw toSafeError(error, 'profile_update_failed')
   }
   return data as UserProfile
 }
@@ -177,12 +184,12 @@ export async function listMySupportTickets(): Promise<SupportTicket[]> {
   const { sb, user } = await requireSignedInUser()
   const { data, error } = await sb
     .from('nyay_support_tickets')
-    .select('*')
+    .select(SUPPORT_TICKET_COLUMNS)
     .eq('owner_id', user.id)
     .order('created_at', { ascending: false })
 
   if (error) {
-    throw new Error(error.message || 'Could not load your support tickets.')
+    throw toSafeError(error, 'ticket_load_failed')
   }
   return (data ?? []) as SupportTicket[]
 }
@@ -194,10 +201,10 @@ export async function createSupportTicket(input: CreateSupportTicketInput): Prom
   const subject = input.subject.trim()
   const message = input.message.trim()
   if (subject.length < 3 || subject.length > 200) {
-    throw new Error('Subject must be between 3 and 200 characters.')
+    throw new SafeAppError('invalid_input', 'en', 'Subject must be between 3 and 200 characters.')
   }
   if (message.length < 5 || message.length > 5000) {
-    throw new Error('Message must be between 5 and 5000 characters.')
+    throw new SafeAppError('invalid_input', 'en', 'Message must be between 5 and 5000 characters.')
   }
 
   const { sb, user } = await requireSignedInUser()
@@ -227,11 +234,11 @@ export async function createSupportTicket(input: CreateSupportTicketInput): Prom
       attachment_paths: uploadedFiles.map(f => f.storage_path),
       metadata: input.metadata ?? {},
     })
-    .select('*')
+    .select(SUPPORT_TICKET_COLUMNS)
     .single()
 
   if (error || !data) {
-    throw new Error(error?.message || 'Could not submit your support request.')
+    throw toSafeError(error, 'ticket_submit_failed')
   }
 
   const ticket = data as SupportTicket
@@ -254,11 +261,11 @@ export async function closeSupportTicket(ticketId: string): Promise<SupportTicke
     .update({ status: 'closed' })
     .eq('id', ticketId)
     .eq('owner_id', user.id)
-    .select('*')
+    .select(SUPPORT_TICKET_COLUMNS)
     .single()
 
   if (error || !data) {
-    throw new Error(error?.message || 'Could not close this support ticket.')
+    throw toSafeError(error, 'ticket_close_failed')
   }
   return data as SupportTicket
 }

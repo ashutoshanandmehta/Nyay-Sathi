@@ -414,4 +414,3 @@ export function segmentMessage(message: string): MessageSegment[] {
     text,
   }))
 }
-

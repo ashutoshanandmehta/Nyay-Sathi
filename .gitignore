@@ -17,4 +17,6 @@ output/
 *.log
 evals/raw_outputs/live-*.jsonl
 data/sources/originals/
+data/legal_rag/originals/
+data/legal_rag/embeddings_cache.*
 .DS_Store

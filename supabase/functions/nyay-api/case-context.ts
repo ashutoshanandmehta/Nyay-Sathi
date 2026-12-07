@@ -45,7 +45,20 @@ export function questionSlot(text:string):string {
   if(/refund|replacement|remedy|resolution|चाहते|रिफंड/u.test(value)) return 'requested_remedy'
   if(/amount|how much|kitn|राशि|कितन/u.test(value)) return 'amount'
   if(/invoice|receipt|document|screenshot|proof|बिल|दस्तावेज/u.test(value)) return 'document'
-  return 'detail:'+value.replace(/[^\p{L}\p{N}]+/gu,' ').trim().slice(0,100)
+  return 'detail:'+value.replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim().slice(0,100)
+}
+
+const incidentStates:Record<string,string[]>={
+ 'Andhra Pradesh':['andhra pradesh'],'Arunachal Pradesh':['arunachal pradesh'],'Assam':['assam'],'Bihar':['bihar','बिहार'],'Chhattisgarh':['chhattisgarh'],'Goa':['goa'],'Gujarat':['gujarat','गुजरात'],'Haryana':['haryana'],'Himachal Pradesh':['himachal pradesh'],'Jharkhand':['jharkhand'],'Karnataka':['karnataka'],'Kerala':['kerala'],'Madhya Pradesh':['madhya pradesh'],'Maharashtra':['maharashtra','महाराष्ट्र'],'Manipur':['manipur'],'Meghalaya':['meghalaya'],'Mizoram':['mizoram'],'Nagaland':['nagaland'],'Odisha':['odisha','orissa'],'Punjab':['punjab','पंजाब'],'Rajasthan':['rajasthan','राजस्थान'],'Sikkim':['sikkim'],'Tamil Nadu':['tamil nadu'],'Telangana':['telangana'],'Tripura':['tripura'],'Uttar Pradesh':['uttar pradesh','उत्तर प्रदेश'],'Uttarakhand':['uttarakhand'],'West Bengal':['west bengal'],'Delhi':['delhi','new delhi','दिल्ली'],'Jammu and Kashmir':['jammu and kashmir'],'Ladakh':['ladakh'],'Puducherry':['puducherry'],'Chandigarh':['chandigarh'],'Andaman and Nicobar Islands':['andaman and nicobar islands'],'Lakshadweep':['lakshadweep'],'Dadra and Nagar Haveli and Daman and Diu':['dadra and nagar haveli','daman and diu'],
+}
+export function explicitIncidentRegion(message:string,lastQuestion=''):string|null {
+ const text=message.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ')
+ const question=lastQuestion.toLowerCase()
+ const isIncident=/\b(?:incident|happened|occurred|property|ghatna|hua|hui)\b|घटना|हुआ|हुई|जमीन|मकान/u.test(text)
+   || /\b(?:state|city|where|rajya|shehar)\b|राज्य|शहर|कहाँ/u.test(question)&&/\b(?:incident|happen|happened|occur|property)\b|घटना|हुआ|जमीन/u.test(question)
+ if(!isIncident)return null
+ const found=Object.entries(incidentStates).filter(([,aliases])=>aliases.some(alias=>(' '+text+' ').includes(' '+alias+' '))).map(([state])=>state)
+ return found.length===1?found[0]:null
 }
 
 export function updateQuestionLedger(memory:CaseMemoryModel,history:DialogueItem[],current:string,requestId:string,answer?:AgentAnswer):QuestionState[] {
@@ -93,9 +106,9 @@ const publicConcepts:Array<[RegExp,string]>=[
 ]
 export function publicIssueQuery(current:string,priorUsers:Array<{content:string}>,domain:string):string {
   const vocabularyMatches=(text:string)=>{
-    const normalized=text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ')
+    const normalized=text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ')
     return PUBLIC_LEGAL_VOCABULARY.map(entry=>({entry,score:Math.max(0,...entry.phrases.map(phrase=>{
-      const publicPhrase=phrase.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+      const publicPhrase=phrase.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
       return publicPhrase.length>=3 && (' '+normalized+' ').includes(' '+publicPhrase+' ')?publicPhrase.length:0
     }))})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,3)
   }

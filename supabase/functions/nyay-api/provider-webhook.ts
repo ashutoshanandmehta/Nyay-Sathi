@@ -25,5 +25,3 @@ export async function verifyCompletionWebhook(request:Request, secret:string, no
   if(!validResponseId(event.data?.id)) throw new Error('Invalid response reference')
   return {delivery,responseId:event.data.id}
 }
-
-

@@ -469,4 +469,3 @@ export class OpenAiResponsesProvider implements AiProviderPort {
     }
   }
 }
-

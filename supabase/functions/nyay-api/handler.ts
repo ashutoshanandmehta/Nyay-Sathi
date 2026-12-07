@@ -2872,4 +2872,3 @@ export function createNyayApiHandler(deps: {
     return json(req, traceId, { detail: `Route not found: ${req.method} ${path}` }, 404)
   }
 }
-

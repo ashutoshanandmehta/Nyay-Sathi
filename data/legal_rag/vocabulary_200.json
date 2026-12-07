@@ -1,0 +1,7135 @@
+[
+  {
+    "vocab_id": "v-land-01",
+    "phrase": "जमीन हड़प ली",
+    "phrase_norm": "जमीन हड़प ली",
+    "language_tag": "hi",
+    "canonical_concept": "Land encroachment and illegal dispossession",
+    "expansion_terms": [
+      "land",
+      "encroachment",
+      "dispossession",
+      "kabza",
+      "trespass",
+      "possession",
+      "section 67",
+      "specific relief",
+      "bnss 164"
+    ],
+    "variants": [
+      "zameen hadap li",
+      "jameen hadap li",
+      "जमीन पर कब्जा",
+      "अवैध कब्जा",
+      "खेत हड़प लिया"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-02",
+    "phrase": "zameen par kabza",
+    "phrase_norm": "zameen par kabza",
+    "language_tag": "hinglish",
+    "canonical_concept": "Illegal land occupation / encroachment",
+    "expansion_terms": [
+      "land",
+      "encroachment",
+      "illegal occupation",
+      "dispossession",
+      "specific relief",
+      "revenue code",
+      "bldr"
+    ],
+    "variants": [
+      "jameen par kabja",
+      "khet par kabza",
+      "plot par kabza",
+      "padosi ne kabza kar liya",
+      "पड़ोसी ने कब्जा कर लिया"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-03",
+    "phrase": "जमीन का बंटवारा",
+    "phrase_norm": "जमीन का बंटवारा",
+    "language_tag": "hi",
+    "canonical_concept": "Property partition among co-sharers",
+    "expansion_terms": [
+      "property",
+      "partition",
+      "division",
+      "co-sharer",
+      "holding",
+      "section 116",
+      "hindu succession",
+      "ancestral"
+    ],
+    "variants": [
+      "zameen ka batwara",
+      "jameen batwara",
+      "संपत्ति का बंटवारा",
+      "पैतृक संपत्ति बंटवारा",
+      "बखरा"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-04",
+    "phrase": "दाखिल खारिज",
+    "phrase_norm": "दाखिल खारिज",
+    "language_tag": "hi",
+    "canonical_concept": "Land mutation (Dakhil-Kharij)",
+    "expansion_terms": [
+      "mutation",
+      "dakhil",
+      "kharij",
+      "namantaran",
+      "khatauni",
+      "jamabandi",
+      "section 34",
+      "section 35",
+      "bihar mutation"
+    ],
+    "variants": [
+      "dakhil kharij",
+      "dakhil-kharij",
+      "namantaran",
+      "नामांतरण",
+      "mutation pending",
+      "mutation rejected"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-05",
+    "phrase": "खसरा खतौनी",
+    "phrase_norm": "खसरा खतौनी",
+    "language_tag": "hi",
+    "canonical_concept": "Khasra and Khatauni land records (UP)",
+    "expansion_terms": [
+      "khasra",
+      "khatauni",
+      "land record",
+      "bhulekh",
+      "correction",
+      "section 38",
+      "up revenue code",
+      "tehsildar"
+    ],
+    "variants": [
+      "khasra khatauni",
+      "khatauni",
+      "खतौनी",
+      "खसरा",
+      "bhulekh",
+      "भूलेख",
+      "intekhab"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-06",
+    "phrase": "जमाबंदी",
+    "phrase_norm": "जमाबंदी",
+    "language_tag": "hi",
+    "canonical_concept": "Jamabandi / Register-II land record (Bihar)",
+    "expansion_terms": [
+      "jamabandi",
+      "khesra",
+      "khata",
+      "parimarjan",
+      "bihar bhumi",
+      "circle officer",
+      "mutation",
+      "dclr"
+    ],
+    "variants": [
+      "jamabandi",
+      "parimarjan",
+      "परिमार्जन",
+      "खेसरा",
+      "khesra",
+      "रसीद",
+      "lagan",
+      "malguzari",
+      "रैयत"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-07",
+    "phrase": "मेड़बंदी पैमाइश",
+    "phrase_norm": "मेड़बंदी पैमाइश",
+    "language_tag": "hi",
+    "canonical_concept": "Land boundary demarcation (Medbandi / Paimaish)",
+    "expansion_terms": [
+      "demarcation",
+      "boundary",
+      "measurement",
+      "paimaish",
+      "medbandi",
+      "section 24",
+      "sdm",
+      "amin",
+      "kanungo"
+    ],
+    "variants": [
+      "paimaish",
+      "medbandi",
+      "napai",
+      "नापी",
+      "पैमाइश",
+      "मेड़ काट दी",
+      "med tod di",
+      "boundary dispute"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-08",
+    "phrase": "पैतृक संपत्ति बेटी का हक",
+    "phrase_norm": "पैतृक संपत्ति बेटी का हक",
+    "language_tag": "hi",
+    "canonical_concept": "Daughters' equal coparcenary right in ancestral property",
+    "expansion_terms": [
+      "ancestral property",
+      "daughter",
+      "coparcener",
+      "hindu succession",
+      "section 6",
+      "vineeta sharma",
+      "inheritance"
+    ],
+    "variants": [
+      "beti ka haq",
+      "paitrik sampatti",
+      "पिता की संपत्ति",
+      "baap ki zameen me beti ka hissa",
+      "पुश्तैनी जमीन"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-09",
+    "phrase": "वसीयत",
+    "phrase_norm": "वसीयत",
+    "language_tag": "hi",
+    "canonical_concept": "Will and testamentary succession",
+    "expansion_terms": [
+      "will",
+      "testament",
+      "probate",
+      "indian succession act",
+      "section 63",
+      "attestation",
+      "mutation"
+    ],
+    "variants": [
+      "wasiyat",
+      "vasiyat",
+      "will probate",
+      "fake will",
+      "फर्जी वसीयत",
+      "farzi wasiyat"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-10",
+    "phrase": "फर्जी बैनामा",
+    "phrase_norm": "फर्जी बैनामा",
+    "language_tag": "hi",
+    "canonical_concept": "Fraudulent sale deed / cancellation of registered deed",
+    "expansion_terms": [
+      "sale deed",
+      "bainama",
+      "fraudulent",
+      "cancellation",
+      "specific relief",
+      "section 31",
+      "registration act",
+      "cheating"
+    ],
+    "variants": [
+      "farzi bainama",
+      "fake registry",
+      "जाली बैनामा",
+      "jali registry",
+      "bainama cancel"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-11",
+    "phrase": "बखरा नहीं दे रहा",
+    "phrase_norm": "बखरा नहीं दे रहा",
+    "language_tag": "bhojpuri",
+    "canonical_concept": "Denial of ancestral share / partition (Bhojpuri)",
+    "expansion_terms": [
+      "partition",
+      "ancestral property",
+      "share",
+      "co-sharer",
+      "hindu succession",
+      "section 116"
+    ],
+    "variants": [
+      "bakhra",
+      "hissa nahi de raha",
+      "हिस्सा नहीं दे रहा",
+      "पट्टीदार जमीन दबा लिए",
+      "pattidar"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-12",
+    "phrase": "केवाला",
+    "phrase_norm": "केवाला",
+    "language_tag": "bhojpuri",
+    "canonical_concept": "Sale deed / Kewala (Bihar/Eastern UP)",
+    "expansion_terms": [
+      "sale deed",
+      "kewala",
+      "registration",
+      "mutation",
+      "transfer of property",
+      "section 54",
+      "dakhil kharij"
+    ],
+    "variants": [
+      "kewala",
+      "kabala",
+      "कबाला",
+      "रजिस्ट्री",
+      "registry"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-13",
+    "phrase": "दाखिल खारिज अटका है",
+    "phrase_norm": "दाखिल खारिज अटका है",
+    "language_tag": "hi",
+    "canonical_concept": "Delayed land mutation application",
+    "expansion_terms": [
+      "mutation",
+      "delayed",
+      "dakhil kharij",
+      "tehsildar",
+      "circle officer",
+      "appeal",
+      "dclr",
+      "sdm"
+    ],
+    "variants": [
+      "mutation delayed",
+      "lekhpal paise mang raha",
+      "लेखपाल रिपोर्ट नहीं लगा रहा",
+      "co mutation nahi kar raha"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-14",
+    "phrase": "खेत जोतने नहीं दे रहा",
+    "phrase_norm": "खेत जोतने नहीं दे रहा",
+    "language_tag": "awadhi",
+    "canonical_concept": "Obstruction of agricultural possession / breach of peace (Awadhi/Hindi)",
+    "expansion_terms": [
+      "possession",
+      "agricultural land",
+      "encroachment",
+      "bnss 164",
+      "injunction",
+      "sdm",
+      "specific relief"
+    ],
+    "variants": [
+      "khet jotne nahi de raha",
+      "फसल काट ली",
+      "fasal kaat li",
+      "खेत में घुसने नहीं दे रहे"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-15",
+    "phrase": "चकबंदी",
+    "phrase_norm": "चकबंदी",
+    "language_tag": "hi",
+    "canonical_concept": "Land consolidation (Chakbandi) record dispute",
+    "expansion_terms": [
+      "consolidation",
+      "chakbandi",
+      "land record",
+      "correction",
+      "khatauni",
+      "revenue court"
+    ],
+    "variants": [
+      "chakbandi",
+      "chak",
+      "चक",
+      "खतौनी में नाम गलत"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-16",
+    "phrase": "दादा की जमीन",
+    "phrase_norm": "दादा की जमीन",
+    "language_tag": "hi",
+    "canonical_concept": "Grandfather's / ancestral coparcenary property",
+    "expansion_terms": [
+      "ancestral",
+      "coparcenary",
+      "hindu succession",
+      "section 6",
+      "partition",
+      "inheritance"
+    ],
+    "variants": [
+      "dada ki zameen",
+      "pushtaini zameen",
+      "bapauti",
+      "बपौती",
+      "मौरूसी जमीन"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-17",
+    "phrase": "वारिसान",
+    "phrase_norm": "वारिसान",
+    "language_tag": "hi",
+    "canonical_concept": "Legal heir succession / Warisan mutation",
+    "expansion_terms": [
+      "varasat",
+      "warisan",
+      "legal heir",
+      "succession",
+      "section 33",
+      "up revenue code",
+      "mutation"
+    ],
+    "variants": [
+      "varasat",
+      "वरासत",
+      "fauti",
+      "फौती",
+      "uttaradhikar",
+      "उत्तराधिकार",
+      "heir certificate"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-18",
+    "phrase": "गाटा संख्या गलत",
+    "phrase_norm": "गाटा संख्या गलत",
+    "language_tag": "hi",
+    "canonical_concept": "Incorrect plot/Gata/Khesra number or area in land record",
+    "expansion_terms": [
+      "land record",
+      "correction",
+      "section 38",
+      "parimarjan",
+      "khasra",
+      "khatauni",
+      "jamabandi",
+      "map correction"
+    ],
+    "variants": [
+      "gata sankhya galat",
+      "rakba galat",
+      "रकबा कम है",
+      "naksha durusti",
+      "नक्शा दुरुस्ती"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-19",
+    "phrase": "रास्ता रोक दिया",
+    "phrase_norm": "रास्ता रोक दिया",
+    "language_tag": "hi",
+    "canonical_concept": "Obstruction of public/village passage or easement",
+    "expansion_terms": [
+      "easement",
+      "right of way",
+      "obstruction",
+      "section 25",
+      "section 26",
+      "bnss 152",
+      "public nuisance",
+      "chak marg"
+    ],
+    "variants": [
+      "rasta rok diya",
+      "chak marg",
+      "चकमार्ग पर कब्जा",
+      "gali band kar di",
+      "गली बंद कर दी"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-land-20",
+    "phrase": "जमीन गिरवी रेहन",
+    "phrase_norm": "जमीन गिरवी रेहन",
+    "language_tag": "hi",
+    "canonical_concept": "Land mortgage / redemption (Rehan / Girvi)",
+    "expansion_terms": [
+      "mortgage",
+      "redemption",
+      "transfer of property",
+      "section 58",
+      "section 60",
+      "moneylending"
+    ],
+    "variants": [
+      "girvi",
+      "rehan",
+      "रेहन",
+      "गिरवी जमीन वापस नहीं दे रहा",
+      "bandhak"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-pol-01",
+    "phrase": "थाना रिपोर्ट नहीं लिख रहा",
+    "phrase_norm": "थाना रिपोर्ट नहीं लिख रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Police refusal to register FIR",
+    "expansion_terms": [
+      "fir",
+      "refusal",
+      "police",
+      "bnss 173",
+      "bnss 175",
+      "superintendent of police",
+      "magistrate",
+      "lalita kumari",
+      "cognizable"
+    ],
+    "variants": [
+      "thana fir nahi likh raha",
+      "police fir nahi likh rahi",
+      "daroga report nahi likh raha",
+      "थाना एफआईआर नहीं लिख रहा",
+      "report nahi likh rahe"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-pol-02",
+    "phrase": "जीरो एफआईआर",
+    "phrase_norm": "जीरो एफआईआर",
+    "language_tag": "hi",
+    "canonical_concept": "Zero FIR irrespective of territorial jurisdiction",
+    "expansion_terms": [
+      "zero fir",
+      "bnss 173",
+      "jurisdiction",
+      "cognizable offence",
+      "police station",
+      "electronic fir"
+    ],
+    "variants": [
+      "zero fir",
+      "dusre thane ka mamla",
+      "दूसरे थाने का मामला कहकर भगा दिया",
+      "e-fir"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-pol-03",
+    "phrase": "पुलिस ने बिना वारंट पकड़ लिया",
+    "phrase_norm": "पुलिस ने बिना वारंट पकड़ लिया",
+    "language_tag": "hi",
+    "canonical_concept": "Arrest without warrant and arrest safeguards",
+    "expansion_terms": [
+      "arrest",
+      "safeguards",
+      "bnss 35",
+      "bnss 36",
+      "bnss 47",
+      "bnss 48",
+      "bnss 58",
+      "dk basu",
+      "arnesh kumar",
+      "24 hours",
+      "magistrate"
+    ],
+    "variants": [
+      "police ne pakad liya",
+      "bina warrant giraftari",
+      "गिरफ्तारी",
+      "giraftari",
+      "lockup me band",
+      "थाने में बैठा लिया"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "constitutional_rights"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-pol-04",
+    "phrase": "अग्रिम जमानत",
+    "phrase_norm": "अग्रिम जमानत",
+    "language_tag": "hi",
+    "canonical_concept": "Anticipatory bail (pre-arrest bail)",
+    "expansion_terms": [
+      "anticipatory bail",
+      "bnss 482",
+      "crpc 438",
+      "pre-arrest bail",
+      "sessions court",
+      "high court"
+    ],
+    "variants": [
+      "anticipatory bail",
+      "agrim jamanat",
+      "giraftari se bachav",
+      "जमानत",
+      "bail",
+      "jamanat"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-pol-05",
+    "phrase": "रिश्वत मांग रहा है",
+    "phrase_norm": "रिश्वत मांग रहा है",
+    "language_tag": "hi",
+    "canonical_concept": "Government official demanding bribe",
+    "expansion_terms": [
+      "bribe",
+      "corruption",
+      "prevention of corruption act",
+      "section 7",
+      "section 8",
+      "vigilance",
+      "anti corruption",
+      "lokayukta"
+    ],
+    "variants": [
+      "rishwat mang raha",
+      "ghoos mang raha",
+      "घूस मांग रहा है",
+      "पैसे मांग रहा है अधिकारी",
+      "paise bina kaam nahi kar raha",
+      "kharcha pani"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "rti_governance"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-pol-06",
+    "phrase": "मारपीट की",
+    "phrase_norm": "मारपीट की",
+    "language_tag": "hi",
+    "canonical_concept": "Physical assault / voluntarily causing hurt",
+    "expansion_terms": [
+      "assault",
+      "hurt",
+      "grievous hurt",
+      "bns 115",
+      "bns 117",
+      "bns 118",
+      "mlc",
+      "medical examination",
+      "fir"
+    ],
+    "variants": [
+      "marpeet",
+      "maarpeet",
+      "pitai kar di",
+      "पिटाई कर दी",
+      "सर फोड़ दिया",
+      "hamla kar diya",
+      "लाठी डंडे से मारा"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-pol-07",
+    "phrase": "जान से मारने की धमकी",
+    "phrase_norm": "जान से मारने की धमकी",
+    "language_tag": "hi",
+    "canonical_concept": "Criminal intimidation / death threat",
+    "expansion_terms": [
+      "criminal intimidation",
+      "threat",
+      "bns 351",
+      "protection",
+      "fir",
+      "112",
+      "erss"
+    ],
+    "variants": [
+      "dhamki de raha",
+      "jaan se marne ki dhamki",
+      "धमकी",
+      "gali galauj",
+      "गाली गलौज"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-pol-08",
+    "phrase": "चोरी हो गई",
+    "phrase_norm": "चोरी हो गई",
+    "language_tag": "hi",
+    "canonical_concept": "Theft / snatching / burglary",
+    "expansion_terms": [
+      "theft",
+      "snatching",
+      "bns 303",
+      "bns 304",
+      "bns 305",
+      "fir",
+      "e-fir",
+      "ceir"
+    ],
+    "variants": [
+      "chori ho gayi",
+      "mobile chori",
+      "bike chori",
+      "मोबाइल चोरी",
+      "गाड़ी चोरी",
+      "घर में चोरी"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-pol-09",
+    "phrase": "धोखाधड़ी की",
+    "phrase_norm": "धोखाधड़ी की",
+    "language_tag": "hi",
+    "canonical_concept": "Cheating and criminal breach of trust / fraud",
+    "expansion_terms": [
+      "cheating",
+      "fraud",
+      "bns 318",
+      "bns 316",
+      "ipc 420",
+      "fir",
+      "dishonest inducement"
+    ],
+    "variants": [
+      "dhokhadhadi",
+      "thag liya",
+      "ठगी",
+      "420",
+      "paise lekar bhag gaya",
+      "पैसे लेकर भाग गया",
+      "nakli naukri"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-pol-10",
+    "phrase": "रंगदारी वसूली",
+    "phrase_norm": "रंगदारी वसूली",
+    "language_tag": "hi",
+    "canonical_concept": "Extortion / forcible demand of money",
+    "expansion_terms": [
+      "extortion",
+      "bns 308",
+      "threat",
+      "fir",
+      "police",
+      "112"
+    ],
+    "variants": [
+      "rangdari",
+      "vasooli",
+      "जबरन पैसा मांग रहा",
+      "hafta vasooli",
+      "blackmail",
+      "ब्लैकमेल"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-pol-11",
+    "phrase": "पुलिस परेशान कर रही है",
+    "phrase_norm": "पुलिस परेशान कर रही है",
+    "language_tag": "hi",
+    "canonical_concept": "Police harassment, custodial torture or misconduct",
+    "expansion_terms": [
+      "police misconduct",
+      "harassment",
+      "custodial violence",
+      "nhrc",
+      "police complaints authority",
+      "sp",
+      "article 21",
+      "magistrate"
+    ],
+    "variants": [
+      "police pareshan kar rahi",
+      "police ne mara",
+      "पुलिस ने मारा",
+      "जबरदस्ती थाने बुला रहे",
+      "jhoothe case me fasa rahe",
+      "झूठा केस"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "constitutional_rights"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-pol-12",
+    "phrase": "थानेदार सुनत नइखे",
+    "phrase_norm": "थानेदार सुनत नइखे",
+    "language_tag": "bhojpuri",
+    "canonical_concept": "Police station officer refusing to listen/register complaint (Bhojpuri)",
+    "expansion_terms": [
+      "fir",
+      "refusal",
+      "bnss 173",
+      "bnss 175",
+      "superintendent of police",
+      "magistrate"
+    ],
+    "variants": [
+      "thanedar sunat naikhe",
+      "daroga nahi sun raha",
+      "थाना में सुनवाई नहीं हो रही"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-pol-13",
+    "phrase": "मुआवजा पीड़ित",
+    "phrase_norm": "मुआवजा पीड़ित",
+    "language_tag": "hi",
+    "canonical_concept": "Victim compensation scheme (BNSS 396)",
+    "expansion_terms": [
+      "victim compensation",
+      "bnss 396",
+      "dlsa",
+      "nalsa",
+      "acid attack",
+      "rape",
+      "injury",
+      "relief"
+    ],
+    "variants": [
+      "victim compensation",
+      "pidit muavja",
+      "पीड़ित मुआवजा"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "legal_aid_adr"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-pol-14",
+    "phrase": "एनसीआर लिख दी",
+    "phrase_norm": "एनसीआर लिख दी",
+    "language_tag": "hi",
+    "canonical_concept": "Police registered NCR instead of FIR",
+    "expansion_terms": [
+      "ncr",
+      "non-cognizable",
+      "bnss 174",
+      "bnss 173",
+      "bnss 175",
+      "cognizable",
+      "magistrate"
+    ],
+    "variants": [
+      "ncr likh di",
+      "sirf ncr kata",
+      "fir ke badle ncr"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-pol-15",
+    "phrase": "कॉल रिकॉर्डिंग सबूत",
+    "phrase_norm": "कॉल रिकॉर्डिंग सबूत",
+    "language_tag": "hi",
+    "canonical_concept": "Electronic evidence admissibility (BSA Section 63 / IEA 65B)",
+    "expansion_terms": [
+      "electronic evidence",
+      "bsa 63",
+      "section 63",
+      "65b",
+      "certificate",
+      "whatsapp",
+      "call recording",
+      "cctv"
+    ],
+    "variants": [
+      "whatsapp proof",
+      "call recording valid",
+      "digital evidence",
+      "सीसीटीवी फुटेज"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-fam-01",
+    "phrase": "घरेलू हिंसा",
+    "phrase_norm": "घरेलू हिंसा",
+    "language_tag": "hi",
+    "canonical_concept": "Domestic violence against women (PWDVA 2005)",
+    "expansion_terms": [
+      "domestic violence",
+      "pwdva",
+      "protection order",
+      "residence order",
+      "maintenance",
+      "181",
+      "protection officer",
+      "bns 85"
+    ],
+    "variants": [
+      "gharelu hinsa",
+      "pati marta hai",
+      "पति मारता है",
+      "sasural wale marte hain",
+      "ससुराल वाले प्रताड़ित करते हैं",
+      "ghar se nikal diya"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-fam-02",
+    "phrase": "दहेज उत्पीड़न",
+    "phrase_norm": "दहेज उत्पीड़न",
+    "language_tag": "hi",
+    "canonical_concept": "Dowry harassment and cruelty",
+    "expansion_terms": [
+      "dowry",
+      "dowry prohibition act",
+      "bns 85",
+      "ipc 498a",
+      "bns 80",
+      "stridhan",
+      "181",
+      "fir"
+    ],
+    "variants": [
+      "dahej",
+      "dahej mang rahe",
+      "दहेज मांग रहे हैं",
+      "498a",
+      "stridhan wapas",
+      "स्त्रीधन"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-fam-03",
+    "phrase": "गुजारा भत्ता",
+    "phrase_norm": "गुजारा भत्ता",
+    "language_tag": "hi",
+    "canonical_concept": "Maintenance for wife, children, or parents",
+    "expansion_terms": [
+      "maintenance",
+      "bnss 144",
+      "crpc 125",
+      "hindu marriage act",
+      "section 24",
+      "section 25",
+      "rajnesh v neha",
+      "alimony"
+    ],
+    "variants": [
+      "guzara bhatta",
+      "kharcha pani",
+      "bharan poshan",
+      "भरण पोषण",
+      "maintenance",
+      "alimony"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-fam-04",
+    "phrase": "तलाक",
+    "phrase_norm": "तलाक",
+    "language_tag": "hi",
+    "canonical_concept": "Divorce (mutual consent or contested)",
+    "expansion_terms": [
+      "divorce",
+      "hindu marriage act",
+      "section 13",
+      "section 13b",
+      "special marriage act",
+      "family court",
+      "alimony"
+    ],
+    "variants": [
+      "talaq",
+      "divorce",
+      "mutual divorce",
+      "आपसी सहमति से तलाक",
+      "khula",
+      "triple talaq",
+      "तीन तलाक"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-fam-05",
+    "phrase": "बच्चे की कस्टडी",
+    "phrase_norm": "बच्चे की कस्टडी",
+    "language_tag": "hi",
+    "canonical_concept": "Child custody and guardianship",
+    "expansion_terms": [
+      "child custody",
+      "guardianship",
+      "welfare of child",
+      "hindu minority guardianship",
+      "guardians and wards",
+      "visitation"
+    ],
+    "variants": [
+      "bacche ki custody",
+      "child custody",
+      "bache ko chheen liya",
+      "बच्चा छीन लिया"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-fam-06",
+    "phrase": "बच्चे के साथ गलत काम",
+    "phrase_norm": "बच्चे के साथ गलत काम",
+    "language_tag": "hi",
+    "canonical_concept": "Child sexual abuse (POCSO Act 2012)",
+    "expansion_terms": [
+      "pocso",
+      "child sexual offence",
+      "mandatory reporting",
+      "1098",
+      "112",
+      "special court",
+      "childline"
+    ],
+    "variants": [
+      "pocso",
+      "bachi ke sath galat",
+      "child abuse",
+      "बाल यौन शोषण"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-fam-07",
+    "phrase": "जातिसूचक गाली भेदभाव",
+    "phrase_norm": "जातिसूचक गाली भेदभाव",
+    "language_tag": "hi",
+    "canonical_concept": "Caste atrocity, slur, or social boycott (SC/ST PoA Act)",
+    "expansion_terms": [
+      "sc st act",
+      "atrocity",
+      "caste discrimination",
+      "untouchability",
+      "protection of civil rights",
+      "14566",
+      "dsp",
+      "compensation"
+    ],
+    "variants": [
+      "jati suchak gali",
+      "caste discrimination",
+      "dalit par atyachar",
+      "दलित उत्पीड़न",
+      "chhuachhut",
+      "छुआछूत",
+      "sc/st act",
+      "हरिजन एक्ट"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-fam-08",
+    "phrase": "बुजुर्ग माता पिता की देखभाल",
+    "phrase_norm": "बुजुर्ग माता पिता की देखभाल",
+    "language_tag": "hi",
+    "canonical_concept": "Senior citizen maintenance and eviction of abusive children",
+    "expansion_terms": [
+      "senior citizen",
+      "parents maintenance",
+      "section 4",
+      "section 5",
+      "section 23",
+      "tribunal",
+      "sdm",
+      "elderline",
+      "14567"
+    ],
+    "variants": [
+      "maa baap ko ghar se nikala",
+      "bete ne ghar se nikal diya",
+      "बेटे ने घर से निकाल दिया",
+      "senior citizen property back",
+      "बुजुर्ग माता पिता"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-fam-09",
+    "phrase": "दिव्यांग अधिकार",
+    "phrase_norm": "दिव्यांग अधिकार",
+    "language_tag": "hi",
+    "canonical_concept": "Rights of Persons with Disabilities (RPwD Act 2016)",
+    "expansion_terms": [
+      "disability",
+      "rpwd",
+      "udid",
+      "reservation",
+      "discrimination",
+      "accessibility",
+      "pension",
+      "commissioner"
+    ],
+    "variants": [
+      "divyang",
+      "viklang",
+      "विकलांग",
+      "disability certificate",
+      "udid card"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-fam-10",
+    "phrase": "बालिग शादी सुरक्षा",
+    "phrase_norm": "बालिग शादी सुरक्षा",
+    "language_tag": "hi",
+    "canonical_concept": "Adult autonomy, inter-caste/inter-faith marriage protection & unlawful detention",
+    "expansion_terms": [
+      "adult autonomy",
+      "article 21",
+      "shafin jahan",
+      "lata singh",
+      "habeas corpus",
+      "special marriage act",
+      "police protection",
+      "unlawful detention"
+    ],
+    "variants": [
+      "love marriage protection",
+      "court marriage",
+      "ghar wale band kar rakhe",
+      "परिवार ने बंद कर रखा है",
+      "intercaste marriage",
+      "balig shadi"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "constitutional_rights"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-fam-11",
+    "phrase": "होटल में पुलिस परेशान",
+    "phrase_norm": "होटल में पुलिस परेशान",
+    "language_tag": "hi",
+    "canonical_concept": "Unmarried consenting adults harassed at hotel/public place",
+    "expansion_terms": [
+      "adult autonomy",
+      "privacy",
+      "article 21",
+      "unmarried couple",
+      "hotel",
+      "police harassment",
+      "puttaswamy"
+    ],
+    "variants": [
+      "unmarried couple hotel",
+      "hotel raid police",
+      "moral policing"
+    ],
+    "candidate_domains": [
+      "constitutional_rights",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-lab-01",
+    "phrase": "ठेकेदार पैसा नहीं दे रहा",
+    "phrase_norm": "ठेकेदार पैसा नहीं दे रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Contractor withholding wages of workers",
+    "expansion_terms": [
+      "unpaid wages",
+      "contractor",
+      "principal employer",
+      "code on wages",
+      "payment of wages",
+      "labour commissioner",
+      "daily wage"
+    ],
+    "variants": [
+      "thekedar paisa nahi de raha",
+      "thekedar majdoori nahi de raha",
+      "ठेकेदार मजदूरी नहीं दे रहा",
+      "majduri baki hai",
+      "मजदूरी नहीं मिली"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-lab-02",
+    "phrase": "सैलरी नहीं मिल रही",
+    "phrase_norm": "सैलरी नहीं मिल रही",
+    "language_tag": "hi",
+    "canonical_concept": "Employer not paying salary / unpaid wages",
+    "expansion_terms": [
+      "unpaid salary",
+      "wages",
+      "full and final",
+      "code on wages",
+      "payment of wages",
+      "labour commissioner",
+      "legal notice"
+    ],
+    "variants": [
+      "salary nahi di",
+      "tankhwah nahi mili",
+      "तनख्वाह नहीं मिली",
+      "vetan baki",
+      "वेतन नहीं मिला",
+      "fnf pending",
+      "company salary rok li"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-lab-03",
+    "phrase": "न्यूनतम मजदूरी",
+    "phrase_norm": "न्यूनतम मजदूरी",
+    "language_tag": "hi",
+    "canonical_concept": "Minimum wages entitlement (UP / Bihar / Central)",
+    "expansion_terms": [
+      "minimum wages",
+      "code on wages",
+      "minimum wages act",
+      "up minimum wage",
+      "bihar minimum wage",
+      "labour inspector"
+    ],
+    "variants": [
+      "minimum wage",
+      "kam majduri",
+      "कम मजदूरी दे रहा",
+      "dihadi",
+      "दिहाड़ी"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-lab-04",
+    "phrase": "बिना नोटिस नौकरी से निकाल दिया",
+    "phrase_norm": "बिना नोटिस नौकरी से निकाल दिया",
+    "language_tag": "hi",
+    "canonical_concept": "Wrongful termination / retrenchment without notice or dues",
+    "expansion_terms": [
+      "termination",
+      "retrenchment",
+      "industrial relations code",
+      "notice pay",
+      "labour court",
+      "conciliation"
+    ],
+    "variants": [
+      "naukri se nikal diya",
+      "fired without notice",
+      "wrongful termination",
+      "जबरदस्ती इस्तीफा",
+      "forced resignation"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-lab-05",
+    "phrase": "पीएफ और ग्रेच्युटी",
+    "phrase_norm": "पीएफ और ग्रेच्युटी",
+    "language_tag": "hi",
+    "canonical_concept": "EPF withdrawal/employer default and Gratuity claims",
+    "expansion_terms": [
+      "epf",
+      "pf",
+      "provident fund",
+      "gratuity",
+      "payment of gratuity",
+      "epfigms",
+      "social security code",
+      "5 years"
+    ],
+    "variants": [
+      "pf nahi jama kiya",
+      "gratuity nahi di",
+      "ग्रेच्युटी",
+      "पीएफ अटका है",
+      "pf withdrawal stuck"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-lab-06",
+    "phrase": "काम के दौरान चोट दुर्घटना",
+    "phrase_norm": "काम के दौरान चोट दुर्घटना",
+    "language_tag": "hi",
+    "canonical_concept": "Workplace injury or death compensation",
+    "expansion_terms": [
+      "workplace injury",
+      "employees compensation",
+      "accident",
+      "commissioner",
+      "esi",
+      "social security",
+      "compensation"
+    ],
+    "variants": [
+      "kaam karte waqt chot",
+      "factory accident",
+      "construction site accident",
+      "मजदूर की मौत काम पर"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-lab-07",
+    "phrase": "ऑफिस में यौन उत्पीड़न",
+    "phrase_norm": "ऑफिस में यौन उत्पीड़न",
+    "language_tag": "hi",
+    "canonical_concept": "Workplace sexual harassment (POSH Act 2013)",
+    "expansion_terms": [
+      "posh",
+      "sexual harassment",
+      "workplace",
+      "internal committee",
+      "local committee",
+      "she-box",
+      "90 days"
+    ],
+    "variants": [
+      "office harassment",
+      "boss harassing",
+      "workplace harassment",
+      "कार्यस्थल पर छेड़छाड़"
+    ],
+    "candidate_domains": [
+      "labour_wages",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-lab-08",
+    "phrase": "मजदूरी नइखे मिलत",
+    "phrase_norm": "मजदूरी नइखे मिलत",
+    "language_tag": "bhojpuri",
+    "canonical_concept": "Unpaid daily wages / contractor dues (Bhojpuri)",
+    "expansion_terms": [
+      "unpaid wages",
+      "daily wage",
+      "contractor",
+      "labour commissioner",
+      "code on wages"
+    ],
+    "variants": [
+      "majduri naikhe milat",
+      "dihadi nahi mila",
+      "बनिहारी नहीं मिली",
+      "banihari"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-wel-01",
+    "phrase": "राशन नहीं मिला",
+    "phrase_norm": "राशन नहीं मिला",
+    "language_tag": "hi",
+    "canonical_concept": "Ration dealer denying foodgrain / NFSA grievance",
+    "expansion_terms": [
+      "ration",
+      "nfsa",
+      "pds",
+      "fair price shop",
+      "kotedar",
+      "dealer",
+      "1967",
+      "dgro",
+      "food security"
+    ],
+    "variants": [
+      "ration nahi mila",
+      "kotedar ration nahi de raha",
+      "कोटेदार राशन नहीं दे रहा",
+      "dealer kam tolta hai",
+      "डीलर कम अनाज देता है",
+      "ration card kat gaya"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-wel-02",
+    "phrase": "पेंशन बंद हो गई",
+    "phrase_norm": "पेंशन बंद हो गई",
+    "language_tag": "hi",
+    "canonical_concept": "Old-age, widow, or disability pension stopped/delayed",
+    "expansion_terms": [
+      "pension",
+      "old age",
+      "widow",
+      "disability",
+      "nsap",
+      "vriddhavastha",
+      "vidhwa",
+      "kyc",
+      "social welfare"
+    ],
+    "variants": [
+      "pension band ho gayi",
+      "vridha pension",
+      "वृद्धा पेंशन",
+      "vidhwa pension",
+      "विधवा पेंशन",
+      "divyang pension",
+      "पेंशन नहीं आ रही"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-wel-03",
+    "phrase": "मनरेगा का पैसा नहीं मिला",
+    "phrase_norm": "मनरेगा का पैसा नहीं मिला",
+    "language_tag": "hi",
+    "canonical_concept": "Unpaid MGNREGA rural employment wages / job card denial",
+    "expansion_terms": [
+      "mgnrega",
+      "nrega",
+      "unpaid wages",
+      "15 days",
+      "delay compensation",
+      "unemployment allowance",
+      "job card",
+      "ombudsman"
+    ],
+    "variants": [
+      "nrega paisa nahi mila",
+      "mnrega majdoori",
+      "मनरेगा मजदूरी",
+      "job card nahi bana",
+      "जॉब कार्ड",
+      "pradhan kaam nahi de raha"
+    ],
+    "candidate_domains": [
+      "government_welfare",
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-wel-04",
+    "phrase": "पीएम किसान किस्त नहीं आई",
+    "phrase_norm": "पीएम किसान किस्त नहीं आई",
+    "language_tag": "hi",
+    "canonical_concept": "PM-KISAN installment stopped / land seeding issue",
+    "expansion_terms": [
+      "pm-kisan",
+      "pmkisan",
+      "installment",
+      "land seeding",
+      "ekyc",
+      "dbt",
+      "agriculture",
+      "155261"
+    ],
+    "variants": [
+      "pm kisan kist",
+      "kisan samman nidhi",
+      "किसान सम्मान निधि",
+      "pm kisan band"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-wel-05",
+    "phrase": "प्रधानमंत्री आवास योजना",
+    "phrase_norm": "प्रधानमंत्री आवास योजना",
+    "language_tag": "hi",
+    "canonical_concept": "PMAY housing list exclusion or bribe demand",
+    "expansion_terms": [
+      "pmay",
+      "awas yojana",
+      "housing",
+      "gramin",
+      "urban",
+      "bdo",
+      "grievance",
+      "bribe"
+    ],
+    "variants": [
+      "pmay awas",
+      "awas nahi mila",
+      "आवास योजना में घूस",
+      "pm awas kist ruki"
+    ],
+    "candidate_domains": [
+      "government_welfare",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-wel-06",
+    "phrase": "आयुष्मान कार्ड इलाज मना",
+    "phrase_norm": "आयुष्मान कार्ड इलाज मना",
+    "language_tag": "hi",
+    "canonical_concept": "Hospital refusing Ayushman Bharat PM-JAY cashless treatment",
+    "expansion_terms": [
+      "ayushman bharat",
+      "pm-jay",
+      "cashless",
+      "hospital refusal",
+      "14555",
+      "grievance",
+      "golden card"
+    ],
+    "variants": [
+      "ayushman card",
+      "hospital ilaj nahi kar raha",
+      "आयुष्मान से इलाज मना",
+      "अस्पताल पैसे मांग रहा है"
+    ],
+    "candidate_domains": [
+      "government_welfare",
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-wel-07",
+    "phrase": "प्राइवेट स्कूल एडमिशन मना आरटीई",
+    "phrase_norm": "प्राइवेट स्कूल एडमिशन मना आरटीई",
+    "language_tag": "hi",
+    "canonical_concept": "School admission denial / RTE 25% EWS quota / capitation fee",
+    "expansion_terms": [
+      "rte",
+      "right to education",
+      "section 12",
+      "section 13",
+      "ews",
+      "admission",
+      "bsa",
+      "deo"
+    ],
+    "variants": [
+      "school admission mana",
+      "rte quota",
+      "स्कूल टीसी नहीं दे रहा",
+      "tc rok liya",
+      "private school fee"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-wel-08",
+    "phrase": "जाति आय निवास प्रमाण पत्र अटका",
+    "phrase_norm": "जाति आय निवास प्रमाण पत्र अटका",
+    "language_tag": "hi",
+    "canonical_concept": "Delayed caste, income, domicile, or birth/death certificate",
+    "expansion_terms": [
+      "certificate",
+      "caste",
+      "income",
+      "domicile",
+      "birth",
+      "death",
+      "up janhit guarantee",
+      "bihar rtps",
+      "e-district",
+      "appeal"
+    ],
+    "variants": [
+      "jati praman patra",
+      "aay praman patra",
+      "niwas praman patra",
+      "birth certificate",
+      "जन्म प्रमाण पत्र",
+      "certificate delayed",
+      "rtps"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-wel-09",
+    "phrase": "आधार अपडेट नहीं हो रहा",
+    "phrase_norm": "आधार अपडेट नहीं हो रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Aadhaar update rejection, overcharging, or exclusion",
+    "expansion_terms": [
+      "aadhaar",
+      "uidai",
+      "1947",
+      "aadhaar act",
+      "section 7",
+      "update",
+      "biometric",
+      "grievance"
+    ],
+    "variants": [
+      "aadhaar limit cross",
+      "aadhaar galat",
+      "आधार केंद्र ज्यादा पैसे",
+      "aadhaar ki wajah se ration band"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-wel-10",
+    "phrase": "राशन डीलर अनाज नइखे देत",
+    "phrase_norm": "राशन डीलर अनाज नइखे देत",
+    "language_tag": "bhojpuri",
+    "canonical_concept": "Ration dealer refusing foodgrains (Bhojpuri/Maithili)",
+    "expansion_terms": [
+      "ration",
+      "nfsa",
+      "dealer",
+      "pds",
+      "1967",
+      "dgro",
+      "food security"
+    ],
+    "variants": [
+      "ration dealer anaj naikhe det",
+      "dealer rasan nahi det",
+      "कोटा वाला राशन नहीं देता"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-bnk-01",
+    "phrase": "upi fraud ho gaya",
+    "phrase_norm": "upi fraud ho gaya",
+    "language_tag": "hinglish",
+    "canonical_concept": "Unauthorized UPI / online banking fraud transaction",
+    "expansion_terms": [
+      "upi",
+      "fraud",
+      "unauthorised",
+      "1930",
+      "cybercrime",
+      "rbi",
+      "zero liability",
+      "3 working days",
+      "ombudsman"
+    ],
+    "variants": [
+      "upi se paise kat gaye",
+      "यूपीआई फ्रॉड",
+      "online fraud",
+      "otp fraud",
+      "साइबर फ्रॉड",
+      "paise kat gaye account se",
+      "खाते से पैसे कट गए"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-bnk-02",
+    "phrase": "upi fail paisa kat gaya",
+    "phrase_norm": "upi fail paisa kat gaya",
+    "language_tag": "hinglish",
+    "canonical_concept": "Failed UPI/IMPS/ATM transaction not reversed",
+    "expansion_terms": [
+      "failed transaction",
+      "tat",
+      "t+1",
+      "t+5",
+      "100 per day",
+      "compensation",
+      "rbi",
+      "upi",
+      "atm"
+    ],
+    "variants": [
+      "atm se paise nahi nikle par kat gaye",
+      "failed upi refund",
+      "एटीएम से पैसा नहीं निकला",
+      "auto reversal"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-bnk-03",
+    "phrase": "bank wale dhamki de rahe hain",
+    "phrase_norm": "bank wale dhamki de rahe hain",
+    "language_tag": "hinglish",
+    "canonical_concept": "Bank / NBFC recovery agent harassment and threats",
+    "expansion_terms": [
+      "recovery agent",
+      "harassment",
+      "rbi",
+      "fair practices",
+      "ombudsman",
+      "8 am to 7 pm",
+      "bns 351",
+      "intimidation"
+    ],
+    "variants": [
+      "recovery agent harassment",
+      "loan agent dhamki",
+      "रिकवरी एजेंट धमकी",
+      "emi bounce harassment",
+      "bank agent ghar aakar gali"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-bnk-04",
+    "phrase": "fake loan app blackmail",
+    "phrase_norm": "fake loan app blackmail",
+    "language_tag": "hinglish",
+    "canonical_concept": "Illegal Chinese/fake loan app extortion & contact-list harassment",
+    "expansion_terms": [
+      "fake loan app",
+      "digital lending",
+      "rbi",
+      "1930",
+      "cybercrime",
+      "it act 66e",
+      "extortion",
+      "sachet"
+    ],
+    "variants": [
+      "loan app harassment",
+      "loan app morphed photo",
+      "लोन ऐप ब्लैकमेल",
+      "fake loan app"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-bnk-05",
+    "phrase": "cibil score galat",
+    "phrase_norm": "cibil score galat",
+    "language_tag": "hinglish",
+    "canonical_concept": "Credit report / CIBIL error dispute",
+    "expansion_terms": [
+      "credit report",
+      "cibil",
+      "cicra",
+      "30 days",
+      "100 per day",
+      "rbi",
+      "ombudsman",
+      "wrong loan"
+    ],
+    "variants": [
+      "cibil dispute",
+      "सिबिल स्कोर गलत",
+      "wrong loan on pan",
+      "pan misuse loan"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-bnk-06",
+    "phrase": "साहूकार ज्यादा ब्याज",
+    "phrase_norm": "साहूकार ज्यादा ब्याज",
+    "language_tag": "hi",
+    "canonical_concept": "Illegal informal moneylending / exorbitant interest / harassment",
+    "expansion_terms": [
+      "moneylender",
+      "sahukar",
+      "mahajan",
+      "exorbitant interest",
+      "up moneylending",
+      "bihar moneylenders",
+      "extortion"
+    ],
+    "variants": [
+      "sahukar pareshan",
+      "mahajan byaj",
+      "महाजन ब्याज",
+      "सूदखोर",
+      "sudkhor",
+      "private financer dhamki"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-bnk-07",
+    "phrase": "बीमा क्लेम रिजेक्ट",
+    "phrase_norm": "बीमा क्लेम रिजेक्ट",
+    "language_tag": "hi",
+    "canonical_concept": "Insurance claim wrongfully rejected or delayed",
+    "expansion_terms": [
+      "insurance",
+      "claim rejected",
+      "irdai",
+      "bima bharosa",
+      "insurance ombudsman",
+      "consumer commission",
+      "health insurance"
+    ],
+    "variants": [
+      "insurance claim reject",
+      "health insurance denied",
+      "lic claim stuck",
+      "मेडिक्लेम रिजेक्ट"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-bnk-08",
+    "phrase": "डिजिटल अरेस्ट स्कैम",
+    "phrase_norm": "डिजिटल अरेस्ट स्कैम",
+    "language_tag": "hi",
+    "canonical_concept": "Digital arrest / fake police/CBI/customs video call scam",
+    "expansion_terms": [
+      "digital arrest",
+      "cyber fraud",
+      "1930",
+      "cybercrime",
+      "impersonation",
+      "bns 318",
+      "it act 66d"
+    ],
+    "variants": [
+      "digital arrest",
+      "fake cbi call",
+      "fake police video call",
+      "डिजिटल अरेस्ट"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-bnk-09",
+    "phrase": "बैंक खाता फ्रीज",
+    "phrase_norm": "बैंक खाता फ्रीज",
+    "language_tag": "hi",
+    "canonical_concept": "Bank account frozen due to cyber lien or KYC dispute",
+    "expansion_terms": [
+      "account freeze",
+      "cyber lien",
+      "p2p",
+      "rbi ombudsman",
+      "bnss 106",
+      "bank",
+      "kyc"
+    ],
+    "variants": [
+      "bank account freeze",
+      "khata freeze ho gaya",
+      "खाता फ्रीज",
+      "cyber cell lien"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-con-01",
+    "phrase": "ऑनलाइन शॉपिंग रिफंड नहीं मिल रहा",
+    "phrase_norm": "ऑनलाइन शॉपिंग रिफंड नहीं मिल रहा",
+    "language_tag": "hi",
+    "canonical_concept": "E-commerce / online shopping refund denied",
+    "expansion_terms": [
+      "ecommerce",
+      "refund",
+      "consumer protection",
+      "ecommerce rules",
+      "nch",
+      "1915",
+      "e-jagriti",
+      "deficiency"
+    ],
+    "variants": [
+      "online shopping refund denied",
+      "amazon flipkart refund",
+      "meesho refund nahi mila",
+      "गलत सामान आ गया",
+      "wrong product delivered"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-con-02",
+    "phrase": "खराब सामान वारंटी",
+    "phrase_norm": "खराब सामान वारंटी",
+    "language_tag": "hi",
+    "canonical_concept": "Defective product / warranty refusal",
+    "expansion_terms": [
+      "defective goods",
+      "warranty",
+      "replacement",
+      "refund",
+      "consumer protection act",
+      "section 35",
+      "section 39",
+      "product liability"
+    ],
+    "variants": [
+      "defective product",
+      "kharab saman",
+      "warranty mana",
+      "mobile kharab nikla",
+      "ac kharab"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-con-03",
+    "phrase": "कोचिंग फीस वापस",
+    "phrase_norm": "कोचिंग फीस वापस",
+    "language_tag": "hi",
+    "canonical_concept": "Coaching institute refusing fee refund / misleading claim",
+    "expansion_terms": [
+      "coaching",
+      "fee refund",
+      "unfair trade practice",
+      "misleading advertisement",
+      "consumer commission",
+      "ccpa",
+      "nch"
+    ],
+    "variants": [
+      "coaching refund",
+      "coaching fees wapas",
+      "edtech refund",
+      "byjus allen fee refund"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-con-04",
+    "phrase": "अस्पताल लापरवाही ज्यादा बिल",
+    "phrase_norm": "अस्पताल लापरवाही ज्यादा बिल",
+    "language_tag": "hi",
+    "canonical_concept": "Medical negligence / hospital overcharging",
+    "expansion_terms": [
+      "medical negligence",
+      "deficiency in service",
+      "consumer commission",
+      "hospital",
+      "records",
+      "indian medical association"
+    ],
+    "variants": [
+      "hospital negligence",
+      "doctor laparwahi",
+      "अस्पताल बिल ज्यादा",
+      "galat ilaj"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-con-05",
+    "phrase": "बिल्डर फ्लैट नहीं दे रहा",
+    "phrase_norm": "बिल्डर फ्लैट नहीं दे रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Builder delayed flat possession / refund with interest",
+    "expansion_terms": [
+      "builder",
+      "delayed possession",
+      "rera",
+      "section 18",
+      "consumer commission",
+      "experion",
+      "refund",
+      "interest"
+    ],
+    "variants": [
+      "builder delay",
+      "flat possession late",
+      "rera complaint",
+      "बिल्डर पैसे वापस नहीं कर रहा"
+    ],
+    "candidate_domains": [
+      "tenancy_rera",
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-01",
+    "phrase": "चेक बाउंस",
+    "phrase_norm": "चेक बाउंस",
+    "language_tag": "hi",
+    "canonical_concept": "Cheque dishonour (NI Act Section 138)",
+    "expansion_terms": [
+      "cheque bounce",
+      "dishonour",
+      "ni act",
+      "section 138",
+      "15 days",
+      "30 days",
+      "legal notice",
+      "interim compensation"
+    ],
+    "variants": [
+      "cheque bounce",
+      "check bounce",
+      "चेक बाउंस हो गया",
+      "138 ni act"
+    ],
+    "candidate_domains": [
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-02",
+    "phrase": "उधार पैसे वापस नहीं दे रहा",
+    "phrase_norm": "उधार पैसे वापस नहीं दे रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Recovery of lent money / unpaid debt",
+    "expansion_terms": [
+      "money recovery",
+      "loan",
+      "civil suit",
+      "summary suit",
+      "order 37",
+      "limitation",
+      "3 years",
+      "legal notice",
+      "contract act"
+    ],
+    "variants": [
+      "udhar paise wapas nahi de raha",
+      "paise wapas lena",
+      "उधार पैसा फंस गया",
+      "friend not returning money"
+    ],
+    "candidate_domains": [
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-03",
+    "phrase": "मकान मालिक सिक्योरिटी डिपॉजिट नहीं दे रहा",
+    "phrase_norm": "मकान मालिक सिक्योरिटी डिपॉजिट नहीं दे रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Landlord withholding rental security deposit",
+    "expansion_terms": [
+      "security deposit",
+      "landlord",
+      "tenant",
+      "up tenancy act",
+      "rent authority",
+      "legal notice",
+      "recovery"
+    ],
+    "variants": [
+      "landlord withholding deposit",
+      "security deposit nahi de raha",
+      "makan malik deposit",
+      "किराया सिक्योरिटी"
+    ],
+    "candidate_domains": [
+      "tenancy_rera",
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-04",
+    "phrase": "मकान मालिक जबरदस्ती निकाल रहा",
+    "phrase_norm": "मकान मालिक जबरदस्ती निकाल रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Illegal eviction / cutting water or electricity of tenant",
+    "expansion_terms": [
+      "eviction",
+      "tenant",
+      "essential supply",
+      "up tenancy act",
+      "bihar rent control",
+      "injunction",
+      "rent authority"
+    ],
+    "variants": [
+      "illegal eviction",
+      "makan malik nikal raha",
+      "bijli pani kaat diya makan malik",
+      "किरायेदार को जबरदस्ती निकालना"
+    ],
+    "candidate_domains": [
+      "tenancy_rera"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-05",
+    "phrase": "किरायेदार मकान खाली नहीं कर रहा",
+    "phrase_norm": "किरायेदार मकान खाली नहीं कर रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Tenant refusing to vacate or pay rent",
+    "expansion_terms": [
+      "eviction",
+      "rent arrears",
+      "landlord",
+      "up tenancy act",
+      "bihar rent control",
+      "notice",
+      "rent authority"
+    ],
+    "variants": [
+      "kirayedar khali nahi kar raha",
+      "tenant not paying rent",
+      "tenant not vacating"
+    ],
+    "candidate_domains": [
+      "tenancy_rera"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-06",
+    "phrase": "आरटीआई कैसे लगाएं",
+    "phrase_norm": "आरटीआई कैसे लगाएं",
+    "language_tag": "hi",
+    "canonical_concept": "Filing Right to Information (RTI) application and appeal",
+    "expansion_terms": [
+      "rti",
+      "right to information",
+      "section 6",
+      "section 7",
+      "section 19",
+      "pio",
+      "30 days",
+      "first appeal",
+      "cic",
+      "sic"
+    ],
+    "variants": [
+      "rti kaise lagaye",
+      "rti application",
+      "सूचना का अधिकार",
+      "soochna ka adhikar",
+      "rti jawab nahi aaya"
+    ],
+    "candidate_domains": [
+      "rti_governance"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-07",
+    "phrase": "बिजली का बिल बहुत ज्यादा आया",
+    "phrase_norm": "बिजली का बिल बहुत ज्यादा आया",
+    "language_tag": "hi",
+    "canonical_concept": "Inflated/wrong electricity bill or smart meter dispute",
+    "expansion_terms": [
+      "electricity",
+      "billing dispute",
+      "electricity act",
+      "section 56",
+      "section 42",
+      "cgrf",
+      "ombudsman",
+      "1912",
+      "meter testing"
+    ],
+    "variants": [
+      "bijli bill jyada aaya",
+      "electricity bill dispute",
+      "smart meter bill",
+      "बिजली बिल गलत",
+      "bijli kat di",
+      "बिजली काट दी"
+    ],
+    "candidate_domains": [
+      "electricity_utilities"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-08",
+    "phrase": "सड़क दुर्घटना मुआवजा",
+    "phrase_norm": "सड़क दुर्घटना मुआवजा",
+    "language_tag": "hi",
+    "canonical_concept": "Motor vehicle accident compensation (MACT / Hit and Run)",
+    "expansion_terms": [
+      "motor accident",
+      "mact",
+      "motor vehicles act",
+      "section 166",
+      "section 164",
+      "hit and run",
+      "section 161",
+      "third party insurance"
+    ],
+    "variants": [
+      "road accident compensation",
+      "sadak durghatna muavja",
+      "hit and run claim",
+      "accident claim"
+    ],
+    "candidate_domains": [
+      "motor_accident"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-09",
+    "phrase": "फसल बीमा मुआवजा",
+    "phrase_norm": "फसल बीमा मुआवजा",
+    "language_tag": "hi",
+    "canonical_concept": "Crop insurance (PMFBY) claim denial or delay",
+    "expansion_terms": [
+      "crop insurance",
+      "pmfby",
+      "fasal bima",
+      "claim",
+      "agriculture",
+      "consumer",
+      "grievance"
+    ],
+    "variants": [
+      "fasal bima",
+      "crop loss claim",
+      "ओलावृष्टि मुआवजा",
+      "बाढ़ फसल नुकसान"
+    ],
+    "candidate_domains": [
+      "government_welfare",
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-10",
+    "phrase": "ग्राम प्रधान नाली सड़क भ्रष्टाचार",
+    "phrase_norm": "ग्राम प्रधान नाली सड़क भ्रष्टाचार",
+    "language_tag": "hi",
+    "canonical_concept": "Gram Panchayat / Municipal drainage, road, or fund misuse complaint",
+    "expansion_terms": [
+      "panchayat",
+      "pradhan",
+      "sarpanch",
+      "municipality",
+      "nagar nigam",
+      "social audit",
+      "rti",
+      "jansunwai",
+      "lok shikayat",
+      "dm"
+    ],
+    "variants": [
+      "gram pradhan shikayat",
+      "nali sadak shikayat",
+      "नाली गंदगी शिकायत",
+      "nagar palika complaint",
+      "mukhiya complaint",
+      "मुखिया शिकायत"
+    ],
+    "candidate_domains": [
+      "rti_governance",
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-11",
+    "phrase": "मुफ्त वकील कानूनी मदद",
+    "phrase_norm": "मुफ्त वकील कानूनी मदद",
+    "language_tag": "hi",
+    "canonical_concept": "Application for free legal aid (NALSA / DLSA)",
+    "expansion_terms": [
+      "free legal aid",
+      "nalsa",
+      "dlsa",
+      "section 12",
+      "lsa act",
+      "15100",
+      "tele-law",
+      "panel lawyer"
+    ],
+    "variants": [
+      "muft vakil",
+      "free lawyer",
+      "sarkari vakil",
+      "सरकारी वकील कैसे मिलेगा",
+      "legal aid",
+      "kanooni madad"
+    ],
+    "candidate_domains": [
+      "legal_aid_adr"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-p1-12",
+    "phrase": "लोक अदालत समझौता",
+    "phrase_norm": "लोक अदालत समझौता",
+    "language_tag": "hi",
+    "canonical_concept": "Lok Adalat & Mediation dispute settlement",
+    "expansion_terms": [
+      "lok adalat",
+      "permanent lok adalat",
+      "mediation",
+      "lsa act",
+      "section 19",
+      "section 22c",
+      "mediation act",
+      "court fee refund"
+    ],
+    "variants": [
+      "lok adalat",
+      "mediation",
+      "मध्यस्थता",
+      "samjhauta",
+      "challan lok adalat",
+      "bank loan lok adalat"
+    ],
+    "candidate_domains": [
+      "legal_aid_adr"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-01",
+    "phrase": "hamar khet hadap lelak",
+    "phrase_norm": "hamar khet hadap lelak",
+    "language_tag": "maithili",
+    "canonical_concept": "Land encroachment / grabbing (Maithili)",
+    "expansion_terms": [
+      "land",
+      "encroachment",
+      "dispossession",
+      "jamabandi",
+      "bldr",
+      "dclr",
+      "bihar"
+    ],
+    "variants": [
+      "hamar zameen hadap lelak",
+      "khet dabailak"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-02",
+    "phrase": "patwari lekhpal rishwat",
+    "phrase_norm": "patwari lekhpal rishwat",
+    "language_tag": "hinglish",
+    "canonical_concept": "Revenue officer (Lekhpal/Patwari/Karmchari) demanding bribe",
+    "expansion_terms": [
+      "bribe",
+      "corruption",
+      "lekhpal",
+      "patwari",
+      "karmchari",
+      "prevention of corruption",
+      "vigilance",
+      "jansunwai"
+    ],
+    "variants": [
+      "karmchari ghoos",
+      "राजस्व कर्मचारी रिश्वत",
+      "lekhpal paisa"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-03",
+    "phrase": "bail kaise milegi",
+    "phrase_norm": "bail kaise milegi",
+    "language_tag": "hinglish",
+    "canonical_concept": "Regular bail and default bail procedure",
+    "expansion_terms": [
+      "bail",
+      "bailable",
+      "non-bailable",
+      "bnss 478",
+      "bnss 480",
+      "bnss 483",
+      "default bail",
+      "bnss 187"
+    ],
+    "variants": [
+      "jamanat kaise milegi",
+      "default bail",
+      "60 days 90 days bail",
+      "जमानत कैसे मिलती है"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-04",
+    "phrase": "fir copy kaise nikale",
+    "phrase_norm": "fir copy kaise nikale",
+    "language_tag": "hinglish",
+    "canonical_concept": "How to obtain free copy of FIR",
+    "expansion_terms": [
+      "fir copy",
+      "bnss 173",
+      "free copy",
+      "upcop",
+      "cctns",
+      "police"
+    ],
+    "variants": [
+      "fir ki nakal",
+      "एफआईआर की कॉपी",
+      "fir download"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-05",
+    "phrase": "false fir quashing",
+    "phrase_norm": "false fir quashing",
+    "language_tag": "en",
+    "canonical_concept": "Quashing of false/malicious FIR in High Court",
+    "expansion_terms": [
+      "quashing",
+      "bnss 528",
+      "crpc 482",
+      "high court",
+      "false fir",
+      "bhajan lal",
+      "anticipatory bail"
+    ],
+    "variants": [
+      "jhooti fir",
+      "झूठी एफआईआर कैसे खत्म करें",
+      "482 quashing",
+      "528 bnss"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-06",
+    "phrase": "stridhan recovery",
+    "phrase_norm": "stridhan recovery",
+    "language_tag": "en",
+    "canonical_concept": "Woman's absolute right to Stridhan",
+    "expansion_terms": [
+      "stridhan",
+      "pwdva",
+      "section 19",
+      "bns 316",
+      "ipc 406",
+      "dowry",
+      "rashmi kumar"
+    ],
+    "variants": [
+      "stridhan",
+      "दहेज का सामान वापस",
+      "jewellery kept by in-laws"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-07",
+    "phrase": "maternity leave denied",
+    "phrase_norm": "maternity leave denied",
+    "language_tag": "en",
+    "canonical_concept": "Maternity benefit / dismissal during pregnancy",
+    "expansion_terms": [
+      "maternity benefit",
+      "26 weeks",
+      "code on social security",
+      "section 60",
+      "dismissal illegal",
+      "labour commissioner"
+    ],
+    "variants": [
+      "pregnancy me naukri se nikala",
+      "मातृत्व अवकाश",
+      "maternity pay"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-08",
+    "phrase": "cyber bullying morphing",
+    "phrase_norm": "cyber bullying morphing",
+    "language_tag": "en",
+    "canonical_concept": "Non-consensual intimate images / cyber stalking / morphing",
+    "expansion_terms": [
+      "cyber stalking",
+      "morphing",
+      "it act 66e",
+      "it act 67",
+      "bns 78",
+      "cybercrime.gov.in",
+      "1930",
+      "takedown"
+    ],
+    "variants": [
+      "photo viral dhamki",
+      "फोटो वायरल धमकी",
+      "sextortion",
+      "fake instagram id"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-ext-09",
+    "phrase": "electricity theft false case",
+    "phrase_norm": "electricity theft false case",
+    "language_tag": "en",
+    "canonical_concept": "Electricity vigilance raid / Section 126 vs Section 135 assessment",
+    "expansion_terms": [
+      "electricity act",
+      "section 126",
+      "section 135",
+      "unauthorized use",
+      "theft",
+      "compounding",
+      "section 152",
+      "appeal 127"
+    ],
+    "variants": [
+      "bijli chori jhoota case",
+      "बिजली चोरी केस",
+      "vigilance bill"
+    ],
+    "candidate_domains": [
+      "electricity_utilities"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-10",
+    "phrase": "encumbrance certificate search",
+    "phrase_norm": "encumbrance certificate search",
+    "language_tag": "en",
+    "canonical_concept": "Title verification / Encumbrance Certificate before buying land",
+    "expansion_terms": [
+      "registration act",
+      "section 57",
+      "encumbrance",
+      "khatauni",
+      "jamabandi",
+      "sale deed",
+      "sub-registrar"
+    ],
+    "variants": [
+      "zameen kharidne se pehle check",
+      "भार मुक्त प्रमाण पत्र",
+      "title search"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-11",
+    "phrase": "stamp duty refund",
+    "phrase_norm": "stamp duty refund",
+    "language_tag": "en",
+    "canonical_concept": "Property registration and stamp duty rules",
+    "expansion_terms": [
+      "registration act",
+      "section 17",
+      "section 23",
+      "stamp duty",
+      "sub-registrar"
+    ],
+    "variants": [
+      "registry kharcha",
+      "स्टाम्प ड्यूटी",
+      "bainama registration"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-12",
+    "phrase": "adverse possession 12 years",
+    "phrase_norm": "adverse possession 12 years",
+    "language_tag": "en",
+    "canonical_concept": "Adverse possession and 12-year limitation for immovable property",
+    "expansion_terms": [
+      "adverse possession",
+      "limitation act",
+      "article 65",
+      "section 27",
+      "12 years",
+      "possession",
+      "suit for possession"
+    ],
+    "variants": [
+      "12 saal kabza",
+      "12 साल से कब्जा",
+      "limitation for land suit"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-13",
+    "phrase": "stay order injunction",
+    "phrase_norm": "stay order injunction",
+    "language_tag": "en",
+    "canonical_concept": "Temporary injunction / stay order against illegal construction or sale",
+    "expansion_terms": [
+      "injunction",
+      "stay order",
+      "cpc order 39",
+      "specific relief",
+      "section 37",
+      "section 38",
+      "status quo"
+    ],
+    "variants": [
+      "stay order kaise le",
+      "स्टे ऑर्डर",
+      "अवैध निर्माण रोकना",
+      "illegal construction"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-14",
+    "phrase": "senior citizen gift deed cancel",
+    "phrase_norm": "senior citizen gift deed cancel",
+    "language_tag": "en",
+    "canonical_concept": "Revocation of gift/transfer deed by senior citizen (Section 23)",
+    "expansion_terms": [
+      "senior citizens act",
+      "section 23",
+      "gift deed",
+      "void",
+      "maintenance tribunal",
+      "sdm",
+      "sudesh chhikara"
+    ],
+    "variants": [
+      "gift deed wapas lena",
+      "दान पत्र रद्द",
+      "parents property transfer cancel"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-15",
+    "phrase": "bondage forced labour",
+    "phrase_norm": "bondage forced labour",
+    "language_tag": "en",
+    "canonical_concept": "Bonded labour / withholding ID documents by brick kiln or employer",
+    "expansion_terms": [
+      "bonded labour",
+      "article 23",
+      "bns 143",
+      "dm",
+      "sdm",
+      "labour commissioner",
+      "112",
+      "release certificate"
+    ],
+    "variants": [
+      "bhatta majdoor bandhua",
+      "भट्ठा मजदूर बंधुआ",
+      "malik jaane nahi de raha",
+      "bandhua majdoori"
+    ],
+    "candidate_domains": [
+      "labour_wages",
+      "constitutional_rights"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-ext-16",
+    "phrase": "credit card hidden charges closure",
+    "phrase_norm": "credit card hidden charges closure",
+    "language_tag": "en",
+    "canonical_concept": "Credit card billing dispute, unsolicited card, or delayed closure",
+    "expansion_terms": [
+      "credit card",
+      "rbi directions 2022",
+      "closure",
+      "7 working days",
+      "500 per day",
+      "ombudsman",
+      "cms"
+    ],
+    "variants": [
+      "credit card band nahi kar rahe",
+      "unsolicited credit card",
+      "wrong credit card bill"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-17",
+    "phrase": "flight train refund cancellation",
+    "phrase_norm": "flight train refund cancellation",
+    "language_tag": "en",
+    "canonical_concept": "Travel / flight / hotel booking refund or deficiency",
+    "expansion_terms": [
+      "consumer protection",
+      "deficiency in service",
+      "refund",
+      "nch",
+      "1915",
+      "e-jagriti",
+      "dgca"
+    ],
+    "variants": [
+      "flight refund",
+      "hotel booking fraud",
+      "travel agency refund"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-18",
+    "phrase": "police verification passport delay",
+    "phrase_norm": "police verification passport delay",
+    "language_tag": "en",
+    "canonical_concept": "Passport / police verification delay or bribe demand",
+    "expansion_terms": [
+      "passport",
+      "police verification",
+      "cpgrams",
+      "rti",
+      "bribe",
+      "prevention of corruption"
+    ],
+    "variants": [
+      "passport verification delay",
+      "थाने से वेरिफिकेशन अटका"
+    ],
+    "candidate_domains": [
+      "rti_governance",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-19",
+    "phrase": "caste certificate invalid scrutiny",
+    "phrase_norm": "caste certificate invalid scrutiny",
+    "language_tag": "en",
+    "canonical_concept": "Caste / EWS / OBC-NCL certificate denial or appeal",
+    "expansion_terms": [
+      "caste certificate",
+      "ews",
+      "obc",
+      "ncl",
+      "tehsildar",
+      "sdm",
+      "rtps",
+      "janhit guarantee",
+      "appeal"
+    ],
+    "variants": [
+      "obc ncl certificate",
+      "ews certificate",
+      "जाति प्रमाण पत्र रिजेक्ट"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-20",
+    "phrase": "ration card name add remove",
+    "phrase_norm": "ration card name add remove",
+    "language_tag": "en",
+    "canonical_concept": "Ration card new application, unit addition, or wrongful deletion",
+    "expansion_terms": [
+      "ration card",
+      "nfsa",
+      "unit add",
+      "deletion",
+      "dso",
+      "dgro",
+      "1967",
+      "e-district",
+      "rtps"
+    ],
+    "variants": [
+      "ration card me naam jodna",
+      "राशन कार्ड कट गया",
+      "new ration card"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-21",
+    "phrase": "mgnrega unemployment allowance",
+    "phrase_norm": "mgnrega unemployment allowance",
+    "language_tag": "en",
+    "canonical_concept": "MGNREGA 15-day work guarantee and unemployment allowance",
+    "expansion_terms": [
+      "mgnrega",
+      "section 7",
+      "unemployment allowance",
+      "15 days",
+      "dated receipt",
+      "programme officer"
+    ],
+    "variants": [
+      "berojgari bhatta mnrega",
+      "मनरेगा बेरोजगारी भत्ता",
+      "kaam ki mang"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-22",
+    "phrase": "widow pension eligibility",
+    "phrase_norm": "widow pension eligibility",
+    "language_tag": "en",
+    "canonical_concept": "Widow pension / Indira Gandhi National Widow Pension Scheme",
+    "expansion_terms": [
+      "widow pension",
+      "nsap",
+      "vidhwa pension",
+      "social welfare",
+      "block",
+      "jansunwai",
+      "lok shikayat"
+    ],
+    "variants": [
+      "vidhwa pension kaise banaye",
+      "पति की मृत्यु के बाद पेंशन"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-23",
+    "phrase": "divorce maintenance muslim woman",
+    "phrase_norm": "divorce maintenance muslim woman",
+    "language_tag": "en",
+    "canonical_concept": "Muslim woman's right to maintenance under BNSS 144 and triple talaq ban",
+    "expansion_terms": [
+      "muslim women",
+      "bnss 144",
+      "crpc 125",
+      "mohd abdul samad",
+      "danial latifi",
+      "triple talaq",
+      "maintenance",
+      "mehr"
+    ],
+    "variants": [
+      "muslim wife maintenance",
+      "teen talaq",
+      "मेहर और गुजारा भत्ता"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-24",
+    "phrase": "arrest of woman at night",
+    "phrase_norm": "arrest of woman at night",
+    "language_tag": "en",
+    "canonical_concept": "Prohibition of arresting a woman after sunset and before sunrise",
+    "expansion_terms": [
+      "woman arrest",
+      "bnss 43",
+      "sunset",
+      "sunrise",
+      "woman police officer",
+      "judicial magistrate",
+      "safeguards"
+    ],
+    "variants": [
+      "raat me mahila ki giraftari",
+      "रात में महिला की गिरफ्तारी"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-ext-25",
+    "phrase": "handcuffing illegal",
+    "phrase_norm": "handcuffing illegal",
+    "language_tag": "en",
+    "canonical_concept": "Restrictions on handcuffing during arrest/production (BNSS 43(3) & Prem Shankar Shukla)",
+    "expansion_terms": [
+      "handcuffing",
+      "bnss 43",
+      "article 21",
+      "prem shankar shukla",
+      "arrest safeguards"
+    ],
+    "variants": [
+      "hathkadi lagana",
+      "हथकड़ी लगाना"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "constitutional_rights"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-26",
+    "phrase": "section 41a notice bnss 35",
+    "phrase_norm": "section 41a notice bnss 35",
+    "language_tag": "en",
+    "canonical_concept": "Mandatory notice of appearance before arrest for offences <= 7 years (BNSS 35(3) / Arnesh Kumar)",
+    "expansion_terms": [
+      "bnss 35",
+      "crpc 41a",
+      "arnesh kumar",
+      "satender kumar antil",
+      "notice of appearance",
+      "7 years",
+      "arrest"
+    ],
+    "variants": [
+      "41a notice",
+      "35(3) notice",
+      "bina notice giraftari"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-27",
+    "phrase": "private hospital dead body detained",
+    "phrase_norm": "private hospital dead body detained",
+    "language_tag": "en",
+    "canonical_concept": "Hospital unlawfully detaining patient or dead body for unpaid bill",
+    "expansion_terms": [
+      "hospital",
+      "unlawful detention",
+      "dead body",
+      "article 21",
+      "112",
+      "cmo",
+      "consumer",
+      "clinical establishments"
+    ],
+    "variants": [
+      "hospital body nahi de raha",
+      "अस्पताल शव नहीं दे रहा",
+      "patient ko band kar rakha"
+    ],
+    "candidate_domains": [
+      "consumer_protection",
+      "constitutional_rights"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-ext-28",
+    "phrase": "missing person fir",
+    "phrase_norm": "missing person fir",
+    "language_tag": "en",
+    "canonical_concept": "Immediate FIR for missing child or adult (Bachpan Bachao Andolan)",
+    "expansion_terms": [
+      "missing child",
+      "missing person",
+      "fir",
+      "bnss 173",
+      "1098",
+      "112",
+      "bachpan bachao"
+    ],
+    "variants": [
+      "bacha gum ho gaya",
+      "बच्चा लापता",
+      "gumshuda report"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-ext-29",
+    "phrase": "mutual partition family settlement",
+    "phrase_norm": "mutual partition family settlement",
+    "language_tag": "en",
+    "canonical_concept": "Family settlement / Kurra / Partition deed among brothers & sisters",
+    "expansion_terms": [
+      "family settlement",
+      "partition",
+      "registration",
+      "kale v deputy director",
+      "up revenue code 116",
+      "hindu succession"
+    ],
+    "variants": [
+      "parivarik samjhauta",
+      "पारिवारिक बंटवारा",
+      "kurra",
+      "कुर्रा बंटवारा"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-30",
+    "phrase": "gram sabha land encroachment",
+    "phrase_norm": "gram sabha land encroachment",
+    "language_tag": "en",
+    "canonical_concept": "Encroachment on Gram Sabha / Khalihan / Pond / Chak Marg land",
+    "expansion_terms": [
+      "gram sabha",
+      "section 67",
+      "up revenue code",
+      "public land",
+      "encroachment",
+      "tehsildar",
+      "removal"
+    ],
+    "variants": [
+      "gram sabha zameen kabza",
+      "तालाब पर कब्जा",
+      "खलिहान पर कब्जा",
+      "sarkari zameen kabza"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-31",
+    "phrase": "patta land cancelled",
+    "phrase_norm": "patta land cancelled",
+    "language_tag": "en",
+    "canonical_concept": "Agricultural/housing Patta (allotment) cancellation or possession dispute",
+    "expansion_terms": [
+      "patta",
+      "allotment",
+      "up revenue code",
+      "bhumidhar",
+      "collector",
+      "sdm",
+      "possession",
+      "bihar parcha"
+    ],
+    "variants": [
+      "patta zameen",
+      "पट्टा जमीन",
+      "basgit parcha",
+      "बासगीत पर्चा",
+      "parcha dhari"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-32",
+    "phrase": "dclr land dispute bihar",
+    "phrase_norm": "dclr land dispute bihar",
+    "language_tag": "en",
+    "canonical_concept": "Bihar Land Disputes Resolution Act (BLDR) DCLR adjudication",
+    "expansion_terms": [
+      "bldr",
+      "dclr",
+      "bihar land disputes",
+      "section 4",
+      "possession",
+      "demarcation",
+      "partition",
+      "commissioner appeal"
+    ],
+    "variants": [
+      "dclr case bihar",
+      "डीसीएलआर कोर्ट",
+      "bldr act"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-33",
+    "phrase": "online fraud bank branch refused",
+    "phrase_norm": "online fraud bank branch refused",
+    "language_tag": "en",
+    "canonical_concept": "Bank branch refusing to take fraud complaint or freeze account",
+    "expansion_terms": [
+      "bank refusal",
+      "rbi",
+      "unauthorised transaction",
+      "1930",
+      "nodal officer",
+      "ombudsman",
+      "cms"
+    ],
+    "variants": [
+      "bank manager sun nahi raha",
+      "बैंक शिकायत नहीं ले रहा"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-34",
+    "phrase": "atm card cloned skimming",
+    "phrase_norm": "atm card cloned skimming",
+    "language_tag": "en",
+    "canonical_concept": "Debit/ATM card cloning or skimming unauthorized withdrawal",
+    "expansion_terms": [
+      "card cloning",
+      "skimming",
+      "unauthorised transaction",
+      "zero liability",
+      "rbi 2017",
+      "1930",
+      "bank"
+    ],
+    "variants": [
+      "atm card fraud",
+      "debit card se paise nikle"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-ext-35",
+    "phrase": "sim swap fraud",
+    "phrase_norm": "sim swap fraud",
+    "language_tag": "en",
+    "canonical_concept": "SIM swap banking fraud",
+    "expansion_terms": [
+      "sim swap",
+      "unauthorised banking",
+      "1930",
+      "cybercrime",
+      "rbi",
+      "sanchar saathi",
+      "it act 66c"
+    ],
+    "variants": [
+      "sim band hokar paise kat gaye",
+      "सिम स्वैप फ्रॉड"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-ext-36",
+    "phrase": "insurance mis-selling bank",
+    "phrase_norm": "insurance mis-selling bank",
+    "language_tag": "en",
+    "canonical_concept": "Bank forced or mis-sold insurance policy instead of FD",
+    "expansion_terms": [
+      "mis-selling",
+      "free look period",
+      "irdai",
+      "bima bharosa",
+      "rbi ombudsman",
+      "insurance ombudsman"
+    ],
+    "variants": [
+      "fd ke naam par insurance",
+      "bank ne galat policy bech di"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-37",
+    "phrase": "builder rera vs consumer",
+    "phrase_norm": "builder rera vs consumer",
+    "language_tag": "en",
+    "canonical_concept": "Choice of forum between RERA and Consumer Commission (Experion / Imperia)",
+    "expansion_terms": [
+      "rera",
+      "consumer commission",
+      "concurrent remedy",
+      "experion",
+      "imperia",
+      "refund",
+      "interest"
+    ],
+    "variants": [
+      "rera ya consumer court",
+      "builder case kaha kare"
+    ],
+    "candidate_domains": [
+      "tenancy_rera",
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-38",
+    "phrase": "rti life and liberty 48 hours",
+    "phrase_norm": "rti life and liberty 48 hours",
+    "language_tag": "en",
+    "canonical_concept": "RTI urgent 48-hour response for life or liberty matters (Section 7(1))",
+    "expansion_terms": [
+      "rti",
+      "section 7",
+      "48 hours",
+      "life and liberty",
+      "pio",
+      "urgent"
+    ],
+    "variants": [
+      "48 ghante rti",
+      "urgent rti"
+    ],
+    "candidate_domains": [
+      "rti_governance"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-39",
+    "phrase": "rti penalty pio 250 per day",
+    "phrase_norm": "rti penalty pio 250 per day",
+    "language_tag": "en",
+    "canonical_concept": "Penalty on PIO for wrongful denial or delay in RTI (Section 20)",
+    "expansion_terms": [
+      "rti",
+      "section 20",
+      "penalty",
+      "250 per day",
+      "25000",
+      "information commission",
+      "second appeal"
+    ],
+    "variants": [
+      "pio par jurmana",
+      "rti second appeal"
+    ],
+    "candidate_domains": [
+      "rti_governance"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-40",
+    "phrase": "bpl free rti",
+    "phrase_norm": "bpl free rti",
+    "language_tag": "en",
+    "canonical_concept": "Exemption from RTI fee for Below Poverty Line (BPL) citizens",
+    "expansion_terms": [
+      "rti",
+      "section 7",
+      "bpl",
+      "fee exemption",
+      "free rti"
+    ],
+    "variants": [
+      "bpl rti free",
+      "बीपीएल आरटीआई मुफ्त"
+    ],
+    "candidate_domains": [
+      "rti_governance",
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-41",
+    "phrase": "permanent lok adalat utility",
+    "phrase_norm": "permanent lok adalat utility",
+    "language_tag": "en",
+    "canonical_concept": "Permanent Lok Adalat for electricity, water, transport, insurance, banking disputes",
+    "expansion_terms": [
+      "permanent lok adalat",
+      "lsa act",
+      "section 22c",
+      "public utility",
+      "free",
+      "binding award"
+    ],
+    "variants": [
+      "permanent lok adalat",
+      "स्थायी लोक अदालत"
+    ],
+    "candidate_domains": [
+      "legal_aid_adr",
+      "electricity_utilities"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-42",
+    "phrase": "hit and run solatium 2 lakh",
+    "phrase_norm": "hit and run solatium 2 lakh",
+    "language_tag": "en",
+    "canonical_concept": "Hit-and-run motor accident compensation scheme (Section 161 MV Act)",
+    "expansion_terms": [
+      "hit and run",
+      "section 161",
+      "motor vehicles act",
+      "2 lakh",
+      "50000",
+      "sdm",
+      "claims enquiry officer"
+    ],
+    "variants": [
+      "hit and run muavja",
+      "अज्ञात वाहन से एक्सीडेंट"
+    ],
+    "candidate_domains": [
+      "motor_accident"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-43",
+    "phrase": "good samaritan protection",
+    "phrase_norm": "good samaritan protection",
+    "language_tag": "en",
+    "canonical_concept": "Protection of Good Samaritans helping road accident victims (Section 134A MV Act)",
+    "expansion_terms": [
+      "good samaritan",
+      "section 134a",
+      "motor vehicles act",
+      "save life foundation",
+      "no police harassment"
+    ],
+    "variants": [
+      "accident madad karne par police",
+      "नेक व्यक्ति कानून"
+    ],
+    "candidate_domains": [
+      "motor_accident",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-44",
+    "phrase": "third party accident claim",
+    "phrase_norm": "third party accident claim",
+    "language_tag": "en",
+    "canonical_concept": "MACT compensation claim for death or injury in road accident",
+    "expansion_terms": [
+      "mact",
+      "section 166",
+      "section 164",
+      "motor vehicles act",
+      "dar",
+      "compensation",
+      "insurance"
+    ],
+    "variants": [
+      "mact claim",
+      "accident insurance claim",
+      "मोटर दुर्घटना दावा"
+    ],
+    "candidate_domains": [
+      "motor_accident"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-45",
+    "phrase": "school fee hike tc withheld",
+    "phrase_norm": "school fee hike tc withheld",
+    "language_tag": "en",
+    "canonical_concept": "School withholding Transfer Certificate (TC) or marksheet for fee dispute",
+    "expansion_terms": [
+      "rte",
+      "section 5",
+      "transfer certificate",
+      "tc",
+      "school",
+      "bsa",
+      "deo",
+      "ncpcr"
+    ],
+    "variants": [
+      "school tc nahi de raha",
+      "टीसी रोक लिया",
+      "marksheet rok liya"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-46",
+    "phrase": "hospital emergency treatment",
+    "phrase_norm": "hospital emergency treatment",
+    "language_tag": "en",
+    "canonical_concept": "Right to emergency medical treatment (Pt. Parmanand Katara / Article 21)",
+    "expansion_terms": [
+      "emergency treatment",
+      "article 21",
+      "parmanand katara",
+      "hospital",
+      "bnss 397",
+      "free first aid"
+    ],
+    "variants": [
+      "emergency ilaj mana",
+      "अस्पताल भर्ती से मना"
+    ],
+    "candidate_domains": [
+      "constitutional_rights",
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-ext-47",
+    "phrase": "noise pollution loudspeaker",
+    "phrase_norm": "noise pollution loudspeaker",
+    "language_tag": "en",
+    "canonical_concept": "Noise pollution / loudspeaker nuisance complaint",
+    "expansion_terms": [
+      "noise pollution",
+      "public nuisance",
+      "bnss 152",
+      "112",
+      "dm",
+      "environment"
+    ],
+    "variants": [
+      "dj shor complaint",
+      "loudspeaker complaint",
+      "तेज आवाज डीजे शिकायत"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-48",
+    "phrase": "stray dog bite municipal",
+    "phrase_norm": "stray dog bite municipal",
+    "language_tag": "en",
+    "canonical_concept": "Municipal negligence / sewage / drinking water failure",
+    "expansion_terms": [
+      "municipality",
+      "nagar nigam",
+      "public nuisance",
+      "bnss 152",
+      "jansunwai",
+      "lok shikayat",
+      "permanent lok adalat"
+    ],
+    "variants": [
+      "nagar nigam pani nahi aa raha",
+      "ganda pani supply",
+      "सीवर जाम शिकायत"
+    ],
+    "candidate_domains": [
+      "rti_governance",
+      "electricity_utilities"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-ext-49",
+    "phrase": "cyber defamation morphing woman",
+    "phrase_norm": "cyber defamation morphing woman",
+    "language_tag": "en",
+    "canonical_concept": "Online harassment, obscene messages, and stalking against women",
+    "expansion_terms": [
+      "cyber stalking",
+      "bns 78",
+      "bns 79",
+      "it act 67",
+      "cybercrime.gov.in",
+      "181",
+      "1090"
+    ],
+    "variants": [
+      "whatsapp par gande message",
+      "online chedkhani",
+      "ऑनलाइन छेड़खानी"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-ext-50",
+    "phrase": "acid attack compensation",
+    "phrase_norm": "acid attack compensation",
+    "language_tag": "en",
+    "canonical_concept": "Free medical treatment & compensation for acid attack survivors",
+    "expansion_terms": [
+      "acid attack",
+      "bns 124",
+      "bnss 397",
+      "free treatment",
+      "laxmi v union of india",
+      "nalsa",
+      "victim compensation"
+    ],
+    "variants": [
+      "acid attack madad",
+      "तेजाब हमला मुआवजा"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-01",
+    "phrase": "खेत की नापी करवानी है",
+    "phrase_norm": "खेत की नापी करवानी है",
+    "language_tag": "hi",
+    "canonical_concept": "Land measurement / demarcation application",
+    "expansion_terms": [
+      "demarcation",
+      "paimaish",
+      "section 24",
+      "sdm",
+      "amin"
+    ],
+    "variants": [
+      "khet napi",
+      "zameen napi"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-02",
+    "phrase": "फौती नामांतरण",
+    "phrase_norm": "फौती नामांतरण",
+    "language_tag": "hi",
+    "canonical_concept": "Succession mutation after death of tenure holder",
+    "expansion_terms": [
+      "varasat",
+      "section 33",
+      "mutation",
+      "death certificate",
+      "tehsildar"
+    ],
+    "variants": [
+      "fauti namantaran",
+      "mritak ke baad zameen naam"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-03",
+    "phrase": "अंश निर्धारण",
+    "phrase_norm": "अंश निर्धारण",
+    "language_tag": "hi",
+    "canonical_concept": "Determination of co-sharer shares in Khatauni",
+    "expansion_terms": [
+      "share determination",
+      "khatauni",
+      "section 38",
+      "section 116",
+      "partition"
+    ],
+    "variants": [
+      "ansh nirdharan",
+      "hissa galat darj"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-04",
+    "phrase": "दाखिल खारिज अपील",
+    "phrase_norm": "दाखिल खारिज अपील",
+    "language_tag": "hi",
+    "canonical_concept": "Appeal against mutation order (SDM / DCLR)",
+    "expansion_terms": [
+      "mutation appeal",
+      "section 35",
+      "section 207",
+      "dclr",
+      "bihar mutation"
+    ],
+    "variants": [
+      "mutation reject appeal",
+      "dakhil kharij radd"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-05",
+    "phrase": "कच्ची रसीद जमीन खरीद",
+    "phrase_norm": "कच्ची रसीद जमीन खरीद",
+    "language_tag": "hi",
+    "canonical_concept": "Unregistered agreement / stamp paper land purchase risk",
+    "expansion_terms": [
+      "registration act",
+      "section 17",
+      "section 49",
+      "transfer of property",
+      "section 54",
+      "suraj lamp"
+    ],
+    "variants": [
+      "stamp paper par zameen",
+      "notary se zameen kharidi",
+      "gpa sale"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-06",
+    "phrase": "मुख्तारनामा",
+    "phrase_norm": "मुख्तारनामा",
+    "language_tag": "hi",
+    "canonical_concept": "Power of Attorney (GPA/SPA) does not transfer immovable property title",
+    "expansion_terms": [
+      "power of attorney",
+      "gpa",
+      "suraj lamp",
+      "sale deed",
+      "registration act"
+    ],
+    "variants": [
+      "mukhtarnama",
+      "power of attorney sale"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-07",
+    "phrase": "बयाना वापस नहीं दे रहा",
+    "phrase_norm": "बयाना वापस नहीं दे रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Forfeiture/recovery of earnest money (Bayana) in property deal",
+    "expansion_terms": [
+      "earnest money",
+      "bayana",
+      "specific performance",
+      "contract act",
+      "section 74",
+      "specific relief"
+    ],
+    "variants": [
+      "bayana wapas",
+      "token money builder seller"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-08",
+    "phrase": "किराया नामा नहीं बना",
+    "phrase_norm": "किराया नामा नहीं बना",
+    "language_tag": "hi",
+    "canonical_concept": "Oral tenancy without written rent agreement",
+    "expansion_terms": [
+      "tenancy",
+      "rent agreement",
+      "up tenancy act",
+      "transfer of property",
+      "section 106",
+      "eviction"
+    ],
+    "variants": [
+      "bina agreement kirayedar",
+      "oral rent agreement"
+    ],
+    "candidate_domains": [
+      "tenancy_rera"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-09",
+    "phrase": "धारा 144 सीआरपीसी या 163 बीएनएसएस",
+    "phrase_norm": "धारा 144 सीआरपीसी या 163 बीएनएसएस",
+    "language_tag": "hi",
+    "canonical_concept": "Prohibitory order / land dispute breach of peace (BNSS 163 & 164)",
+    "expansion_terms": [
+      "bnss 163",
+      "bnss 164",
+      "crpc 144",
+      "crpc 145",
+      "sdm",
+      "breach of peace",
+      "possession"
+    ],
+    "variants": [
+      "145 crpc",
+      "164 bnss",
+      "sdm land dispute"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-10",
+    "phrase": "गवाह को धमकी",
+    "phrase_norm": "गवाह को धमकी",
+    "language_tag": "hi",
+    "canonical_concept": "Witness intimidation / protection scheme",
+    "expansion_terms": [
+      "witness protection",
+      "bnss 398",
+      "bns 232",
+      "threat",
+      "police protection"
+    ],
+    "variants": [
+      "gawah ko dhamki",
+      "witness threat"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-11",
+    "phrase": "चार्जशीट नहीं लग रही",
+    "phrase_norm": "चार्जशीट नहीं लग रही",
+    "language_tag": "hi",
+    "canonical_concept": "Police delaying investigation / chargesheet",
+    "expansion_terms": [
+      "chargesheet",
+      "bnss 193",
+      "bnss 187",
+      "default bail",
+      "magistrate monitoring",
+      "sakiri vasu"
+    ],
+    "variants": [
+      "chargesheet delay",
+      "police janch nahi kar rahi",
+      "जांच नहीं हो रही"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-12",
+    "phrase": "जब्त गाड़ी छुड़वाना",
+    "phrase_norm": "जब्त गाड़ी छुड़वाना",
+    "language_tag": "hi",
+    "canonical_concept": "Release of seized vehicle / superdari from Magistrate (BNSS 497)",
+    "expansion_terms": [
+      "seized vehicle",
+      "superdari",
+      "bnss 497",
+      "crpc 451",
+      "sunderbhai ambalal",
+      "magistrate"
+    ],
+    "variants": [
+      "gadi chhudwana",
+      "supurdagi",
+      "सुुपुर्दगी",
+      "bike seized police"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-13",
+    "phrase": "शराबबंदी गाड़ी जब्त बिहार",
+    "phrase_norm": "शराबबंदी गाड़ी जब्त बिहार",
+    "language_tag": "hi",
+    "canonical_concept": "Vehicle seizure & confiscation under Bihar Prohibition and Excise Act",
+    "expansion_terms": [
+      "bihar prohibition",
+      "excise",
+      "vehicle confiscation",
+      "kalam ansari",
+      "patna high court",
+      "collector",
+      "release"
+    ],
+    "variants": [
+      "sharabbandi gadi zabt",
+      "bihar liquor vehicle release"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-14",
+    "phrase": "महिला का ससुराल के घर में अधिकार",
+    "phrase_norm": "महिला का ससुराल के घर में अधिकार",
+    "language_tag": "hi",
+    "canonical_concept": "Woman's right to reside in shared household (PWDVA Section 17 & 19)",
+    "expansion_terms": [
+      "shared household",
+      "residence order",
+      "pwdva",
+      "section 17",
+      "section 19",
+      "satish chander ahuja"
+    ],
+    "variants": [
+      "sasural me rehne ka haq",
+      "shared household right"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-15",
+    "phrase": "शादी के बाद संपत्ति में पत्नी का हक",
+    "phrase_norm": "शादी के बाद संपत्ति में पत्नी का हक",
+    "language_tag": "hi",
+    "canonical_concept": "Wife's rights in husband's property, maintenance, and inheritance",
+    "expansion_terms": [
+      "wife property right",
+      "hindu succession",
+      "class 1 heir",
+      "maintenance",
+      "shared household"
+    ],
+    "variants": [
+      "pati ki sampatti me patni ka haq",
+      "widow property share"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-16",
+    "phrase": "दूसरी शादी बिना तलाक",
+    "phrase_norm": "दूसरी शादी बिना तलाक",
+    "language_tag": "hi",
+    "canonical_concept": "Bigamy / second marriage during subsistence of first marriage",
+    "expansion_terms": [
+      "bigamy",
+      "bns 82",
+      "ipc 494",
+      "hindu marriage act",
+      "section 11",
+      "section 17",
+      "void marriage"
+    ],
+    "variants": [
+      "dusri shadi kar li",
+      "pati ne dusri shadi ki",
+      "bigamy complaint"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-17",
+    "phrase": "दहेज मृत्यु",
+    "phrase_norm": "दहेज मृत्यु",
+    "language_tag": "hi",
+    "canonical_concept": "Dowry death within 7 years of marriage (BNS 80 / BSA 118)",
+    "expansion_terms": [
+      "dowry death",
+      "bns 80",
+      "ipc 304b",
+      "bsa 118",
+      "presumption",
+      "fir",
+      "dsp"
+    ],
+    "variants": [
+      "dahej hatya",
+      "dahej mrityu",
+      "7 saal ke andar maut"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-18",
+    "phrase": "भ्रूण हत्या लिंग जांच",
+    "phrase_norm": "भ्रूण हत्या लिंग जांच",
+    "language_tag": "hi",
+    "canonical_concept": "Forced sex determination / female foeticide (PCPNDT Act & BNS)",
+    "expansion_terms": [
+      "sex determination",
+      "pcpndt",
+      "domestic violence",
+      "181",
+      "cmo",
+      "fir"
+    ],
+    "variants": [
+      "ling janch dabav",
+      "garbhpat dabav",
+      "forced abortion"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-19",
+    "phrase": "बाल विवाह रोकना",
+    "phrase_norm": "बाल विवाह रोकना",
+    "language_tag": "hi",
+    "canonical_concept": "Stopping child marriage (Prohibition of Child Marriage Act, 2006)",
+    "expansion_terms": [
+      "child marriage",
+      "1098",
+      "112",
+      "181",
+      "child marriage prohibition officer",
+      "dm"
+    ],
+    "variants": [
+      "bal vivah",
+      "nabalig shadi",
+      "नाबालिग की शादी"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-20",
+    "phrase": "लिव इन रिलेशनशिप अधिकार",
+    "phrase_norm": "लिव इन रिलेशनशिप अधिकार",
+    "language_tag": "hi",
+    "canonical_concept": "Rights of women in relationship in the nature of marriage (PWDVA)",
+    "expansion_terms": [
+      "live-in relationship",
+      "domestic relationship",
+      "pwdva",
+      "indira sarma",
+      "maintenance",
+      "adult autonomy"
+    ],
+    "variants": [
+      "live in relationship law",
+      "live in maintenance"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "constitutional_rights"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-21",
+    "phrase": "नाबालिग के नाम जमीन बेचना",
+    "phrase_norm": "नाबालिग के नाम जमीन बेचना",
+    "language_tag": "hi",
+    "canonical_concept": "Restriction on selling minor's immovable property without court permission",
+    "expansion_terms": [
+      "minor property",
+      "hindu minority guardianship",
+      "section 8",
+      "court permission",
+      "voidable"
+    ],
+    "variants": [
+      "nabalig ki zameen bechna",
+      "guardian selling child land"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-22",
+    "phrase": "अवैध कटौती वेतन",
+    "phrase_norm": "अवैध कटौती वेतन",
+    "language_tag": "hi",
+    "canonical_concept": "Illegal salary deductions / employer withholding original certificates",
+    "expansion_terms": [
+      "unauthorised deduction",
+      "code on wages",
+      "section 18",
+      "payment of wages",
+      "certificates withheld",
+      "labour commissioner"
+    ],
+    "variants": [
+      "original marksheet rok li company",
+      "salary kaat li"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-23",
+    "phrase": "ओवरटाइम पैसा नहीं मिल रहा",
+    "phrase_norm": "ओवरटाइम पैसा नहीं मिल रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Double wages for overtime work (Code on Wages Section 14)",
+    "expansion_terms": [
+      "overtime",
+      "double wages",
+      "code on wages",
+      "section 14",
+      "minimum wages"
+    ],
+    "variants": [
+      "overtime nahi dete",
+      "12 ghante kaam karwate hain"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-24",
+    "phrase": "सफाई कर्मचारी सीवर मौत",
+    "phrase_norm": "सफाई कर्मचारी सीवर मौत",
+    "language_tag": "hi",
+    "canonical_concept": "Prohibition of manual scavenging & ₹30 lakh compensation (Balram Singh SC 2023)",
+    "expansion_terms": [
+      "manual scavenging",
+      "sewer death",
+      "compensation",
+      "sc st act",
+      "balram singh",
+      "safai karamchari"
+    ],
+    "variants": [
+      "sewer me maut muavja",
+      "manual scavenging"
+    ],
+    "candidate_domains": [
+      "labour_wages",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-25",
+    "phrase": "प्रवासी मजदूर बकाया",
+    "phrase_norm": "प्रवासी मजदूर बकाया",
+    "language_tag": "hi",
+    "canonical_concept": "Inter-state migrant worker unpaid wages or distress",
+    "expansion_terms": [
+      "migrant worker",
+      "inter-state",
+      "unpaid wages",
+      "labour commissioner",
+      "social security"
+    ],
+    "variants": [
+      "pravasi majdoor",
+      "dusre rajya me paisa fasa"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-26",
+    "phrase": "आंगनवाड़ी मिड डे मील शिकायत",
+    "phrase_norm": "आंगनवाड़ी मिड डे मील शिकायत",
+    "language_tag": "hi",
+    "canonical_concept": "Anganwadi / Mid-Day Meal / maternity entitlement denial under NFSA",
+    "expansion_terms": [
+      "nfsa",
+      "section 4",
+      "section 5",
+      "anganwadi",
+      "mid day meal",
+      "dgro",
+      "food security"
+    ],
+    "variants": [
+      "anganwadi rashan nahi milta",
+      "poshahar nahi mila",
+      "mid day meal"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-27",
+    "phrase": "वन नेशन वन राशन कार्ड",
+    "phrase_norm": "वन नेशन वन राशन कार्ड",
+    "language_tag": "hi",
+    "canonical_concept": "Portability of ration card across states (ONORC)",
+    "expansion_terms": [
+      "onorc",
+      "ration portability",
+      "nfsa",
+      "1967",
+      "migrant ration"
+    ],
+    "variants": [
+      "dusre shahar me ration",
+      "bihar ration card delhi me"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-28",
+    "phrase": "अंत्योदय कार्ड पात्रता",
+    "phrase_norm": "अंत्योदय कार्ड पात्रता",
+    "language_tag": "hi",
+    "canonical_concept": "Antyodaya Anna Yojana (AAY — 35 kg/month) eligibility",
+    "expansion_terms": [
+      "antyodaya",
+      "aay",
+      "nfsa",
+      "section 3",
+      "35 kg",
+      "ration card"
+    ],
+    "variants": [
+      "antyodaya card",
+      "lal card",
+      "लाल राशन कार्ड"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-29",
+    "phrase": "जॉब कार्ड प्रधान रख लिया",
+    "phrase_norm": "जॉब कार्ड प्रधान रख लिया",
+    "language_tag": "hi",
+    "canonical_concept": "Illegal custody of MGNREGA job card by Gram Pradhan/Mukhiya",
+    "expansion_terms": [
+      "mgnrega",
+      "job card",
+      "illegal custody",
+      "ombudsman",
+      "bdo",
+      "programme officer"
+    ],
+    "variants": [
+      "pradhan ne job card rakh liya",
+      "mukhiya job card"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-30",
+    "phrase": "खाद बीज नकली शिकायत",
+    "phrase_norm": "खाद बीज नकली शिकायत",
+    "language_tag": "hi",
+    "canonical_concept": "Spurious seeds / fertilizer / pesticide farmer consumer claim",
+    "expansion_terms": [
+      "spurious seeds",
+      "fertilizer",
+      "consumer protection",
+      "agriculture officer",
+      "compensation"
+    ],
+    "variants": [
+      "nakli beej",
+      "नकली बीज खाद",
+      "khad black marketing"
+    ],
+    "candidate_domains": [
+      "consumer_protection",
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-31",
+    "phrase": "किसान क्रेडिट कार्ड ब्याज",
+    "phrase_norm": "किसान क्रेडिट कार्ड ब्याज",
+    "language_tag": "hi",
+    "canonical_concept": "Kisan Credit Card (KCC) bank grievance / loan waiver dispute",
+    "expansion_terms": [
+      "kcc",
+      "kisan credit card",
+      "rbi ombudsman",
+      "cms",
+      "agriculture loan"
+    ],
+    "variants": [
+      "kcc loan problem",
+      "केसीसी बैंक शिकायत"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-32",
+    "phrase": "आधार से पैसे निकल गए एईपीएस",
+    "phrase_norm": "आधार से पैसे निकल गए एईपीएस",
+    "language_tag": "hi",
+    "canonical_concept": "AEPS (Aadhaar fingerprint) unauthorized bank withdrawal fraud",
+    "expansion_terms": [
+      "aeps",
+      "aadhaar fraud",
+      "biometric",
+      "unauthorised transaction",
+      "1930",
+      "rbi zero liability",
+      "uidai lock"
+    ],
+    "variants": [
+      "fingerprint se paise nikal gaye",
+      "aeps fraud",
+      "अंगूठा लगाकर पैसे निकाल लिए"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-33",
+    "phrase": "बैंक लोन के कागज वापस नहीं कर रहा",
+    "phrase_norm": "बैंक लोन के कागज वापस नहीं कर रहा",
+    "language_tag": "hi",
+    "canonical_concept": "Bank delaying return of original property title deeds after loan closure (₹5,000/day RBI penalty)",
+    "expansion_terms": [
+      "title deeds",
+      "property documents",
+      "loan closure",
+      "30 days",
+      "5000 per day",
+      "rbi direction 2023",
+      "ombudsman"
+    ],
+    "variants": [
+      "loan khatam kagaz wapas nahi",
+      "bank registry paper delay"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-34",
+    "phrase": "न्यूनतम बैलेंस जुर्माना",
+    "phrase_norm": "न्यूनतम बैलेंस जुर्माना",
+    "language_tag": "hi",
+    "canonical_concept": "Zero-balance BSBDA / Jan Dhan account or improper minimum balance penalty",
+    "expansion_terms": [
+      "bsbda",
+      "jan dhan",
+      "minimum balance",
+      "rbi",
+      "negative balance prohibited",
+      "ombudsman"
+    ],
+    "variants": [
+      "jan dhan charges",
+      "zero balance khata penalty",
+      "bank ne penalty kaat li"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-35",
+    "phrase": "एटीएम कार्ड खो गया",
+    "phrase_norm": "एटीएम कार्ड खो गया",
+    "language_tag": "hi",
+    "canonical_concept": "Lost debit/credit card unauthorized use liability",
+    "expansion_terms": [
+      "lost card",
+      "unauthorised transaction",
+      "rbi 2017",
+      "block card",
+      "zero liability",
+      "1930"
+    ],
+    "variants": [
+      "card kho gaya paise kat gaye",
+      "atm chori"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-36",
+    "phrase": "यूपीआई गलत खाते में पैसा चला गया",
+    "phrase_norm": "यूपीआई गलत खाते में पैसा चला गया",
+    "language_tag": "hi",
+    "canonical_concept": "Wrong UPI transfer to unintended recipient",
+    "expansion_terms": [
+      "wrong upi transfer",
+      "npci",
+      "bank",
+      "chargeback",
+      "contract act section 72",
+      "unjust enrichment"
+    ],
+    "variants": [
+      "galat number par upi ho gaya",
+      "गलत खाते में पैसा भेज दिया"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-37",
+    "phrase": "मृतक का बैंक खाता पैसा निकालना",
+    "phrase_norm": "मृतक का बैंक खाता पैसा निकालना",
+    "language_tag": "hi",
+    "canonical_concept": "Deceased depositor bank claim / nominee vs legal heir",
+    "expansion_terms": [
+      "deceased depositor",
+      "nominee",
+      "rbi claim settlement",
+      "15 days",
+      "legal heir",
+      "succession certificate"
+    ],
+    "variants": [
+      "pita ke baad bank ka paisa",
+      "nominee claim bank"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-38",
+    "phrase": "ई-कॉमर्स डार्क पैटर्न",
+    "phrase_norm": "ई-कॉमर्स डार्क पैटर्न",
+    "language_tag": "hi",
+    "canonical_concept": "Dark patterns / drip pricing / fake reviews / forced subscription on apps",
+    "expansion_terms": [
+      "dark patterns",
+      "ccpa guidelines 2023",
+      "unfair trade practice",
+      "consumer protection",
+      "nch"
+    ],
+    "variants": [
+      "hidden charges app",
+      "cancel button nahi hai",
+      "auto debit subscription"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-39",
+    "phrase": "उपभोक्ता अदालत फीस",
+    "phrase_norm": "उपभोक्ता अदालत फीस",
+    "language_tag": "hi",
+    "canonical_concept": "Consumer Commission filing fees & pecuniary jurisdiction limits",
+    "expansion_terms": [
+      "consumer commission",
+      "filing fee",
+      "zero fee 5 lakh",
+      "district 50 lakh",
+      "state 2 crore",
+      "e-jagriti"
+    ],
+    "variants": [
+      "consumer court fees",
+      "kitna kharcha consumer court"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-40",
+    "phrase": "वारंटी के बाद भी खराब उत्पाद",
+    "phrase_norm": "वारंटी के बाद भी खराब उत्पाद",
+    "language_tag": "hi",
+    "canonical_concept": "Inherent manufacturing defect & product liability under CPA 2019",
+    "expansion_terms": [
+      "product liability",
+      "manufacturing defect",
+      "section 82",
+      "section 84",
+      "consumer protection act"
+    ],
+    "variants": [
+      "new car defect",
+      "manufacturing defect",
+      "बार बार खराब होता है"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-41",
+    "phrase": "एमआरपी से ज्यादा दाम",
+    "phrase_norm": "एमआरपी से ज्यादा दाम",
+    "language_tag": "hi",
+    "canonical_concept": "Overcharging above MRP (Legal Metrology & Consumer Protection)",
+    "expansion_terms": [
+      "mrp",
+      "overcharging",
+      "unfair trade practice",
+      "legal metrology",
+      "nch",
+      "1915"
+    ],
+    "variants": [
+      "mrp se jyada paise",
+      "एमआरपी से अधिक कीमत"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-42",
+    "phrase": "मोबाइल नेटवर्क पोर्ट धोखा",
+    "phrase_norm": "मोबाइल नेटवर्क पोर्ट धोखा",
+    "language_tag": "hi",
+    "canonical_concept": "Telecom billing / unwanted VAS / MNP refusal grievance",
+    "expansion_terms": [
+      "telecom",
+      "trai",
+      "consumer",
+      "nch",
+      "1915",
+      "appellate authority"
+    ],
+    "variants": [
+      "sim bill galat",
+      "recharge fail",
+      "network complaint"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-43",
+    "phrase": "ट्रांसफॉर्मर जल गया बिजली नहीं",
+    "phrase_norm": "ट्रांसफॉर्मर जल गया बिजली नहीं",
+    "language_tag": "hi",
+    "canonical_concept": "Burnt transformer / prolonged power outage compensation (Electricity Rules 2020)",
+    "expansion_terms": [
+      "transformer",
+      "outage",
+      "electricity consumer rules 2020",
+      "1912",
+      "cgrf",
+      "compensation"
+    ],
+    "variants": [
+      "transformer jal gaya",
+      "ट्रांसफॉर्मर खराब",
+      "bijli nahi aa rahi"
+    ],
+    "candidate_domains": [
+      "electricity_utilities"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-44",
+    "phrase": "नया बिजली कनेक्शन नहीं दे रहे",
+    "phrase_norm": "नया बिजली कनेक्शन नहीं दे रहे",
+    "language_tag": "hi",
+    "canonical_concept": "Delay in new electricity connection (Electricity Act Section 43 — 1 month limit)",
+    "expansion_terms": [
+      "new connection",
+      "section 43",
+      "electricity act",
+      "penalty",
+      "1912",
+      "cgrf"
+    ],
+    "variants": [
+      "naya bijli connection",
+      "meter nahi laga rahe"
+    ],
+    "candidate_domains": [
+      "electricity_utilities"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-45",
+    "phrase": "गैस सिलेंडर कम वजन",
+    "phrase_norm": "गैस सिलेंडर कम वजन",
+    "language_tag": "hi",
+    "canonical_concept": "LPG cylinder under-weight / delivery overcharge / subsidy issue",
+    "expansion_terms": [
+      "lpg",
+      "gas cylinder",
+      "underweight",
+      "consumer",
+      "nch",
+      "1915",
+      "1906"
+    ],
+    "variants": [
+      "gas agency shikayat",
+      "cylinder kam wajan",
+      "subsidy nahi aayi"
+    ],
+    "candidate_domains": [
+      "consumer_protection",
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-46",
+    "phrase": "चेक बाउंस समय सीमा",
+    "phrase_norm": "चेक बाउंस समय सीमा",
+    "language_tag": "hi",
+    "canonical_concept": "Statutory deadlines in NI Act Section 138 cheque bounce case",
+    "expansion_terms": [
+      "cheque bounce",
+      "section 138",
+      "section 142",
+      "30 days notice",
+      "15 days payment",
+      "1 month complaint"
+    ],
+    "variants": [
+      "138 limitation",
+      "cheque validity 3 months"
+    ],
+    "candidate_domains": [
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-47",
+    "phrase": "एग्रीमेंट तोड़ दिया",
+    "phrase_norm": "एग्रीमेंट तोड़ दिया",
+    "language_tag": "hi",
+    "canonical_concept": "Breach of contract & compensation for loss (Contract Act S.73-74)",
+    "expansion_terms": [
+      "breach of contract",
+      "section 73",
+      "section 74",
+      "damages",
+      "specific relief",
+      "civil suit"
+    ],
+    "variants": [
+      "agreement toda",
+      "contract breach",
+      "advance wapas nahi"
+    ],
+    "candidate_domains": [
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-48",
+    "phrase": "दीवानी मुकदमा गरीब व्यक्ति",
+    "phrase_norm": "दीवानी मुकदमा गरीब व्यक्ति",
+    "language_tag": "hi",
+    "canonical_concept": "Filing civil suit as indigent person without court fee (CPC Order 33)",
+    "expansion_terms": [
+      "indigent person",
+      "cpc order 33",
+      "no court fee",
+      "free legal aid",
+      "dlsa"
+    ],
+    "variants": [
+      "court fee maaf",
+      "garib diwani case"
+    ],
+    "candidate_domains": [
+      "civil_contracts",
+      "legal_aid_adr"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-49",
+    "phrase": "समरी सूट पैसे की वसूली",
+    "phrase_norm": "समरी सूट पैसे की वसूली",
+    "language_tag": "hi",
+    "canonical_concept": "Fast-track money recovery suit on written instrument/cheque/invoice (CPC Order 37)",
+    "expansion_terms": [
+      "summary suit",
+      "order 37",
+      "cpc",
+      "written contract",
+      "cheque",
+      "promissory note",
+      "money recovery"
+    ],
+    "variants": [
+      "order 37 suit",
+      "fast money recovery"
+    ],
+    "candidate_domains": [
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-50",
+    "phrase": "संपत्ति विवाद में स्टे",
+    "phrase_norm": "संपत्ति विवाद में स्टे",
+    "language_tag": "hi",
+    "canonical_concept": "Temporary injunction during pendency of land/property suit (CPC Order 39 & S.52 TPA)",
+    "expansion_terms": [
+      "temporary injunction",
+      "order 39",
+      "lis pendens",
+      "section 52",
+      "transfer of property",
+      "status quo"
+    ],
+    "variants": [
+      "zameen bechne par rok",
+      "court stay on land"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-51",
+    "phrase": "गबन या अमानत में खयानत",
+    "phrase_norm": "गबन या अमानत में खयानत",
+    "language_tag": "hi",
+    "canonical_concept": "Criminal breach of trust (BNS Section 316 / IPC 406)",
+    "expansion_terms": [
+      "criminal breach of trust",
+      "bns 316",
+      "ipc 406",
+      "entrustment",
+      "fir"
+    ],
+    "variants": [
+      "amanat me khayanat",
+      "gaban",
+      "गबन"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-52",
+    "phrase": "जालसाजी फर्जी दस्तावेज",
+    "phrase_norm": "जालसाजी फर्जी दस्तावेज",
+    "language_tag": "hi",
+    "canonical_concept": "Forgery of land deed, will, or valuable security (BNS 336-340)",
+    "expansion_terms": [
+      "forgery",
+      "bns 336",
+      "bns 338",
+      "bns 340",
+      "fake document",
+      "fir"
+    ],
+    "variants": [
+      "jalsazi",
+      "farzi dastavez",
+      "नकली दस्तखत",
+      "fake signature"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-53",
+    "phrase": "अवैध हिरासत बंदी प्रत्यक्षीकरण",
+    "phrase_norm": "अवैध हिरासत बंदी प्रत्यक्षीकरण",
+    "language_tag": "hi",
+    "canonical_concept": "Illegal detention / Habeas Corpus writ in High Court (Article 226)",
+    "expansion_terms": [
+      "habeas corpus",
+      "illegal detention",
+      "article 226",
+      "article 21",
+      "article 22",
+      "high court",
+      "magistrate"
+    ],
+    "variants": [
+      "police ne gayab kar diya",
+      "illegal custody",
+      "bandi pratyakshikaran"
+    ],
+    "candidate_domains": [
+      "constitutional_rights",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-54",
+    "phrase": "मानहानि केस",
+    "phrase_norm": "मानहानि केस",
+    "language_tag": "hi",
+    "canonical_concept": "Defamation (civil & criminal BNS Section 356)",
+    "expansion_terms": [
+      "defamation",
+      "bns 356",
+      "ipc 499",
+      "reputation",
+      "legal notice"
+    ],
+    "variants": [
+      "manhani",
+      "badnami kar raha",
+      "झूठा आरोप लगा रहा"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-55",
+    "phrase": "सार्वजनिक रास्ता या नाली पर कब्जा",
+    "phrase_norm": "सार्वजनिक रास्ता या नाली पर कब्जा",
+    "language_tag": "hi",
+    "canonical_concept": "Removal of public nuisance / encroachment on road or drain (BNSS Section 152)",
+    "expansion_terms": [
+      "public nuisance",
+      "bnss 152",
+      "crpc 133",
+      "sdm",
+      "conditional order",
+      "obstruction"
+    ],
+    "variants": [
+      "sarkari raste par kabza",
+      "nali rok di"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-56",
+    "phrase": "जमानती और गैर जमानती अपराध",
+    "phrase_norm": "जमानती और गैर जमानती अपराध",
+    "language_tag": "hi",
+    "canonical_concept": "Bailable vs Non-Bailable offence bail rights (BNSS 478 & 480)",
+    "expansion_terms": [
+      "bailable",
+      "non-bailable",
+      "bnss 478",
+      "bnss 480",
+      "bail as of right"
+    ],
+    "variants": [
+      "bailable offence bail",
+      "station bail"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-57",
+    "phrase": "मजिस्ट्रेट के सामने बयान",
+    "phrase_norm": "मजिस्ट्रेट के सामने बयान",
+    "language_tag": "hi",
+    "canonical_concept": "Recording confession / victim statement before Magistrate (BNSS 183)",
+    "expansion_terms": [
+      "magistrate statement",
+      "bnss 183",
+      "crpc 164",
+      "confession",
+      "bsa 23",
+      "police confession inadmissible"
+    ],
+    "variants": [
+      "164 bayan",
+      "183 bayan",
+      "police ke samne bayan"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-58",
+    "phrase": "पति का फोन या सबूत घरेलू हिंसा में",
+    "phrase_norm": "पति का फोन या सबूत घरेलू हिंसा में",
+    "language_tag": "hi",
+    "canonical_concept": "Evidence collection for domestic violence / dowry / maintenance",
+    "expansion_terms": [
+      "domestic violence",
+      "evidence",
+      "medical report",
+      "bsa 63",
+      "income affidavit",
+      "rajnesh v neha"
+    ],
+    "variants": [
+      "dv case proof",
+      "maintenance affidavit"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-59",
+    "phrase": "अंतरिम भरण पोषण",
+    "phrase_norm": "अंतरिम भरण पोषण",
+    "language_tag": "hi",
+    "canonical_concept": "Interim maintenance during pending case (BNSS 144 / HMA 24)",
+    "expansion_terms": [
+      "interim maintenance",
+      "bnss 144",
+      "hma 24",
+      "60 days",
+      "rajnesh v neha"
+    ],
+    "variants": [
+      "turant kharcha",
+      "interim maintenance"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-60",
+    "phrase": "बेटे बहू को घर से बेदखल करना",
+    "phrase_norm": "बेटे बहू को घर से बेदखल करना",
+    "language_tag": "hi",
+    "canonical_concept": "Senior citizen right to peaceful residence & eviction of abusive relative",
+    "expansion_terms": [
+      "senior citizens act",
+      "eviction",
+      "s vanitha",
+      "maintenance tribunal",
+      "sdm",
+      "self acquired property"
+    ],
+    "variants": [
+      "bahu bete ko ghar se nikalna",
+      "senior citizen eviction"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-61",
+    "phrase": "संविदा कर्मी अधिकार",
+    "phrase_norm": "संविदा कर्मी अधिकार",
+    "language_tag": "hi",
+    "canonical_concept": "Contractual / outsourced employee wage & social security rights",
+    "expansion_terms": [
+      "contract labour",
+      "principal employer",
+      "code on wages",
+      "epf",
+      "esi",
+      "equal pay"
+    ],
+    "variants": [
+      "samvida karmi",
+      "outsourced staff salary",
+      "agency salary nahi de rahi"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-62",
+    "phrase": "घरेलू कामगार अधिकार",
+    "phrase_norm": "घरेलू कामगार अधिकार",
+    "language_tag": "hi",
+    "canonical_concept": "Domestic worker unpaid wages, abuse, & POSH Local Committee protection",
+    "expansion_terms": [
+      "domestic worker",
+      "posh",
+      "local committee",
+      "unpaid wages",
+      "police",
+      "minimum wage"
+    ],
+    "variants": [
+      "maid salary not paid",
+      "gharelu naukrani",
+      "घरेलू कामगार"
+    ],
+    "candidate_domains": [
+      "labour_wages",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-63",
+    "phrase": "असंगठित श्रमिक ई-श्रम",
+    "phrase_norm": "असंगठित श्रमिक ई-श्रम",
+    "language_tag": "hi",
+    "canonical_concept": "Unorganised & gig worker registration (e-Shram & Code on Social Security)",
+    "expansion_terms": [
+      "unorganised worker",
+      "gig worker",
+      "e-shram",
+      "code on social security",
+      "accident insurance"
+    ],
+    "variants": [
+      "e-shram card",
+      "delivery boy rights",
+      "gig worker"
+    ],
+    "candidate_domains": [
+      "labour_wages",
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-64",
+    "phrase": "जन्म मृत्यु प्रमाण पत्र देर से",
+    "phrase_norm": "जन्म मृत्यु प्रमाण पत्र देर से",
+    "language_tag": "hi",
+    "canonical_concept": "Delayed registration of birth or death beyond 1 year (Magistrate order)",
+    "expansion_terms": [
+      "birth certificate",
+      "death certificate",
+      "section 13",
+      "births deaths act",
+      "sdm",
+      "delayed registration"
+    ],
+    "variants": [
+      "purana janm praman patra",
+      "1 saal baad birth certificate"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-65",
+    "phrase": "स्कॉलरशिप छात्रवृत्ति नहीं आई",
+    "phrase_norm": "स्कॉलरशिप छात्रवृत्ति नहीं आई",
+    "language_tag": "hi",
+    "canonical_concept": "SC/ST/OBC/Minority scholarship denial or status grievance",
+    "expansion_terms": [
+      "scholarship",
+      "nsp",
+      "up scholarship",
+      "bihar post matric",
+      "social welfare",
+      "jansunwai",
+      "lok shikayat"
+    ],
+    "variants": [
+      "chhatravritti nahi aayi",
+      "scholarship rejected"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-66",
+    "phrase": "उज्ज्वला गैस योजना",
+    "phrase_norm": "उज्ज्वला गैस योजना",
+    "language_tag": "hi",
+    "canonical_concept": "PM Ujjwala Yojana LPG connection & subsidy grievance",
+    "expansion_terms": [
+      "ujjwala",
+      "lpg",
+      "subsidy",
+      "1906",
+      "consumer"
+    ],
+    "variants": [
+      "ujjwala gas subsidy",
+      "उज्ज्वला सिलेंडर"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-67",
+    "phrase": "ग्रामीण सड़क बिजली पानी शिकायत",
+    "phrase_norm": "ग्रामीण सड़क बिजली पानी शिकायत",
+    "language_tag": "hi",
+    "canonical_concept": "Rural infrastructure / Jal Jeevan / Panchayat grievance",
+    "expansion_terms": [
+      "panchayat",
+      "rural welfare",
+      "jansunwai",
+      "lok shikayat",
+      "cpgrams",
+      "rti"
+    ],
+    "variants": [
+      "nal jal yojana kharab",
+      "नल जल योजना बिहार",
+      "handpump kharab"
+    ],
+    "candidate_domains": [
+      "government_welfare",
+      "rti_governance"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-68",
+    "phrase": "दाखिल खारिज में लेखपाल रिश्वत",
+    "phrase_norm": "दाखिल खारिज में लेखपाल रिश्वत",
+    "language_tag": "hi",
+    "canonical_concept": "Bribe demand during mutation or land measurement",
+    "expansion_terms": [
+      "bribe",
+      "mutation",
+      "lekhpal",
+      "prevention of corruption",
+      "vigilance",
+      "1076",
+      "jansunwai"
+    ],
+    "variants": [
+      "mutation ke liye rishwat",
+      "paimaish me paise mang rahe"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-69",
+    "phrase": "जमीन का नक्शा गलत",
+    "phrase_norm": "जमीन का नक्शा गलत",
+    "language_tag": "hi",
+    "canonical_concept": "Revenue map (Shajra/Bhu-Naksha) correction under UP Revenue Code S.30",
+    "expansion_terms": [
+      "map correction",
+      "section 30",
+      "up revenue code",
+      "collector",
+      "bhu-naksha",
+      "shajra"
+    ],
+    "variants": [
+      "bhu naksha galat",
+      "shajra correction",
+      "नक्शा दुरुस्ती"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-70",
+    "phrase": "आबादी जमीन विवाद",
+    "phrase_norm": "आबादी जमीन विवाद",
+    "language_tag": "hi",
+    "canonical_concept": "Abadi (village residential) land / Svamitva Gharauni dispute",
+    "expansion_terms": [
+      "abadi",
+      "gharauni",
+      "svamitva",
+      "section 67a",
+      "up revenue code",
+      "possession",
+      "civil court"
+    ],
+    "variants": [
+      "abadi zameen",
+      "gharauni",
+      "घरौनी",
+      "गाँव की आबादी जमीन"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-71",
+    "phrase": "पैतृक घर में हिस्सेदारी",
+    "phrase_norm": "पैतृक घर में हिस्सेदारी",
+    "language_tag": "hi",
+    "canonical_concept": "Right of residence and partition in ancestral dwelling house",
+    "expansion_terms": [
+      "dwelling house",
+      "partition",
+      "hindu succession",
+      "section 6",
+      "co-sharer"
+    ],
+    "variants": [
+      "ghar ka batwara",
+      "makan me hissa"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-72",
+    "phrase": "किराया रसीद नहीं देता मकान मालिक",
+    "phrase_norm": "किराया रसीद नहीं देता मकान मालिक",
+    "language_tag": "hi",
+    "canonical_concept": "Landlord refusing rent receipt (UP Tenancy Act / Bihar Rent Act)",
+    "expansion_terms": [
+      "rent receipt",
+      "tenant",
+      "up tenancy act",
+      "bihar rent control",
+      "rent authority"
+    ],
+    "variants": [
+      "kiraya rasid nahi deta",
+      "rent receipt"
+    ],
+    "candidate_domains": [
+      "tenancy_rera"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-73",
+    "phrase": "बैंक ने बिना बताए पैसा काट लिया",
+    "phrase_norm": "बैंक ने बिना बताए पैसा काट लिया",
+    "language_tag": "hi",
+    "canonical_concept": "Unauthorized bank charges / debit / lien reversal",
+    "expansion_terms": [
+      "bank charges",
+      "unauthorised debit",
+      "rbi ombudsman",
+      "cms",
+      "consumer"
+    ],
+    "variants": [
+      "bank ne bina bataye paise kaate",
+      "hidden bank fee"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-74",
+    "phrase": "यूपीआई पिन या ओटीपी शेयर हो गया",
+    "phrase_norm": "यूपीआई पिन या ओटीपी शेयर हो गया",
+    "language_tag": "hi",
+    "canonical_concept": "Customer-negligence vs third-party breach in UPI/OTP fraud",
+    "expansion_terms": [
+      "otp fraud",
+      "upi",
+      "1930",
+      "cybercrime",
+      "rbi 2017",
+      "bns 318",
+      "freeze"
+    ],
+    "variants": [
+      "galti se otp bata diya",
+      "link par click kar diya",
+      "qr scan fraud"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-75",
+    "phrase": "रिटायरमेंट के बाद पीएफ पेंशन",
+    "phrase_norm": "रिटायरमेंट के बाद पीएफ पेंशन",
+    "language_tag": "hi",
+    "canonical_concept": "EPS-95 pension & retirement dues delay",
+    "expansion_terms": [
+      "eps",
+      "pension",
+      "epfo",
+      "gratuity",
+      "epfigms",
+      "cpgrams"
+    ],
+    "variants": [
+      "retirement pf pension",
+      "eps 95"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-76",
+    "phrase": "फर्जी नौकरी एजेंट धोखा",
+    "phrase_norm": "फर्जी नौकरी एजेंट धोखा",
+    "language_tag": "hi",
+    "canonical_concept": "Fake job / visa / recruitment agency cheating",
+    "expansion_terms": [
+      "job scam",
+      "cheating",
+      "bns 318",
+      "1930",
+      "cybercrime",
+      "fir",
+      "emigration"
+    ],
+    "variants": [
+      "naukri ke naam par thagi",
+      "fake job offer",
+      "विदेश भेजने के नाम पर ठगी"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-77",
+    "phrase": "सोशल मीडिया फेक अकाउंट",
+    "phrase_norm": "सोशल मीडिया फेक अकाउंट",
+    "language_tag": "hi",
+    "canonical_concept": "Impersonation / identity theft on Facebook, Instagram, WhatsApp",
+    "expansion_terms": [
+      "identity theft",
+      "it act 66c",
+      "it act 66d",
+      "cybercrime.gov.in",
+      "takedown",
+      "intermediary rules"
+    ],
+    "variants": [
+      "fake id bana di",
+      "facebook hack ho gaya",
+      "whatsapp hack"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-78",
+    "phrase": "तहसील में सुनवाई नहीं हो रही",
+    "phrase_norm": "तहसील में सुनवाई नहीं हो रही",
+    "language_tag": "hi",
+    "canonical_concept": "Revenue court delay / appeal or revision before Commissioner/Board",
+    "expansion_terms": [
+      "revenue court",
+      "delay",
+      "section 207",
+      "section 210",
+      "up revenue code",
+      "dclr",
+      "high court article 227"
+    ],
+    "variants": [
+      "tehsildar tarikh pe tarikh",
+      "revenue case pending years"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-79",
+    "phrase": "फसल पर मवेशी या नुकसान",
+    "phrase_norm": "फसल पर मवेशी या नुकसान",
+    "language_tag": "hi",
+    "canonical_concept": "Mischief causing damage to crops or property (BNS Section 324)",
+    "expansion_terms": [
+      "mischief",
+      "crop damage",
+      "bns 324",
+      "bns 326",
+      "fir",
+      "compensation"
+    ],
+    "variants": [
+      "fasal barbad kar di",
+      "फसल उजाड़ दी"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-80",
+    "phrase": "लोक शिकायत बिहार अपील",
+    "phrase_norm": "लोक शिकायत बिहार अपील",
+    "language_tag": "hi",
+    "canonical_concept": "First & Second Appeal under Bihar Right to Public Grievance Redressal Act",
+    "expansion_terms": [
+      "bihar public grievance",
+      "lok shikayat",
+      "60 days",
+      "first appeal",
+      "second appeal",
+      "penalty"
+    ],
+    "variants": [
+      "lok shikayat appeal",
+      "pgro order not followed"
+    ],
+    "candidate_domains": [
+      "government_welfare",
+      "rti_governance"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-81",
+    "phrase": "जनहित गारंटी यूपी अपील",
+    "phrase_norm": "जनहित गारंटी यूपी अपील",
+    "language_tag": "hi",
+    "canonical_concept": "First & Second Appeal under UP Janhit Guarantee Adhiniyam 2011",
+    "expansion_terms": [
+      "up janhit guarantee",
+      "time bound service",
+      "first appellate officer",
+      "penalty",
+      "certificate"
+    ],
+    "variants": [
+      "janhit guarantee appeal",
+      "e-district time limit"
+    ],
+    "candidate_domains": [
+      "government_welfare",
+      "rti_governance"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-82",
+    "phrase": "मुआवजा जमीन अधिग्रहण",
+    "phrase_norm": "मुआवजा जमीन अधिग्रहण",
+    "language_tag": "hi",
+    "canonical_concept": "Land acquisition compensation / LARR Act 2013",
+    "expansion_terms": [
+      "land acquisition",
+      "compensation",
+      "larr 2013",
+      "collector",
+      "reference"
+    ],
+    "variants": [
+      "zameen adhigrahan muavja",
+      "highway land compensation"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-83",
+    "phrase": "जमीन रजिस्ट्री कैंसिल",
+    "phrase_norm": "जमीन रजिस्ट्री कैंसिल",
+    "language_tag": "hi",
+    "canonical_concept": "Civil suit to cancel fraudulent or coerced sale deed",
+    "expansion_terms": [
+      "cancellation of instrument",
+      "specific relief",
+      "section 31",
+      "limitation 3 years",
+      "civil court"
+    ],
+    "variants": [
+      "registry cancel kaise kare",
+      "dhokhe se registry kara li"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-84",
+    "phrase": "कब्जा वापस पाना 6 महीने के अंदर",
+    "phrase_norm": "कब्जा वापस पाना 6 महीने के अंदर",
+    "language_tag": "hi",
+    "canonical_concept": "Summary suit for recovery of possession within 6 months of forcible dispossession (SRA S.6)",
+    "expansion_terms": [
+      "specific relief",
+      "section 6",
+      "6 months",
+      "forcible dispossession",
+      "possession",
+      "civil court"
+    ],
+    "variants": [
+      "zabarjasti bedakhal",
+      "6 mahine me kabza wapas"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-85",
+    "phrase": "अग्रीमेंट टू सेल से रजिस्ट्री करवाना",
+    "phrase_norm": "अग्रीमेंट टू सेल से रजिस्ट्री करवाना",
+    "language_tag": "hi",
+    "canonical_concept": "Specific performance of agreement to sell property",
+    "expansion_terms": [
+      "specific performance",
+      "specific relief",
+      "section 10",
+      "section 16",
+      "limitation 3 years"
+    ],
+    "variants": [
+      "agreement ke baad registry nahi kar raha",
+      "specific performance"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-86",
+    "phrase": "बकाया किराया वसूली",
+    "phrase_norm": "बकाया किराया वसूली",
+    "language_tag": "hi",
+    "canonical_concept": "Landlord recovery of unpaid rent arrears",
+    "expansion_terms": [
+      "rent arrears",
+      "up tenancy act",
+      "bihar rent control",
+      "eviction",
+      "civil suit"
+    ],
+    "variants": [
+      "kiraya nahi de raha",
+      "rent unpaid"
+    ],
+    "candidate_domains": [
+      "tenancy_rera"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-87",
+    "phrase": "हर्जाना देरी फ्लैट",
+    "phrase_norm": "हर्जाना देरी फ्लैट",
+    "language_tag": "hi",
+    "canonical_concept": "Delayed possession monthly interest under RERA Section 18",
+    "expansion_terms": [
+      "rera",
+      "section 18",
+      "delayed possession",
+      "interest",
+      "refund",
+      "allottee"
+    ],
+    "variants": [
+      "builder interest delay",
+      "rera refund"
+    ],
+    "candidate_domains": [
+      "tenancy_rera"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-88",
+    "phrase": "दवा नकली या एक्सपायरी",
+    "phrase_norm": "दवा नकली या एक्सपायरी",
+    "language_tag": "hi",
+    "canonical_concept": "Sale of expired or spurious medicine / food adulteration",
+    "expansion_terms": [
+      "consumer protection",
+      "defective goods",
+      "fssai",
+      "drug inspector",
+      "nch",
+      "1915"
+    ],
+    "variants": [
+      "expired dawai",
+      "milawati khana",
+      "food poisoning restaurant"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-89",
+    "phrase": "स्कूल बस या ट्यूशन हादसा",
+    "phrase_norm": "स्कूल बस या ट्यूशन हादसा",
+    "language_tag": "hi",
+    "canonical_concept": "School negligence / child safety complaint",
+    "expansion_terms": [
+      "child safety",
+      "negligence",
+      "ncpcr",
+      "1098",
+      "consumer",
+      "police"
+    ],
+    "variants": [
+      "school me bache ko mara",
+      "corporal punishment",
+      "rte section 17"
+    ],
+    "candidate_domains": [
+      "government_welfare",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-90",
+    "phrase": "मकान में सीलन बिल्डर डिफेक्ट",
+    "phrase_norm": "मकान में सीलन बिल्डर डिफेक्ट",
+    "language_tag": "hi",
+    "canonical_concept": "Structural defect liability of builder for 5 years (RERA Section 14(3))",
+    "expansion_terms": [
+      "rera",
+      "section 14",
+      "structural defect",
+      "5 years",
+      "30 days",
+      "compensation"
+    ],
+    "variants": [
+      "flat me silan darar",
+      "builder construction defect"
+    ],
+    "candidate_domains": [
+      "tenancy_rera",
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-91",
+    "phrase": "चेक चोरी या खो गया स्टॉप पेमेंट",
+    "phrase_norm": "चेक चोरी या खो गया स्टॉप पेमेंट",
+    "language_tag": "hi",
+    "canonical_concept": "Stop payment of lost/stolen cheque & NI Act S.138 defence",
+    "expansion_terms": [
+      "stop payment",
+      "cheque",
+      "ni act",
+      "section 138",
+      "police complaint",
+      "bank"
+    ],
+    "variants": [
+      "blank cheque misuse",
+      "security cheque bounce"
+    ],
+    "candidate_domains": [
+      "civil_contracts",
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-92",
+    "phrase": "मुफ्त कानूनी सलाह फोन पर",
+    "phrase_norm": "मुफ्त कानूनी सलाह फोन पर",
+    "language_tag": "hi",
+    "canonical_concept": "Free telephone/video legal consultation (Tele-Law & NALSA 15100)",
+    "expansion_terms": [
+      "tele-law",
+      "15100",
+      "nalsa",
+      "csc",
+      "free legal advice"
+    ],
+    "variants": [
+      "phone par vakil se baat",
+      "free legal advice online"
+    ],
+    "candidate_domains": [
+      "legal_aid_adr"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-93",
+    "phrase": "जेल में बंद व्यक्ति को वकील",
+    "phrase_norm": "जेल में बंद व्यक्ति को वकील",
+    "language_tag": "hi",
+    "canonical_concept": "Free legal aid for undertrial prisoner / person in custody (LSA S.12(g))",
+    "expansion_terms": [
+      "custody",
+      "undertrial",
+      "free legal aid",
+      "lsa section 12",
+      "ladc",
+      "dlsa",
+      "bnss 479"
+    ],
+    "variants": [
+      "jail me vakil nahi",
+      "undertrial bail free lawyer"
+    ],
+    "candidate_domains": [
+      "legal_aid_adr",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-94",
+    "phrase": "सरकारी डॉक्टर या अस्पताल शिकायत",
+    "phrase_norm": "सरकारी डॉक्टर या अस्पताल शिकायत",
+    "language_tag": "hi",
+    "canonical_concept": "Public hospital refusal / negligence grievance",
+    "expansion_terms": [
+      "public health",
+      "cmo",
+      "jansunwai",
+      "lok shikayat",
+      "nhrc",
+      "article 21"
+    ],
+    "variants": [
+      "sarkari aspatal dawai nahi",
+      "doctor nahi aata"
+    ],
+    "candidate_domains": [
+      "government_welfare",
+      "constitutional_rights"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-95",
+    "phrase": "ट्रैफिक चालान गलत कटा",
+    "phrase_norm": "ट्रैफिक चालान गलत कटा",
+    "language_tag": "hi",
+    "canonical_concept": "Wrong traffic e-challan dispute & Lok Adalat settlement",
+    "expansion_terms": [
+      "traffic challan",
+      "lok adalat",
+      "virtual court",
+      "motor vehicles act"
+    ],
+    "variants": [
+      "galat challan kat gaya",
+      "challan mafi lok adalat"
+    ],
+    "candidate_domains": [
+      "motor_accident",
+      "legal_aid_adr"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-96",
+    "phrase": "जमीन की खतौनी ऑनलाइन कैसे देखें",
+    "phrase_norm": "जमीन की खतौनी ऑनलाइन कैसे देखें",
+    "language_tag": "hi",
+    "canonical_concept": "How to check official land records online (UP Bhulekh / Bihar Bhumi)",
+    "expansion_terms": [
+      "bhulekh",
+      "bihar bhumi",
+      "khatauni",
+      "jamabandi",
+      "online land record"
+    ],
+    "variants": [
+      "khatauni kaise dekhe",
+      "jamabandi kaise dekhe"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-97",
+    "phrase": "कम्पनी ने पैसा डुबाया चिट फंड",
+    "phrase_norm": "कम्पनी ने पैसा डुबाया चिट फंड",
+    "language_tag": "hi",
+    "canonical_concept": "Ponzi / chit fund / Sahara-like deposit fraud complaint",
+    "expansion_terms": [
+      "illegal deposit",
+      "sachet",
+      "rbi",
+      "buds act 2019",
+      "bns 318",
+      "eow",
+      "fir"
+    ],
+    "variants": [
+      "chit fund fraud",
+      "company paise lekar bhag gayi",
+      "sahara refund"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-98",
+    "phrase": "पैन आधार लिंक या गलत पैन उपयोग",
+    "phrase_norm": "पैन आधार लिंक या गलत पैन उपयोग",
+    "language_tag": "hi",
+    "canonical_concept": "Unauthorized loan taken using stolen PAN/Aadhaar",
+    "expansion_terms": [
+      "identity theft",
+      "pan misuse",
+      "cibil",
+      "cicra",
+      "1930",
+      "rbi ombudsman"
+    ],
+    "variants": [
+      "mere pan par kisi ne loan le liya",
+      "fake loan on my name"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-99",
+    "phrase": "महिला का पैतृक संपत्ति में हिस्सा मुस्लिम या ईसाई",
+    "phrase_norm": "महिला का पैतृक संपत्ति में हिस्सा मुस्लिम या ईसाई",
+    "language_tag": "hi",
+    "canonical_concept": "Succession rights across Hindu, Muslim, and Christian/Parsi personal laws",
+    "expansion_terms": [
+      "succession",
+      "hindu succession",
+      "indian succession act",
+      "muslim personal law",
+      "shariat",
+      "inheritance"
+    ],
+    "variants": [
+      "muslim property inheritance",
+      "christian will succession"
+    ],
+    "candidate_domains": [
+      "land_property",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-100",
+    "phrase": "खाता खेसरा सुधार बिहार",
+    "phrase_norm": "खाता खेसरा सुधार बिहार",
+    "language_tag": "hi",
+    "canonical_concept": "Bihar Parimarjan Plus online land record digitization & correction",
+    "expansion_terms": [
+      "parimarjan",
+      "jamabandi",
+      "khesra",
+      "khata",
+      "bihar bhumi",
+      "circle officer"
+    ],
+    "variants": [
+      "parimarjan plus",
+      "jamabandi online nahi dikh raha"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-101",
+    "phrase": "hamar pension band ho gail",
+    "phrase_norm": "hamar pension band ho gail",
+    "language_tag": "bhojpuri",
+    "canonical_concept": "Pension stopped (Bhojpuri)",
+    "expansion_terms": [
+      "pension",
+      "nsap",
+      "old age",
+      "widow",
+      "lok shikayat",
+      "jansunwai"
+    ],
+    "variants": [
+      "pension ruk gail"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-102",
+    "phrase": "hamar beta ghar se nikal delak",
+    "phrase_norm": "hamar beta ghar se nikal delak",
+    "language_tag": "bhojpuri",
+    "canonical_concept": "Senior citizen evicted by son (Bhojpuri)",
+    "expansion_terms": [
+      "senior citizen",
+      "eviction",
+      "maintenance tribunal",
+      "sdm",
+      "14567"
+    ],
+    "variants": [
+      "beta kharcha nahi det"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-103",
+    "phrase": "pati roz marait chhai",
+    "phrase_norm": "pati roz marait chhai",
+    "language_tag": "maithili",
+    "canonical_concept": "Domestic violence by husband (Maithili)",
+    "expansion_terms": [
+      "domestic violence",
+      "pwdva",
+      "181",
+      "protection order",
+      "bns 85"
+    ],
+    "variants": [
+      "sasural me marpit"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": "Bihar",
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-104",
+    "phrase": "kotedar kam galla det ba",
+    "phrase_norm": "kotedar kam galla det ba",
+    "language_tag": "awadhi",
+    "canonical_concept": "Ration dealer under-weighing foodgrain (Awadhi/Bhojpuri)",
+    "expansion_terms": [
+      "ration",
+      "nfsa",
+      "kotedar",
+      "1967",
+      "dgro",
+      "underweighing"
+    ],
+    "variants": [
+      "dealer kam rashan deta"
+    ],
+    "candidate_domains": [
+      "government_welfare"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-105",
+    "phrase": "lekhpal namantaran nahi kar raha",
+    "phrase_norm": "lekhpal namantaran nahi kar raha",
+    "language_tag": "hinglish",
+    "canonical_concept": "Lekhpal delaying mutation report (UP)",
+    "expansion_terms": [
+      "mutation",
+      "lekhpal",
+      "tehsildar",
+      "up revenue code 34",
+      "jansunwai"
+    ],
+    "variants": [
+      "lekhpal report pending"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": "Uttar Pradesh",
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-106",
+    "phrase": "bank manager kcc nahi bana raha",
+    "phrase_norm": "bank manager kcc nahi bana raha",
+    "language_tag": "hinglish",
+    "canonical_concept": "Bank refusing KCC or Mudra/PM-SVANidhi loan application",
+    "expansion_terms": [
+      "kcc",
+      "bank",
+      "rbi ombudsman",
+      "lead district manager",
+      "cpgrams"
+    ],
+    "variants": [
+      "bank loan mana"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-107",
+    "phrase": "courier parcel lost damaged",
+    "phrase_norm": "courier parcel lost damaged",
+    "language_tag": "en",
+    "canonical_concept": "Courier / logistics lost or damaged shipment consumer claim",
+    "expansion_terms": [
+      "courier",
+      "deficiency in service",
+      "consumer protection",
+      "nch",
+      "1915",
+      "compensation"
+    ],
+    "variants": [
+      "parcel kho gaya",
+      "courier damaged"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-108",
+    "phrase": "gym telecom membership cancel refund",
+    "phrase_norm": "gym telecom membership cancel refund",
+    "language_tag": "en",
+    "canonical_concept": "Service provider refusing cancellation or refund",
+    "expansion_terms": [
+      "unfair contract",
+      "consumer protection",
+      "section 2(46)",
+      "refund",
+      "nch"
+    ],
+    "variants": [
+      "membership cancel refund"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-109",
+    "phrase": "vehicle insurance cashless denied",
+    "phrase_norm": "vehicle insurance cashless denied",
+    "language_tag": "en",
+    "canonical_concept": "Motor/health insurance cashless authorization wrongly rejected",
+    "expansion_terms": [
+      "insurance",
+      "cashless",
+      "irdai",
+      "bima bharosa",
+      "ombudsman"
+    ],
+    "variants": [
+      "cashless claim reject"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-110",
+    "phrase": "cyber police unfreeze bank account",
+    "phrase_norm": "cyber police unfreeze bank account",
+    "language_tag": "en",
+    "canonical_concept": "Procedure to unfreeze bank account after cyber lien (only disputed amount lien)",
+    "expansion_terms": [
+      "bank account freeze",
+      "cyber lien",
+      "disputed amount",
+      "investigating officer",
+      "bnss 106",
+      "high court"
+    ],
+    "variants": [
+      "unfreeze account cyber"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-111",
+    "phrase": "cheque dishonour insufficient funds",
+    "phrase_norm": "cheque dishonour insufficient funds",
+    "language_tag": "en",
+    "canonical_concept": "Cheque returned for insufficient funds / account closed",
+    "expansion_terms": [
+      "cheque bounce",
+      "ni act 138",
+      "return memo",
+      "30 days notice",
+      "magistrate"
+    ],
+    "variants": [
+      "insufficient funds cheque"
+    ],
+    "candidate_domains": [
+      "civil_contracts"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-112",
+    "phrase": "notice of eviction 15 days",
+    "phrase_norm": "notice of eviction 15 days",
+    "language_tag": "en",
+    "canonical_concept": "Termination of month-to-month lease notice (TPA Section 106)",
+    "expansion_terms": [
+      "lease",
+      "termination notice",
+      "15 days",
+      "transfer of property",
+      "section 106"
+    ],
+    "variants": [
+      "15 days eviction notice"
+    ],
+    "candidate_domains": [
+      "tenancy_rera"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-113",
+    "phrase": "zero fir transfer delay",
+    "phrase_norm": "zero fir transfer delay",
+    "language_tag": "en",
+    "canonical_concept": "Police failing to transfer Zero FIR to jurisdictional station",
+    "expansion_terms": [
+      "zero fir",
+      "bnss 173",
+      "transfer",
+      "sp",
+      "magistrate"
+    ],
+    "variants": [
+      "zero fir transfer"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-114",
+    "phrase": "medical legal case mlc hospital",
+    "phrase_norm": "medical legal case mlc hospital",
+    "language_tag": "en",
+    "canonical_concept": "Obtaining MLC injury report for assault/domestic violence",
+    "expansion_terms": [
+      "mlc",
+      "injury report",
+      "government hospital",
+      "assault",
+      "domestic violence",
+      "fir"
+    ],
+    "variants": [
+      "mlc kaise banwaye",
+      "chot ka medical"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-115",
+    "phrase": "gratuity after 4 years 8 months",
+    "phrase_norm": "gratuity after 4 years 8 months",
+    "language_tag": "en",
+    "canonical_concept": "Continuous service rounding for gratuity eligibility (5 years / 240 days)",
+    "expansion_terms": [
+      "gratuity",
+      "section 2a",
+      "section 4",
+      "payment of gratuity",
+      "controlling authority"
+    ],
+    "variants": [
+      "gratuity 5 years rule"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-116",
+    "phrase": "epf employer not depositing deducted pf",
+    "phrase_norm": "epf employer not depositing deducted pf",
+    "language_tag": "en",
+    "canonical_concept": "Employer deducting PF from salary but not depositing (criminal breach of trust)",
+    "expansion_terms": [
+      "epf",
+      "section 14",
+      "bns 316",
+      "epfigms",
+      "rpfc",
+      "complaint"
+    ],
+    "variants": [
+      "pf kata par jama nahi"
+    ],
+    "candidate_domains": [
+      "labour_wages",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-117",
+    "phrase": "posh complaint time limit 3 months",
+    "phrase_norm": "posh complaint time limit 3 months",
+    "language_tag": "en",
+    "canonical_concept": "3-month limitation (extendable by 3 months) for POSH complaint",
+    "expansion_terms": [
+      "posh",
+      "section 9",
+      "3 months",
+      "internal committee",
+      "local committee",
+      "she-box"
+    ],
+    "variants": [
+      "posh time limit"
+    ],
+    "candidate_domains": [
+      "labour_wages"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-118",
+    "phrase": "sc st atrocities anticipatory bail bar",
+    "phrase_norm": "sc st atrocities anticipatory bail bar",
+    "language_tag": "en",
+    "canonical_concept": "Bar on anticipatory bail in prima facie SC/ST Atrocities cases (Section 18)",
+    "expansion_terms": [
+      "sc st act",
+      "section 18",
+      "anticipatory bail",
+      "prathvi raj chauhan",
+      "special court"
+    ],
+    "variants": [
+      "sc st act bail"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-119",
+    "phrase": "pocso child friendly recording",
+    "phrase_norm": "pocso child friendly recording",
+    "language_tag": "en",
+    "canonical_concept": "Child-friendly statement recording & identity confidentiality under POCSO",
+    "expansion_terms": [
+      "pocso",
+      "section 24",
+      "section 23",
+      "confidentiality",
+      "woman police officer",
+      "1098"
+    ],
+    "variants": [
+      "pocso procedure"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-120",
+    "phrase": "rti denied wrongly section 8",
+    "phrase_norm": "rti denied wrongly section 8",
+    "language_tag": "en",
+    "canonical_concept": "Improper RTI rejection citing Section 8 exemptions — First Appeal remedy",
+    "expansion_terms": [
+      "rti",
+      "section 8",
+      "section 19",
+      "first appeal",
+      "30 days",
+      "sic",
+      "cic"
+    ],
+    "variants": [
+      "rti rejected appeal"
+    ],
+    "candidate_domains": [
+      "rti_governance"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-121",
+    "phrase": "gram panchayat audit social audit",
+    "phrase_norm": "gram panchayat audit social audit",
+    "language_tag": "en",
+    "canonical_concept": "Social audit & RTI inspection of Gram Panchayat/MGNREGA works",
+    "expansion_terms": [
+      "gram panchayat",
+      "social audit",
+      "mgnrega",
+      "section 17",
+      "rti",
+      "section 2(j)"
+    ],
+    "variants": [
+      "panchayat kaam ki janch"
+    ],
+    "candidate_domains": [
+      "rti_governance",
+      "government_welfare"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-122",
+    "phrase": "electricity bill 2 years bar section 56",
+    "phrase_norm": "electricity bill 2 years bar section 56",
+    "language_tag": "en",
+    "canonical_concept": "2-year limitation on recovery of electricity arrears unless continuously shown (Section 56(2))",
+    "expansion_terms": [
+      "electricity act",
+      "section 56",
+      "2 years",
+      "arrears",
+      "disconnection",
+      "15 days notice",
+      "cgrf"
+    ],
+    "variants": [
+      "purana bijli bill 2 saal"
+    ],
+    "candidate_domains": [
+      "electricity_utilities"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-123",
+    "phrase": "court marriage special marriage act 30 days",
+    "phrase_norm": "court marriage special marriage act 30 days",
+    "language_tag": "en",
+    "canonical_concept": "Civil/inter-faith marriage registration under Special Marriage Act 1954",
+    "expansion_terms": [
+      "special marriage act",
+      "section 5",
+      "30 days notice",
+      "marriage officer",
+      "interfaith"
+    ],
+    "variants": [
+      "court marriage process"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-124",
+    "phrase": "daughter share ancestral before 2005",
+    "phrase_norm": "daughter share ancestral before 2005",
+    "language_tag": "en",
+    "canonical_concept": "Daughters' retroactive coparcenary right even if father died before 2005 (Vineeta Sharma 2020)",
+    "expansion_terms": [
+      "hindu succession",
+      "section 6",
+      "vineeta sharma",
+      "2005 amendment",
+      "daughter",
+      "coparcener"
+    ],
+    "variants": [
+      "2005 se pehle pita ki mrityu beti hissa"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-125",
+    "phrase": "e-jagriti consumer complaint filing",
+    "phrase_norm": "e-jagriti consumer complaint filing",
+    "language_tag": "en",
+    "canonical_concept": "Step-by-step online consumer complaint filing on e-Jagriti portal",
+    "expansion_terms": [
+      "e-jagriti",
+      "consumer protection",
+      "section 35",
+      "district commission",
+      "online filing",
+      "zero fee"
+    ],
+    "variants": [
+      "ejagriti kaise file kare",
+      "edaakhil new portal"
+    ],
+    "candidate_domains": [
+      "consumer_protection"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-126",
+    "phrase": "महिला को रात में गिरफ्तार",
+    "phrase_norm": "महिला को रात में गिरफ्तार",
+    "language_tag": "hi",
+    "canonical_concept": "Arrest of woman after sunset and before sunrise / police station summons safeguards",
+    "expansion_terms": [
+      "woman",
+      "arrest",
+      "sunset",
+      "sunrise",
+      "bnss 43",
+      "bnss 179",
+      "residence",
+      "lady police officer",
+      "magistrate permission"
+    ],
+    "variants": [
+      "रात में गिरफ्तार",
+      "गवाही के लिए थाने",
+      "mahila ko raat me giraftar",
+      "महिला की गिरफ्तारी"
+    ],
+    "candidate_domains": [
+      "police_criminal",
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-127",
+    "phrase": "जातिसूचक गाली",
+    "phrase_norm": "जातिसूचक गाली",
+    "language_tag": "hi",
+    "canonical_concept": "Caste-based abuse, social boycott, or denial of access to public water/resources (SC/ST Act)",
+    "expansion_terms": [
+      "sc/st",
+      "atrocity",
+      "prevention of atrocities",
+      "section 18a",
+      "dsp",
+      "14566",
+      "relief",
+      "untouchability",
+      "civil rights"
+    ],
+    "variants": [
+      "पानी भरने से रोका",
+      "हैंडपंप से पानी",
+      "दबंगों ने",
+      "jatisuchak gali",
+      "जातिगत भेदभाव"
+    ],
+    "candidate_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-128",
+    "phrase": "custody of a young child",
+    "phrase_norm": "custody of a young child",
+    "language_tag": "en",
+    "canonical_concept": "Child custody and guardianship of child below 5 years (HMGA Section 6(a))",
+    "expansion_terms": [
+      "child custody",
+      "5 years",
+      "mother",
+      "welfare",
+      "roxann sharma",
+      "hmga",
+      "guardianship",
+      "visitation"
+    ],
+    "variants": [
+      "3-year-old child",
+      "custody of child",
+      "child custody after separation",
+      "बच्चे की कस्टडी",
+      "bacche ki custody"
+    ],
+    "candidate_domains": [
+      "family_vulnerable"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-129",
+    "phrase": "जमीन का मामला",
+    "phrase_norm": "जमीन का मामला",
+    "language_tag": "hi",
+    "canonical_concept": "General land or property dispute requiring triage (encroachment, partition, mutation, records)",
+    "expansion_terms": [
+      "land",
+      "property",
+      "khatauni",
+      "jamabandi",
+      "encroachment",
+      "partition",
+      "mutation",
+      "revenue code"
+    ],
+    "variants": [
+      "जमीन विवाद",
+      "zameen ka mamla",
+      "jameen vivad",
+      "खेत का मामला"
+    ],
+    "candidate_domains": [
+      "land_property"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-rur-130",
+    "phrase": "police problem",
+    "phrase_norm": "police problem",
+    "language_tag": "hinglish",
+    "canonical_concept": "General police complaint, FIR refusal, or arrest safeguard assistance",
+    "expansion_terms": [
+      "police",
+      "fir",
+      "bnss",
+      "173",
+      "arrest",
+      "112",
+      "zero fir",
+      "superintendent of police"
+    ],
+    "variants": [
+      "police problem hai",
+      "पुलिस की समस्या",
+      "थाने की समस्या",
+      "police help"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  },
+  {
+    "vocab_id": "v-rur-131",
+    "phrase": "bank se paise kat gaye",
+    "phrase_norm": "bank se paise kat gaye",
+    "language_tag": "hinglish",
+    "canonical_concept": "Money deducted from bank account (unauthorized UPI/card fraud or failed transaction)",
+    "expansion_terms": [
+      "unauthorised",
+      "upi",
+      "failed",
+      "rbi",
+      "1930",
+      "zero liability",
+      "bank",
+      "cybercrime",
+      "refund"
+    ],
+    "variants": [
+      "पैसे कट गए",
+      "paise kat gaye",
+      "खाते से पैसे कट गए",
+      "account se paise kat gaye"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": true
+  }
+]

@@ -42,4 +42,3 @@ export function structured<T>(data:WireResponse,schema:Schema):T {
   if(!text || text.length>1_000_000) throw new Error('Missing or oversized response text')
   const value:unknown=JSON.parse(text); validate(value,schema); return value as T
 }
-
