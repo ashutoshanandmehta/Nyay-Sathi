@@ -1291,16 +1291,17 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
       }
       const textLoc = inferLocationFromQueryText(input.content)
       const currentLocation = textLoc || input.user_location || null
-      const effectiveRegion =
+      const caseRegion =
         (caseRow.jurisdiction && caseRow.jurisdiction !== 'India' ? caseRow.jurisdiction : null) ||
         null
+      const retrievalRegion = caseRegion || currentLocation?.state || null
 
       // Fetch verified official authorities (state + national) from public.legal_authorities
       // so state-specific portals/helplines are grounded evidence that passes verification!
       const authCategory = inferAuthorityCategoryFromText(input.content)
       const authRows = (await Promise.resolve(admin.rpc('legal_lookup_authorities', {
         p_category: authCategory,
-        p_state: currentLocation?.state || effectiveRegion || null,
+        p_state: currentLocation?.state || retrievalRegion || null,
         p_district: currentLocation?.district || currentLocation?.city || null,
         p_limit: 4,
       })).then(r => (r.error ? [] : (r.data || []))).catch(() => [])) as Array<Record<string, unknown>>
@@ -1337,7 +1338,8 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
 
       return {
         memory, requestId:turn.request_id,
-        region:effectiveRegion,
+        region:caseRegion,
+        retrievalRegion,
         currentLocation,
         verifiedAuthorities,
         incidentDate:caseRow.incident_date,asOfDate:today,

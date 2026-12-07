@@ -26,7 +26,10 @@ export type TurnMemory = Awaited<ReturnType<DatabasePort['loadCaseMemory']>>
 export interface PreparedContext {
   memory: TurnMemory
   requestId: string
+  /** Matches nullif(nyay_cases.jurisdiction, 'India') for DB optimistic-lock check at publish time. */
   region: string | null
+  /** Location-enriched state hint (from case jurisdiction, query text, or opt-in geolocation) for retrieval and guidance. */
+  retrievalRegion?: string | null
   incidentDate: string | null
   asOfDate: string
   priorMessages: Array<{id:string;content:string}>
@@ -226,13 +229,15 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
       state.limitations=[...new Set([...(state.limitations || []),
         'Incident date is unconfirmed. Current-law candidates are for discovery only and cannot support incident-specific legal claims until the date is established.'])]
     }
-    const request={dateBasis:effectiveBasis,query:query.slice(0,6000),region:context.region,incidentDate:context.incidentDate,
+    const request={dateBasis:effectiveBasis,query:query.slice(0,6000),region:context.retrievalRegion ?? context.region,incidentDate:context.incidentDate,
       asOfDate:context.asOfDate,limit,signal:AbortSignal.timeout(6_000)}
     const result=await deps.retrieve(request)
     state.limitations=[...new Set([...(state.limitations || []),...result.limitations])].slice(0,12)
     const found=applicablePassages(result,request)
     if(basis==='incident_date_required') { state.candidateEvidence=found; return [] }
-    return found
+    const publishable=found.filter(p=>p.region==='India'||p.region===context.region)
+    state.candidateEvidence=found.filter(p=>!publishable.includes(p))
+    return publishable
   }
   try {
     if (job.stage==='prepare') {
