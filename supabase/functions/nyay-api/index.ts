@@ -1271,19 +1271,17 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
         staged_patches:memoryRow?.staged_patches || [],case_proposals:memoryRow?.case_proposals || [],
         quality_review_consent:Boolean(memoryRow?.quality_review_consent),
       }
+      const caseRegion = caseRow.jurisdiction && caseRow.jurisdiction !== 'India' ? caseRow.jurisdiction : null
       const textLoc = inferLocationFromQueryText(input.content)
       const currentLocation = textLoc || input.user_location || null
-      const effectiveRegion =
-        (caseRow.jurisdiction && caseRow.jurisdiction !== 'India' ? caseRow.jurisdiction : null) ||
-        currentLocation?.state ||
-        null
+      const retrievalRegion = caseRegion || currentLocation?.state || null
 
       // Fetch verified official authorities (state + national) from public.legal_authorities
       // so state-specific portals/helplines are grounded evidence that passes verification!
       const authCategory = inferAuthorityCategoryFromText(input.content)
       const authRows = (await admin.rpc('legal_lookup_authorities', {
         p_category: authCategory,
-        p_state: currentLocation?.state || effectiveRegion || null,
+        p_state: currentLocation?.state || retrievalRegion || null,
         p_district: currentLocation?.district || currentLocation?.city || null,
         p_limit: 4,
       }).then(r => (r.error ? [] : (r.data || []))).catch(() => [])) as Array<Record<string, unknown>>
@@ -1320,7 +1318,8 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
 
       return {
         memory, requestId:turn.request_id,
-        region:effectiveRegion,
+        region:caseRegion,
+        retrievalRegion,
         currentLocation,
         verifiedAuthorities,
         incidentDate:caseRow.incident_date,asOfDate:new Date().toISOString().slice(0,10),

@@ -24,7 +24,10 @@ export type TurnMemory = Awaited<ReturnType<DatabasePort['loadCaseMemory']>>
 export interface PreparedContext {
   memory: TurnMemory
   requestId: string
+  /** Matches nullif(nyay_cases.jurisdiction, 'India') for DB optimistic-lock check at publish time. */
   region: string | null
+  /** Location-enriched state hint (from case jurisdiction, query text, or opt-in geolocation) for retrieval and guidance. */
+  retrievalRegion?: string | null
   incidentDate: string | null
   asOfDate: string
   priorMessages: Array<{id:string;content:string}>
@@ -213,7 +216,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
       state.limitations=[...new Set([...(state.limitations || []),
         'Incident date is unconfirmed. Current Indian law and procedural guidance are shown; confirm the exact incident date before applying time-bound statutory transitions (such as BNS/BNSS from 1 July 2024 vs prior IPC/CrPC).'])]
     }
-    const request={dateBasis:effectiveBasis,query:query.slice(0,6000),region:context.region,incidentDate:context.incidentDate,
+    const request={dateBasis:effectiveBasis,query:query.slice(0,6000),region:context.retrievalRegion ?? context.region,incidentDate:context.incidentDate,
       asOfDate:context.asOfDate,limit,signal:AbortSignal.timeout(6_000)}
     const result=await deps.retrieve(request)
     state.limitations=[...new Set([...(state.limitations || []),...result.limitations])].slice(0,12)
@@ -240,7 +243,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
         ? `User current/mentioned location is ${[loc.city, loc.district, loc.state].filter(Boolean).join(', ')} (source: ${loc.source || 'user'}). Use the verified state/national authorities in evidence for actionable local portals, helplines, and official channels (never invent local police station phone numbers or street addresses). IMPORTANT: Do NOT assume the incident happened at the user's current location unless explicitly confirmed — explicitly ask whether the incident occurred there or somewhere else, because local police/court/revenue jurisdiction depends on where the incident/property occurred (while Zero FIR under BNSS S.173(1) and ERSS 112 can be initiated from anywhere).`
         : 'If the question depends on local police station, court, tehsil, or state-specific rules and the user has not confirmed where the incident occurred, briefly ask for the state/city where the incident happened and mention they can optionally use the Share location button for state-specific portals.'
       await submitNext({stage:'primary',input:messageInput({
-        user_message:state.input.content, language:state.input.language, region:state.context!.region,
+        user_message:state.input.content, language:state.input.language, region:state.context!.retrievalRegion ?? state.context!.region,
         current_user_location:loc,
         location_guidance_rule:locationGuidanceRule,
         incident_date:state.context!.incidentDate, date_basis:dateBasis(),
@@ -380,7 +383,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
         await submitNext({stage:'review',input:messageInput({
           answer,pending_claim_ids:state.pending,evidence:evidenceRegistry(state).entries,
           incident_date:state.context!.incidentDate,date_basis:dateBasis(),
-          law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null,region:state.context!.region,
+          law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null,region:state.context!.retrievalRegion ?? state.context!.region,
         })})
       } else {
         // Routine procedural assistance (NCH guidance, questions, practical steps)

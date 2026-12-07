@@ -2532,6 +2532,7 @@ a:focus-visible,
 }
 
 /* Opt-in coarse location pill in chat topbar */
+.top-actions > button.location-pill,
 .location-pill {
   display: inline-flex;
   align-items: center;
@@ -2549,16 +2550,36 @@ a:focus-visible,
   max-width: 190px;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
+.top-actions > button.location-pill svg,
+.location-pill svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
 .location-pill span:first-of-type {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.top-actions > button.location-pill:hover,
 .location-pill:hover {
   background: var(--bg);
   border-color: var(--jade);
 }
+.top-actions > button.location-pill.active,
 .location-pill.active {
   background: rgba(46, 125, 109, 0.1);
   border-color: var(--jade);
   color: var(--jade-ink);
+}
+@media (max-width: 800px) {
+  .top-actions > button.location-pill {
+    font-size: 11px;
+    height: 30px;
+    padding: 0 8px;
+    gap: 4px;
+    max-width: 118px;
+  }
+  .top-actions > button.location-pill:not(.active) span {
+    display: none;
+  }
 }
