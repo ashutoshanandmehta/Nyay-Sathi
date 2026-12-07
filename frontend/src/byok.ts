@@ -42,7 +42,9 @@ export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {})
       body: ['GET', 'HEAD'].includes(original.method) ? undefined : await original.clone().arrayBuffer(),
       signal: original.signal, cache: original.cache, referrerPolicy: original.referrerPolicy,
     } : {}
-    return fetch(new Request(`${config.url}/functions/v1/nyay-api${path}`, inherited), {
+    const endpoint=new URL(`${config.url}/functions/v1/nyay-api${path}`)
+    if(config.functionRegion)endpoint.searchParams.set('forceFunctionRegion',config.functionRegion)
+    return fetch(new Request(endpoint, inherited), {
       ...init, headers, credentials: 'omit', redirect: 'error',
     })
   }

@@ -121,7 +121,7 @@ export function publicIssueQuery(current:string,priorUsers:Array<{content:string
   return [...new Set([...selected.flatMap(({entry})=>[entry.concept,...entry.terms]),...terms])].join(' ').slice(0,900)
 }
 
-export function boundedCaseContext(context:{memory:{memory:CaseMemoryModel;summary:string};recentDialogue?:DialogueItem[];requestId:string},current:string) {
+export function boundedCaseContext(context:{memory:{memory:CaseMemoryModel;summary:string};recentDialogue?:DialogueItem[];documentStatuses?:Array<{filename:string;status:string;extraction_status:string}>;requestId:string},current:string) {
   const memory=context.memory.memory
   return {
     case_stage:memory.case_stage,domain:memory.domain,requested_remedy:memory.requested_remedy,
@@ -130,6 +130,7 @@ export function boundedCaseContext(context:{memory:{memory:CaseMemoryModel;summa
     pending_questions:updateQuestionLedger(memory,context.recentDialogue||[],current,context.requestId),
     contradictions:memory.contradictions.filter(c=>!c.resolved).slice(0,4),
     actions_completed:memory.actions_completed.slice(-5),
+    document_processing:context.documentStatuses||[],
     policy:'Answer the active question in context. Do not repeat answered, supplied, or declined requests. Ask at most one missing fact that changes the next action. Dates and allegations are user reports, not adjudicated facts.',
   }
 }

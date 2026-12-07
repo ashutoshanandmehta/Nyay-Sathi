@@ -34,6 +34,7 @@ export interface PreparedContext {
   asOfDate: string
   priorMessages: Array<{id:string;content:string}>
   recentDialogue?: DialogueItem[]
+  documentStatuses?:Array<{filename:string;status:string;extraction_status:string}>
   attachments: Array<{id:string;filename:string;extracted_text:string;consent_status:string;evidence_id?:string;page?:number;span?:string}>
   urgent: boolean
   safety?: Record<string, unknown>
@@ -235,7 +236,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
     state.limitations=[...new Set([...(state.limitations || []),...result.limitations])].slice(0,12)
     const found=applicablePassages(result,request)
     if(basis==='incident_date_required') { state.candidateEvidence=found; return [] }
-    const publishable=found.filter(p=>p.region==='India'||p.region===context.region)
+    const publishable=found.filter(p=>p.sourceTier!=='editorial' && (p.region==='India'||p.region===context.region))
     state.candidateEvidence=found.filter(p=>!publishable.includes(p))
     return publishable
   }
@@ -268,7 +269,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
         law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null, evidence:evidenceRegistry(state).entries,
         limitations:state.limitations,
         case_context:boundedCaseContext(state.context!,state.input.content),
-        candidate_sources_not_applicable_yet:(state.candidateEvidence||[]).map(p=>({title:p.title,text:p.text,valid_from:p.validFrom,valid_until:p.validUntil,restriction:'Discovery only; no publishable evidence ID until applicability is confirmed.'})),
+        candidate_sources_not_applicable_yet:(state.candidateEvidence||[]).map(p=>({title:p.title,text:p.text,valid_from:p.validFrom,valid_until:p.validUntil,restriction:'Discovery only. Provenance or applicability is unverified. These entries are not citable legal authority.'})),
       })})
     } else if(job.stage==='submit') {
       if (new TextEncoder().encode(JSON.stringify(state.model)).length>48_000) throw new Error('Provider input too large')

@@ -167,7 +167,7 @@ describe('answer quality',()=>{
   it('labels verbatim official pack sources as not lawyer-reviewed',()=>{
     cleanup()
     render(<Sources sources={[{source_id:'bnss',passage_id:'pack-bnss-2023-s47',title:'Bharatiya Nagarik Suraksha Sanhita, 2023',locator:'Section 47: Person arrested to be informed of grounds of arrest',text:'47. (1) Every police officer…',canonical_url:'https://www.ncrb.mha.gov.in/uploads/SankalanPortal/DownloadPDF/BNSS2023.pdf',retrieved_at:'2026-11-08',limitations:'Not reviewed by a lawyer.',origin:'official_pack',citation_number:1}]}/>)
-    expect(screen.getByText('Official text, quoted exactly · not reviewed by a lawyer')).toBeInTheDocument()
+    expect(screen.getByText('Official source excerpt and context · not reviewed by a lawyer')).toBeInTheDocument()
   })
 })
 

@@ -1,24 +1,45 @@
-# Agent runtime fixes — implementation ledger
+# Agent runtime fixes — delivery evidence
 
-Owner-authorized implementation of the 7 December 2026 research plan. Working branch `codex/agent-runtime-fixes` in `/Users/ashutoshanand/Downloads/Nyay-Saathi-Agent-Fixes`, based on production frontend commit `5ca5887`. Preserve all other worktrees and the protected V2 demo.
+Owner-authorized implementation of the 7 December 2026 research and faster-RAG plan. Worktree: `/Users/ashutoshanand/Downloads/Nyay-Saathi-Agent-Fixes`; branch: `codex/agent-runtime-fixes`. The original dirty worktrees and Git identity are preserved. No AI authors/trailers are added.
 
-The API advanced from audited v17 to v18 before implementation. Imported the actual v18 function (`b1b82cef1adca204e78848c81c145e5d82f0e04f998e6aa088602ae48782afa1`) as the baseline, preserving its updated legal corpus/query/cache work. Recheck its deployed fingerprint before release.
+## Implemented
 
-## Implemented locally
+- Strict, localized no-model greetings/thanks; short contextual replies remain on the reasoning path. Read-only event polling, bounded independent workers, durable conditional recovery and shared budget settlement.
+- Previous assistant question, goal, stage, relevant consented document spans, processing status, literal incident dates and explicitly reported incident state. Location hints stay separate from incident jurisdiction. Explicit older attachments are included.
+- Real native PDF/DOCX/image preparation, private temporary originals/frames, durable bounded document analysis, quote/page validation, authenticated previews, correction/reanalysis and truthful partial/failed statuses. Up to 50 native PDF pages and two visual pages per upload; analysis excerpt omissions are disclosed. Originals expire after 24 hours; case text remains until case deletion.
+- Typed answer blocks render once, interactive citations preserve qualifications, supporting detail can be expanded and drafts are not duplicated.
+- Retained model/reasoning settings and independent review. Shortened internal bookkeeping/verdict wording; public original-law text takes priority over generated guidance. Generated summaries/playbooks and unreviewed precedents cannot supply legal-authority IDs. One legacy grievance proposition was quarantined after its source binding was proven incorrect; ingestion cannot resurrect it.
+- Regional invocation is configurable; only the confirmed Vercel project receives `VITE_SUPABASE_FUNCTION_REGION=ap-northeast-1`.
 
-- Events GET is read-only; bounded background worker drains are independent of polling.
-- Typed response blocks render once, citations preserve qualifications, and list citations are interactive. Four targeted UI checks passed.
-- Bounded dialogue/goal/question context, literal incident-date parsing, public-only query vocabulary, and relevant consented document excerpts with page/span/version identities.
-- Unknown-date discovery material remains separate from incident-applicable citation authority. Model and reasoning settings remain unchanged. Substantive claims and case mutations retain semantic review.
+The API advanced v17 → v18 → v19 → v21 during this work. Actual hosted baselines and the current main-branch corpus, security and chat/location UX changes were reconciled, rather than restoring an old snapshot. The final release section below records actual deployed versions; do not infer them from this implementation list.
 
-## Work in progress
+## Verification
 
-- SQL context projection and durable recovery, conditional minute scheduler and private worker authentication.
-- Document upload/processing jobs, bounded provider analysis with shared budget reservations/settlement, real previews/corrections and client native extraction.
-- Targeted tests, one regression pass, browser verification and staged release.
+- Final frontend regression before the last integration: **106 tests passed in 22 files**; TypeScript/frontend production build and strict hosted-source check passed. New assertions cover no-model routing, pure event reads, contextual replies, dates/states, document quotes/page bounds, native DOCX, response/citation rendering, regional URL/cursor handling and SQL authorization/leases/budget settlement/revocation/ambiguous paid submissions.
+- Browser: actual compressed PDF text recovered; separate two-page markers retained; DOCX invoice text recovered; third scanned page explicitly unprocessed with two visual frames. At 390px, page width remained 390px, four typed blocks and one draft rendered, and citation controls worked. Evidence: `frontend/output/mobile-response.jpg`.
+- Hosted SQL: additive migration `20261207175337_agent_runtime_documents_and_recovery`; quarantine migration `20261207181346_quarantine_unverified_grievance_proposition`. Worker/economic/context RPCs deny anon/authenticated; jobs are service-only. Conditional minute scheduler is active, and idle next-delay is null.
+- Recovery: a synthetic greeting was admitted directly into the durable queue. Internal recovery returned HTTP 202 and the greeting completed with **zero model calls**, without browser polling to execute it.
+- Live synthetic no-model replies: automatic Mumbai **3.611s / 4.007s**; Tokyo **4.246s cold / 0.842s warm**. These endpoint observations include polling and an additional metrics read; they are not latency percentiles.
+- Live same-model consumer scenario: **26.272s** initially; **17.954s** with warm retrieval and concise internal review output. Both made two provider calls. Primary time 11.12s → 10.77s; review 7.83s → 5.65s; retrieval 4.595s → 0.164s. Cache state and provider variability differ, so these runs do not isolate causation or establish quality parity.
+- Native text import → new durable reanalysis: **12.493s**, six exact invoice fields/quotes preserved, honest text-only/partial coverage, no automatic rewrite of user allegations. This is not proof of the new private-original upload flow or vision OCR accuracy.
+- General legal answer: cited original Rules pages, retained qualifications and independent review. A provenance defect in the first run was quarantined. After source-policy enforcement, the run took **30.278s**, made three calls for a source gap, and reported partial support. The latency tail remains an explicit follow-up, not a completed speed target.
+- Production dependency audit: zero advisories. One existing development-only `ws@8.22.1` issue is inherited through jsdom/Vitest; no production dependency contains it. No blanket dependency upgrade was performed.
 
-No implementation migration or function/frontend deployment has been applied yet. The existing main worktree's uncommitted changes are untouched.
+Synthetic request details and raw metrics are local ignored artifacts under `frontend/output/`; public reports should not contain temporary session tokens. Normal provider tests used the existing bounded project/owner budget; no paid hosting/database tier or new paid infrastructure was added.
 
-Two Supabase CLI bootstrap attempts failed (one binary SIGKILL, one unavailable command). Use connected MCP for hosted migrations; capture the authoritative returned migration version rather than inventing a timestamp. This environment problem does not justify weakening checks or changing runtime limits.
+## Remaining impact and next action
 
-Production dependency audit after adding pinned PDF.js/fflate returned no production advisories. An existing development-only advisory remains to classify during verification; do not perform an unrelated blanket dependency upgrade.
+| Scope | Residual score /10 | Implication, evidence, owner / next action |
+|---|---:|---|
+| Latency and broad answer quality | 6, unverified parity | Warm greeting improved; reviewed answers still take ~18–30s in small probes. Backend/evaluation owner: measure cold/warm p50/p95 across multilingual scenarios, then reduce remaining source-gap/model-output work. Keep review. |
+| Private-original upload + vision | 6, unverified live integration | Browser extraction, hosted native analysis and SQL fences passed; a signed-in owner upload/scan has not been demonstrated. Product/backend owner: verify that flow with representative scans; preserve explicit partial/failed statuses and page limits. |
+| Legal corpus provenance | 6 outside checked sources | One incorrect legacy source mapping is quarantined; generated/unreviewed legal material is discovery-only. Content owner: validate source bindings, exact excerpts and judicial treatment before promoting additional authority. |
+| Context limits | 4 | Bounded literal date/state handling works; ambiguous dates/places still need clarification. Complex long/multilingual inputs need a larger paired evaluation. Backend owner: extend from concrete failures, preserve qualifications. |
+| UI/device breadth | 2 | 390px layout/citations/draft uniqueness verified; broader browser/device coverage not established. Frontend owner: defer to normal device QA. |
+| Dev dependency | 2 | jsdom-only WebSocket DoS advisory; no production advisory. Tooling owner: update in maintenance; stop the temporary dev server. |
+
+## Release
+
+Hosted schema repair and API have been applied. The final frontend deployment, branch head, API fingerprint and protected-V2 comparison are appended after observing the actual release result. No claim of universal subsecond legal answers or full quality parity is made.
+
+Supabase CLI bootstrap failed twice in this environment. Connected MCP applied migrations and supplied their authoritative versions; no migration timestamp was invented. Baseline Supabase advisor notices remain for the public vector extension, the intentionally reviewer-callable editorial function, password-protection configuration and service-only RLS tables. This repair does not weaken those protections.

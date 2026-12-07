@@ -91,12 +91,14 @@ async function computePublicCacheKey(
   query: string,
   jurisdiction: string | null,
   incidentDate: string | null,
+  asOfDate:string,
 ): Promise<string> {
   const norm = [
+    'official-evidence-policy-v2',
     LEGAL_CORPUS_COVERAGE_DECLARATION.corpusVersion,
     (jurisdiction || 'India').trim().toLowerCase(),
-    incidentDate || 'current',
-    query.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 260),
+    incidentDate || 'current:'+asOfDate,
+    query.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 1200),
   ].join('|')
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm))
   return Array.from(new Uint8Array(digest))
@@ -144,6 +146,10 @@ function inferJurisdictionFromQuery(query: string, explicitRegion: string | null
   return explicitRegion
 }
 
+export function hasOriginalLegalText(row:{knowledge_type:string;review_status:string}):boolean {
+  return row.review_status==='human_reviewed' && !['playbook','complaint_template'].includes(row.knowledge_type)
+    || row.review_status==='source_verified_unreviewed' && ['statute','rule','notification','definition'].includes(row.knowledge_type)
+}
 function toRetrievedPassage(row: LegalHybridSearchRow): RetrievedPassage {
   const validFrom = formatDateOnly(row.effective_from)
   const validUntil = formatDateOnly(row.effective_until)
@@ -160,6 +166,7 @@ function toRetrievedPassage(row: LegalHybridSearchRow): RetrievedPassage {
       : [`Honesty status: ${row.review_status} (derived from verified official source; pending qualified advocate sign-off).`]
 
   return {
+    sourceTier:hasOriginalLegalText(row)?'official_text':'editorial',
     passageId: row.record_id,
     documentId: row.source_id,
     title: sanitizeUntrustedText(row.title),
@@ -233,7 +240,7 @@ export function createSupabaseLegalRetriever(deps: {
     }
 
     // 1. Bounded public cache lookup (sanitized SHA-256 key only; zero PII / user IDs)
-    const cacheKey = await computePublicCacheKey(query, effectiveRegion, request.incidentDate)
+    const cacheKey = await computePublicCacheKey(query, effectiveRegion, request.incidentDate,request.asOfDate)
     if (deps.cacheGet) {
       try {
         const cachedIds = await deps.cacheGet(cacheKey, request.signal)
@@ -299,7 +306,10 @@ export function createSupabaseLegalRetriever(deps: {
     }
 
     // Cap context to 4-6 concise passages to keep prompt tokens & latency low on Free Tier
-    const selectedRows = rows.slice(0, limit)
+    // Preserve original legal text in the context even when generated playbooks
+    // rank highly. Editorial material may guide discovery, never legal authority.
+    const officialRows=rows.filter(hasOriginalLegalText),editorialRows=rows.filter(row=>!hasOriginalLegalText(row))
+    const selectedRows=[...officialRows,...editorialRows].slice(0,limit)
     const passages = selectedRows.map(toRetrievedPassage)
 
     // Non-blocking best-effort write to bounded public_retrieval_cache (zero PII)

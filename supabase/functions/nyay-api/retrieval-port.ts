@@ -9,6 +9,7 @@ export interface RetrievalRequest {
   signal: AbortSignal
 }
 export interface RetrievedPassage {
+  sourceTier?:'official_text'|'editorial'
   passageId: string
   documentId: string
   title: string

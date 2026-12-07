@@ -140,8 +140,9 @@ type ResumableStatus = {request_id:string; execution_id:string; status:string; e
 type ReplayEvent = {seq:number; kind:string; request_id:string; execution_id:string; payload:Partial<StreamEvent>}
 const turnPath = (chat:string, request:string) => `/api/conversations/${chat}/turns/${encodeURIComponent(request)}`
 
-async function followTurn(chat:string, request:string, progress:(event:StreamEvent)=>void, cursor=0) {
+async function followTurn(chat:string, request:string, progress:(event:StreamEvent)=>void, cursor=0,fastStart=false) {
   let failures=0
+  let reads=0
   for (;;) {
     let page:{turn:ResumableStatus;events:ReplayEvent[]}
     try {
@@ -170,7 +171,8 @@ async function followTurn(chat:string, request:string, progress:(event:StreamEve
     if(['interrupted','failed'].includes(page.turn.status)) {
       throw new SafeAppError('turn_failed')
     }
-    await new Promise(resolve=>setTimeout(resolve,1500))
+    reads++
+    await new Promise(resolve=>setTimeout(resolve,fastStart&&reads<4?250:1500))
   }
 }
 
@@ -229,7 +231,7 @@ export const api = {
       await call(`/api/conversations/${id}/turns`,{
         method:'POST',body:JSON.stringify(turnBody),
       })
-      return followTurn(id, requestId, progress, afterSeq)
+      return followTurn(id, requestId, progress, afterSeq,content.trim().length<=80&&attachmentIds.length===0)
     }
     const query = afterSeq > 0 ? `?after_seq=${afterSeq}` : ''
     const response = await apiFetch(`/api/conversations/${id}/turns/stream${query}`, {method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(csrf()),...(afterSeq > 0 ? {'Last-Event-ID': String(afterSeq)} : {})},body:JSON.stringify(turnBody)})

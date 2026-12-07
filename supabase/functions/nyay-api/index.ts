@@ -1251,20 +1251,22 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
       if(!chat) throw new Error('Missing conversation')
       const caseId=chat.case_id
       const selectedIds=job.checkpoint.input.attachment_ids
-      const [caseResult, memoryResult, historyResult, docsResult, safetyResult]=await Promise.all([
+      const [caseResult, memoryResult, historyResult, docsResult, safetyResult,selectedDocsResult]=await Promise.all([
         admin.from('nyay_cases').select('jurisdiction,incident_date').eq('id',caseId).eq('owner_id',job.owner_id).single(),
         admin.from('nyay_case_memory').select('memory,version,summary,staged_patches,case_proposals,quality_review_consent')
           .eq('case_id',caseId).eq('owner_id',job.owner_id).maybeSingle(),
         admin.from('nyay_messages').select('id,role,content').eq('conversation_id',turn.conversation_id)
           .eq('owner_id',job.owner_id).neq('request_id',turn.request_id)
           .order('created_at',{ascending:false}).limit(8),
-        admin.from('nyay_case_documents').select('id,filename,extracted_text,consent_status,metadata,version')
+        admin.from('nyay_case_documents').select('id,filename,extracted_text,consent_status,metadata,version,analysis_status,extraction_status')
           .eq('case_id',caseId).eq('owner_id',job.owner_id).eq('consent_status','consented')
           .order('created_at',{ascending:false}).limit(16),
         admin.from('nyay_turn_events').select('payload,nyay_turn_executions!inner(conversation_id)')
           .eq('owner_id',job.owner_id).eq('kind','safety')
           .eq('nyay_turn_executions.conversation_id',turn.conversation_id)
           .order('created_at',{ascending:false}).limit(5),
+        selectedIds.length?admin.from('nyay_case_documents').select('id,filename,extracted_text,consent_status,metadata,version,analysis_status,extraction_status')
+          .eq('case_id',caseId).eq('owner_id',job.owner_id).eq('consent_status','consented').in('id',selectedIds):Promise.resolve({data:[],error:null}),
       ])
       const caseRow=checked(caseResult)
       if(!caseRow) throw new Error('Missing case')
@@ -1277,6 +1279,7 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
         quality_review_consent:Boolean(memoryRow?.quality_review_consent),
       }
       const history=(checked(historyResult)||[]).reverse()
+      const documents=[...new Map([...(checked(selectedDocsResult)||[]),...(checked(docsResult)||[])].map(d=>[d.id,d])).values()]
       const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
       const lastQuestion=history.filter(m=>m.role==='assistant').at(-1)?.content||''
       const literalDate=explicitIncidentDate(input.content,today,lastQuestion)
@@ -1345,7 +1348,8 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
         incidentDate:caseRow.incident_date,asOfDate:today,
         recentDialogue:history.map(m=>({...m,content:m.content.length>900?m.content.slice(0,350)+'\n[earlier detail omitted]\n'+m.content.slice(-500):m.content})),
         priorMessages:history.filter(m=>m.role==='user').slice(-3).map(m=>({id:m.id,content:m.content.slice(0,1000)})),
-        attachments:selectDocumentExcerpts(checked(docsResult)||[],[input.content,...history.filter(m=>m.role==='user').slice(-2).map(m=>m.content)].join(' '),selectedIds),
+        documentStatuses:documents.map(d=>({filename:d.filename,status:d.analysis_status,extraction_status:d.extraction_status})),
+        attachments:selectDocumentExcerpts(documents,[input.content,...history.filter(m=>m.role==='user').slice(-2).map(m=>m.content)].join(' '),selectedIds),
         ...await prepareSafety(input.content,input.language,memory.memory,
           (checked(safetyResult) || []).map(e=>e.payload)),
       }

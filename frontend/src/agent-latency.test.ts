@@ -6,6 +6,7 @@ import { defaultCaseMemory } from '../../supabase/functions/nyay-api/contracts.t
 import { DEFAULT_RUNTIME } from '../../supabase/functions/nyay-api/runtime-config.ts'
 import type { BackgroundProvider } from '../../supabase/functions/nyay-api/background-provider.ts'
 import type { RetrievedPassage } from '../../supabase/functions/nyay-api/retrieval-port.ts'
+import {hasOriginalLegalText} from '../../supabase/functions/nyay-api/legal-retrieval.ts'
 
 afterEach(()=>vi.restoreAllMocks())
 const memory=()=>({version:4,memory:defaultCaseMemory(),summary:'Seller refused replacement',staged_patches:[],case_proposals:[],quality_review_consent:false})
@@ -17,6 +18,13 @@ it('only direct greetings/thanks use the approved no-model route',()=>{
  for(const text of ['hi','Hello!','नमस्ते 🙏','धन्यवाद','thanks'])expect(routineReply(text,'en',[])).not.toBeNull()
  for(const text of ['hi my account was hacked','thanks, can I sue?','yes','ok','₹5,000','last month','not sure','help'])expect(routineReply(text,'en',[])).toBeNull()
  expect(routineReply('hi','en',['document-id'])).toBeNull()
+})
+
+it('does not treat generated summaries, playbooks or unreviewed precedents as original legal authority',()=>{
+ expect(hasOriginalLegalText({knowledge_type:'rule',review_status:'source_verified_unreviewed'})).toBe(true)
+ for(const kind of ['playbook','proposition','complaint_template','judgment'])expect(hasOriginalLegalText({knowledge_type:kind,review_status:'source_verified_unreviewed'})).toBe(false)
+ expect(hasOriginalLegalText({knowledge_type:'statute',review_status:'ai_structured_unreviewed'})).toBe(false)
+ expect(hasOriginalLegalText({knowledge_type:'judgment',review_status:'human_reviewed'})).toBe(true)
 })
 
 it('a greeting publishes with zero retrieval/model calls and preserves the active intake question',async()=>{

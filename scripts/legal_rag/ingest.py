@@ -582,6 +582,11 @@ def load_preserved_repo_records(valid_source_ids: set[str]) -> tuple[list[dict],
     }
     if prop_path.exists():
         for p in json.loads(prop_path.read_text()):
+            if p["proposition_id"] == "prop-consumer-ecommerce-grievance-r4":
+                # Quarantined 2026-12-07: Act PDF was assigned to a Rules
+                # paraphrase with unverified escalation advice. Keep history;
+                # use the separately ingested original Rules pages instead.
+                continue
             dom = domain_map.get(p.get("domain", ""), "constitutional_rights")
             sid = "src-sc-precedents-v2" if "shafin" in p["proposition_id"] or "nandakumar" in p["proposition_id"] or "madras" in p["proposition_id"] else (
                 "prevention-of-corruption-act-1988" if "pca-1988" in p["proposition_id"] else (

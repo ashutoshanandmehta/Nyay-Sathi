@@ -38,7 +38,7 @@ export function Sources({sources,focus}:{sources:Source[];focus?:number}){
     return <section key={s.passage_id} data-citation={s.citation_number} className={focus&&s.citation_number===focus?'source-focused':undefined}>
       <div className="source-type">
         <OriginIcon size={13} aria-hidden="true" style={{ color: isOfficial ? 'var(--jade-ink)' : 'var(--muted)', flexShrink: 0 }} />
-        <span>{s.origin==='official_pack'?'Official text, quoted exactly · not reviewed by a lawyer':s.source_type==='indian_official'?'Indian official origin · applicability assessed per claim':s.source_type==='foreign_official'?'Foreign official origin · Indian applicability not established':s.origin==='web'?(s.verification_status==='official_origin_pending_answer_review'?'Official origin · applicability needs review':'Public source · authority not verified'):'Saved official source'}</span>
+        <span>{s.origin==='official_pack'?'Official source excerpt and context · not reviewed by a lawyer':s.source_type==='indian_official'?'Indian official origin · applicability assessed per claim':s.source_type==='foreign_official'?'Foreign official origin · Indian applicability not established':s.origin==='web'?(s.verification_status==='official_origin_pending_answer_review'?'Official origin · applicability needs review':'Public source · authority not verified'):'Saved official source'}</span>
       </div>
       <h3>{s.citation_number?<span className="citation-badge" aria-label={`Source ${s.citation_number}`}>{s.citation_number}</span>:null}{s.title}</h3>
       <b>{s.locator}</b>
