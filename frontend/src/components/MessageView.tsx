@@ -56,13 +56,9 @@ export function enhanceListReadability(text: string): string {
 }
 
 export function formatInlineCitations(text: string): string {
-  if (!text) return ''
-  // Strip raw parenthetical source descriptions like "(Bihar government guidance on mutation, Page 2.)"
-  // that precede clickable citation chips [N](#cite-N)
-  return text.replace(
-    /(?<!\])\s*\((?!\s*#cite-)([^)\n]{3,100}?)\)\s*(?=\[\d+\]\(#cite-\d+\))/g,
-    ' '
-  )
+  // Reviewed qualifications are part of the answer. Citation presentation must
+  // never delete arbitrary parenthesized text (including conditions/exceptions).
+  return text || ''
 }
 
 function plainCitations(content:string, sources?:Source[]) {
@@ -153,7 +149,7 @@ function BlockCard({
           {block.items.map((item, idx) => (
             <li key={idx}>
               <span className="res-list-num">{idx + 1}</span>
-              <span className="res-list-text">{item}</span>
+              <div className="res-list-text"><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(sources, onSources)}>{item}</ReactMarkdown></div>
             </li>
           ))}
         </ol>
@@ -162,7 +158,7 @@ function BlockCard({
           {block.items.map((item, idx) => (
             <li key={idx}>
               <span className="res-list-bullet">•</span>
-              <span className="res-list-text">{item}</span>
+              <div className="res-list-text"><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(sources, onSources)}>{item}</ReactMarkdown></div>
             </li>
           ))}
         </ul>
@@ -202,20 +198,13 @@ export default function MessageView({
   thoughtDuration?:number|null
 }) {
   const [copied,setCopied]=useState(false)
-  const [copiedDoc,setCopiedDoc]=useState(false)
   async function copy(){await navigator.clipboard.writeText(plainCitations(message.content,message.metadata?.sources));setCopied(true);setTimeout(()=>setCopied(false),1200)}
   const needsConfirmation=message.metadata?.events?.some(event=>event.status==='confirmation_required')
   const blocks=message.role==='assistant'?message.metadata?.resolution_blocks:undefined
   const safetyItems=message.role==='assistant'?message.metadata?.safety_messages:undefined
   // The answer text repeats the safety guidance for exports and copying; the banner already shows it.
   const answerText=(safetyItems||[]).reduce((text,item)=>item.text?text.replace(item.text,''):text,message.content).trim()
-  const docBlock = blocks?.find(b => b.block_type === 'document')
-
-  async function copyDoc(content: string) {
-    await navigator.clipboard.writeText(content)
-    setCopiedDoc(true)
-    setTimeout(() => setCopiedDoc(false), 1200)
-  }
+  const visibleBlocks = blocks?.filter(block => !block.publication_status || block.publication_status === 'approved' || block.publication_status === 'partial')
 
   return <article className={`message ${message.role}`}>
     <div className="avatar" aria-hidden="true">
@@ -227,7 +216,7 @@ export default function MessageView({
         {message.role==='assistant' && thoughtDuration && (
           <div className="thought-duration-badge" title="Response generation and verification time">
             <Sparkles size={11} aria-hidden="true" />
-            <span>Thought for {thoughtDuration}s</span>
+            <span>Prepared in {thoughtDuration}s</span>
           </div>
         )}
       </div>
@@ -239,7 +228,12 @@ export default function MessageView({
               <p>{item.text}</p>
             </div>
           ))}
-          <div className="prose-content">
+          {visibleBlocks?.length ? <div className="response-blocks">{visibleBlocks.map(block => {
+            const content = <BlockCard block={block} sources={message.metadata?.sources} onSources={onSources} onOpenCase={onOpenCase}/>
+            return block.block_type === 'alternatives' || block.block_type === 'evidence_checklist'
+              ? <details className="response-more" key={block.block_id}><summary>{block.title}</summary>{content}</details>
+              : <div key={block.block_id}>{content}</div>
+          })}</div> : <div className="prose-content">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               skipHtml
@@ -247,21 +241,12 @@ export default function MessageView({
             >
               {enhanceListReadability(formatInlineCitations(answerText))}
             </ReactMarkdown>
-            {docBlock && (
-              <div className="res-document-box">
-                {docBlock.document_title && <div className="res-document-title"><strong>{docBlock.document_title}</strong></div>}
-                <pre>{docBlock.content}</pre>
-                <button type="button" className="doc-copy-btn" onClick={() => copyDoc(docBlock.content)}>
-                  <FileText size={13} /> {copiedDoc ? 'Draft copied' : 'Copy prepared draft'}
-                </button>
-              </div>
-            )}
             {blocks?.some(b => b.block_type === 'human_handoff') && onOpenCase && (
               <button type="button" className="handoff-open-btn" onClick={onOpenCase}>
                 <Scale size={14} aria-hidden="true" /> Open Lawyer Escalation Bundle in Your case
               </button>
             )}
-          </div>
+          </div>}
         </div>
       ) : (
         <p>{message.content}</p>

@@ -83,7 +83,7 @@ it('opens the exact case chat and restores the other chat draft on Back', async 
   const invoice = new File(['refund receipt'], 'invoice.txt', { type: 'text/plain' })
   fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [invoice] } })
   expect(await screen.findByText('invoice.txt · Ready')).toBeVisible()
-  expect(upload).toHaveBeenCalledWith(refundChat.id, invoice)
+  expect(upload).toHaveBeenCalledWith(refundChat.id, invoice, expect.any(Function))
   fireEvent.click(screen.getByRole('link', { name: 'Mere cases' }))
   const bankLink = await screen.findByRole('link', { name: 'Saved chat kholein · Bank payment' })
   fireEvent.click(bankLink)

@@ -32,6 +32,7 @@ export default function Composer({disabled, initial='', initialAttachments=[], c
   onDraftChange?:(text:string)=>void;onSend:(text:string,attachmentIds?:string[])=>Promise<boolean>;onUpload:(id:string,name:string,status:string)=>void;onRemove?:(id:string)=>void
 }) {
   const [text,setText]=useState(initial), [uploading,setUploading]=useState(false), [dragging,setDragging]=useState(false)
+  const [documentStage,setDocumentStage]=useState('')
   const [attachments,setAttachments]=useState<ComposerAttachment[]>(initialAttachments), [error,setError]=useState('')
   const [voice,setVoice]=useState<VoiceState|'idle'>('idle'), [live,setLive]=useState({final:'',partial:''})
   const [level,setLevel]=useState(0), [seconds,setSeconds]=useState(0), [hint,setHint]=useState('')
@@ -73,24 +74,26 @@ export default function Composer({disabled, initial='', initialAttachments=[], c
     setError('')
     try {
       for (const file of files) {
-        const item = await api.upload(targetCaseId, file)
+        const item = await api.upload(targetCaseId, file, setDocumentStage)
         setAttachments(current => [
           ...current,
           {
             id: item.id,
             name: item.filename,
-            status: item.extraction_status,
+            status: item.analysis_status || item.extraction_status,
             docType: item.analysis?.document_type,
             qualityStatus: item.analysis?.quality_status,
             privacyCount: item.analysis?.privacy_flags?.length || 0,
           },
         ])
-        onUpload(item.id, item.filename, item.extraction_status)
+        onUpload(item.id, item.filename, item.analysis_status || item.extraction_status)
+        if(item.analysis_status==='failed')setError('The file was saved, but analysis was not confirmed. Review or correct its text in Your case.')
       }
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setUploading(false)
+      setDocumentStage('')
     }
   }
   function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
@@ -168,7 +171,7 @@ export default function Composer({disabled, initial='', initialAttachments=[], c
   },[suspended])
 
   const busy=voice!=='idle'
-  const status = uploading ? copy.uploading
+  const status = uploading ? documentStage || copy.uploading
     : voice === 'connecting' ? copy.connecting
     : voice === 'listening' ? `${copy.listening} ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${copy.release}`
     : voice === 'finishing' ? copy.finishing
@@ -225,6 +228,7 @@ export default function Composer({disabled, initial='', initialAttachments=[], c
       <button type="button" className="send" disabled={!canSend} aria-label={copy.send} onClick={submit}><ArrowUp size={19}/></button>
     </div>
     {!welcome && feedback}
+    <small className="document-retention-note">Files: PDF, images, DOCX or TXT. Up to 50 PDF text pages and 2 visual pages per upload. Originals expire after 24 hours; extracted text stays in your case.</small>
     {welcome && <section className="common-problems" aria-labelledby="common-problems-title">
       <h2 id="common-problems-title">{currentContent.problemTitle}</h2>
       <p>{currentContent.problemSub}</p>

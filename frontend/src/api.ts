@@ -89,6 +89,17 @@ async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>
 }
 
+async function followDocument(cid:string,initial:AttachmentUpload):Promise<AttachmentUpload> {
+  let result=initial
+  const until=Date.now()+90_000
+  while(['queued','processing'].includes(result.analysis_status||'')&&Date.now()<until) {
+    await new Promise(resolve=>setTimeout(resolve,1500))
+    result=await call<AttachmentUpload>(`/api/conversations/${cid}/attachments/${result.id}/status`)
+  }
+  if(['queued','processing'].includes(result.analysis_status||''))throw new Error('Document processing is still running. Reopen Your case to see its saved result.')
+  return result
+}
+
 type ResumableStatus = {request_id:string; execution_id:string; status:string; error_detail?:{detail?:string}}
 type ReplayEvent = {seq:number; kind:string; request_id:string; execution_id:string; payload:Partial<StreamEvent>}
 const turnPath = (chat:string, request:string) => `/api/conversations/${chat}/turns/${encodeURIComponent(request)}`
@@ -172,30 +183,44 @@ export const api = {
     }
     if(!completed)throw new Error('Connection interrupted. Your message may still be processing; retry safely.')
   },
-  correctAttachment:(cid:string,id:string,extracted_text:string)=>call<{updated:boolean;analysis?:DocumentAnalysis;contradictions_detected?:unknown[]}>(`/api/conversations/${cid}/attachments/${id}`,{method:'PATCH',body:JSON.stringify({extracted_text})}),
-  reanalyzeAttachment:(cid:string,id:string)=>call<{attachment_id:string;analysis:DocumentAnalysis;contradictions_detected:unknown[];proposed_fact_keys:string[]}>(`/api/conversations/${cid}/attachments/${id}/reanalyze`,{method:'POST',body:'{}'}),
+  correctAttachment:async(cid:string,id:string,extracted_text:string)=>{
+    if(backendConfig().mode!=='supabase')return call<{updated:boolean;analysis?:DocumentAnalysis}>(`/api/conversations/${cid}/attachments/${id}`,{method:'PATCH',body:JSON.stringify({extracted_text})})
+    const document=await call<AttachmentUpload>(`/api/conversations/${cid}/attachments/${id}`,{method:'PATCH',body:JSON.stringify({extracted_text})})
+    const result=await followDocument(cid,document).catch(error=>{throw Object.assign(error instanceof Error?error:new Error('Analysis not confirmed'),{textSaved:true})})
+    if(result.analysis_status==='failed')throw Object.assign(new Error('Correction saved; analysis was not confirmed.'),{textSaved:true})
+    return {updated:true,analysis:result.analysis,analysis_status:result.analysis_status}
+  },
+  reanalyzeAttachment:async(cid:string,id:string)=>{
+    if(backendConfig().mode!=='supabase')return call<{analysis:DocumentAnalysis}>(`/api/conversations/${cid}/attachments/${id}/reanalyze`,{method:'POST',body:'{}'})
+    const document=await call<AttachmentUpload>(`/api/conversations/${cid}/attachments/${id}/reanalyze`,{method:'POST',body:'{}'})
+    const result=await followDocument(cid,document)
+    if(result.analysis_status==='failed')throw new Error('Analysis was not confirmed. Your saved text remains available.')
+    return {analysis:result.analysis,analysis_status:result.analysis_status}
+  },
   attachmentPreviewUrl:(cid:string,id:string)=>`/api/conversations/${cid}/attachments/${id}/preview`,
+  attachmentPreview:async(cid:string,id:string)=>backendConfig().mode==='supabase'?call<{url:string;mime_type:string}>(`/api/conversations/${cid}/attachments/${id}/preview`):{url:`/api/conversations/${cid}/attachments/${id}/preview`,mime_type:''},
   setAttachmentConsent:(cid:string,id:string,consented:boolean)=>call<{attachment_id:string;consent_status:'consented'|'withheld'}>(`/api/conversations/${cid}/attachments/${id}/consent`,{method:'POST',body:JSON.stringify({consented})}),
-  upload: async (id: string, file: File) => {
-    const body = new FormData()
-    body.append('file', file)
-    const uploaded = await call<AttachmentUpload>(`/api/conversations/${id}/attachments`, { method: 'POST', body })
-    if (backendConfig().mode === 'supabase') {
-      try {
-        const { uploadPrivateFile } = await import('./storage')
-        const archived = await uploadPrivateFile({
-          bucket: 'nyay-case-evidence',
-          purpose: 'case_evidence',
-          file,
-          caseId: uploaded.case_id ?? null,
-          documentId: uploaded.id,
-        })
-        return { ...uploaded, storage_bucket: archived.bucket_id, storage_path: archived.storage_path }
-      } catch {
-        // Keep text-extracted attachment usable even if private binary archival fails transiently
-      }
+  upload: async (id: string, file: File, onStage?:(stage:string)=>void) => {
+    if (backendConfig().mode !== 'supabase') {
+      const body=new FormData();body.append('file',file)
+      return call<AttachmentUpload>(`/api/conversations/${id}/attachments`,{method:'POST',body})
     }
-    return uploaded
+    const [{prepareDocument},{uploadPrivateFile}]=await Promise.all([import('./document-preparation'),import('./storage')])
+    const prepared=await prepareDocument(file,onStage)
+    const context=await call<{case_id:string}>(`/api/conversations/${id}/attachments/context`)
+    onStage?.('Uploading private original for temporary processing')
+    const original=await uploadPrivateFile({bucket:'nyay-case-evidence',purpose:'case_evidence',file,caseId:context.case_id,metadata:{kind:'agent_document_original',temporary_processing:true}})
+    for(const page of prepared.pages) {
+      if(!page.image)continue
+      const imageFile=new File([page.image],`page-${page.page}.jpg`,{type:'image/jpeg'})
+      const image=await uploadPrivateFile({bucket:'nyay-case-evidence',purpose:'case_evidence',file:imageFile,caseId:context.case_id,metadata:{kind:'agent_document_page',source_sha256:original.sha256,page:page.page,temporary_processing:true}})
+      page.image_file_id=image.id
+      delete page.image
+    }
+    onStage?.('Analyzing document')
+    let result=await call<AttachmentUpload>(`/api/conversations/${id}/attachments/import`,{method:'POST',body:JSON.stringify({private_file_id:original.id,preparation:prepared})})
+    return followDocument(id,result)
+
   },
   transcribe: async (file: File) => { const body=new FormData(); body.append('file',file); return call<{transcript:string}>('/api/audio/transcribe',{method:'POST',body}) },
   saveDraft: (cid:string, title:string, content:string) => call(`/api/conversations/${cid}/drafts`,{method:'POST',body:JSON.stringify({title,content})}),
@@ -275,6 +300,8 @@ export const api = {
 }
 
 interface AttachmentUpload {
+  analysis_status?:string
+  analysis_error?:string|null
   id: string
   case_id?: string
   filename: string
