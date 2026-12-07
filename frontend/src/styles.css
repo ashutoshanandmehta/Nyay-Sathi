@@ -2583,3 +2583,133 @@ a:focus-visible,
     display: none;
   }
 }
+
+/* Smart inline location prompt & incident-location confirmation card */
+.location-prompt-card {
+  margin: 4px 0 22px 48px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(46, 125, 109, 0.28);
+  background: linear-gradient(180deg, rgba(46, 125, 109, 0.06), rgba(255, 255, 255, 0.96));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.location-prompt-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.location-prompt-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(46, 125, 109, 0.14);
+  color: var(--jade-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.location-prompt-copy {
+  flex: 1;
+  min-width: 0;
+}
+.location-prompt-copy strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--evergreen);
+  line-height: 1.35;
+}
+.location-prompt-copy p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.location-prompt-close {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.location-prompt-close:hover {
+  background: var(--line);
+  color: var(--evergreen);
+}
+.location-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 38px;
+}
+.location-prompt-primary,
+.location-prompt-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.location-prompt-primary {
+  border: 1px solid var(--jade);
+  background: var(--jade);
+  color: #fff;
+}
+.location-prompt-primary:hover:not(:disabled) {
+  background: var(--jade-ink);
+  border-color: var(--jade-ink);
+}
+.location-prompt-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.location-prompt-secondary {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--evergreen);
+}
+.location-prompt-secondary:hover {
+  background: var(--bg);
+}
+.location-prompt-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 38px;
+}
+.location-prompt-form input {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--evergreen);
+  font-size: 12.5px;
+}
+.location-prompt-form input:focus {
+  outline: 2px solid rgba(46, 125, 109, 0.25);
+  border-color: var(--jade);
+}
+@media (max-width: 800px) {
+  .location-prompt-card {
+    margin-left: 0;
+  }
+  .location-prompt-actions,
+  .location-prompt-form {
+    padding-left: 0;
+  }
+}

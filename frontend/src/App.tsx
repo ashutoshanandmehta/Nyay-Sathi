@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import {
   BookOpen,
   FileText,
@@ -41,6 +41,13 @@ import { getSupabaseClient } from './supabase-session'
 import { getSafeErrorMessage } from './errors'
 import { getEngagingProgressCopy } from './components/AgentFlowWidget'
 import { deriveCaseTitleFromQuery, isDefaultCaseTitle } from './utils/caseTitle'
+import {
+  buildIncidentElsewhereMessage,
+  buildIncidentHereMessage,
+  formatCoarseLocation,
+  shouldShowInlineLocationPrompt,
+  type CoarseUserLocation,
+} from './utils/locationPrompt'
 import type { AgentWorkflow, Conversation, Detail, KnowledgeBase, Language, Message, Source, SafetyMessage, StreamEvent } from './types'
 
 function buildEmptyDetail(conversation: Conversation): Detail {
@@ -254,10 +261,19 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   const textDrafts = useRef(new Map<string, string>())
   const pendingCreateRef = useRef<{ tempId: string; promise: Promise<Conversation> } | null>(null)
   const [composerKey, setComposerKey] = useState('init')
-  const [userLocation, setUserLocation] = useState<{ city?: string; district?: string; state?: string; source?: 'browser_geolocation' | 'manual' } | null>(null)
+  const [userLocation, setUserLocation] = useState<CoarseUserLocation | null>(null)
   const [locating, setLocating] = useState(false)
+  const [dismissedLocationChats, setDismissedLocationChats] = useState<Record<string, boolean>>({})
+  const [awaitingIncidentConfirm, setAwaitingIncidentConfirm] = useState(false)
+  const [manualPlaceMode, setManualPlaceMode] = useState(false)
+  const [manualPlaceInput, setManualPlaceInput] = useState('')
+  useEffect(() => {
+    setAwaitingIncidentConfirm(false)
+    setManualPlaceMode(false)
+    setManualPlaceInput('')
+  }, [active])
 
-  async function requestDeviceLocation() {
+  async function requestDeviceLocation(fromInlinePrompt = false) {
     if (locating) return
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setError(language === 'hi'
@@ -293,6 +309,14 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
         ...(state ? { state } : {}),
         source: 'browser_geolocation',
       })
+      if (fromInlinePrompt || (detail?.messages?.length ?? 0) > 0) {
+        setAwaitingIncidentConfirm(true)
+        setManualPlaceMode(false)
+        setManualPlaceInput('')
+        if (active) {
+          setDismissedLocationChats(prev => ({ ...prev, [active]: false }))
+        }
+      }
     } catch {
       setError(language === 'hi'
         ? 'लोकेशन प्राप्त नहीं हो सकी। आप अपने संदेश में शहर और राज्य लिख सकते हैं।'
@@ -755,6 +779,144 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
             </div>
           </div>
         ))}
+        {!sending && (() => {
+          const lastUserMsg = [...messages].reverse().find(m => m.role === 'user')
+          const lastAssistantMsg = [...messages].reverse().find(m => m.role === 'assistant')
+          const promptStage = shouldShowInlineLocationPrompt({
+            lastUserText: lastUserMsg?.content || '',
+            lastAssistantText: lastAssistantMsg?.content || '',
+            userLocation,
+            dismissed: Boolean(active && dismissedLocationChats[active]),
+            awaitingIncidentConfirmation: awaitingIncidentConfirm,
+          })
+          if (!promptStage) return null
+          const locLabel = formatCoarseLocation(userLocation)
+          const dismissPrompt = () => {
+            setAwaitingIncidentConfirm(false)
+            setManualPlaceMode(false)
+            setManualPlaceInput('')
+            if (active) setDismissedLocationChats(prev => ({ ...prev, [active]: true }))
+          }
+          const confirmHere = () => {
+            if (!locLabel) return
+            dismissPrompt()
+            void send(buildIncidentHereMessage(locLabel, language), [])
+          }
+          const submitManualPlace = (e: FormEvent) => {
+            e.preventDefault()
+            const place = manualPlaceInput.trim()
+            if (!place) return
+            dismissPrompt()
+            void send(buildIncidentElsewhereMessage(locLabel, place, language), [])
+          }
+          return (
+            <div className="location-prompt-card" role="region" aria-label={language === 'hi' ? 'स्थान मार्गदर्शन' : 'Location guidance'}>
+              <div className="location-prompt-head">
+                <span className="location-prompt-icon" aria-hidden="true"><MapPin size={16} /></span>
+                <div className="location-prompt-copy">
+                  {promptStage === 'confirm_incident' ? (
+                    <>
+                      <strong>
+                        {language === 'hi'
+                          ? `क्या यह घटना ${locLabel} में हुई थी?`
+                          : language === 'hinglish'
+                            ? `Kya yeh incident ${locLabel} mein hua tha?`
+                            : `Did the incident happen in ${locLabel}?`}
+                      </strong>
+                      <p>
+                        {language === 'hi'
+                          ? 'अधिकार-क्षेत्र घटना के स्थान पर निर्भर करता है। पुष्टि करें ताकि सही पोर्टल और चरण मिलें।'
+                          : language === 'hinglish'
+                            ? 'Jurisdiction incident ki jagah par depend karta hai. Confirm karein taaki sahi portals aur steps mil sakein.'
+                            : 'Police station and court jurisdiction depend on where the incident occurred.'}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <strong>
+                        {language === 'hi'
+                          ? 'अपने राज्य के आधिकारिक पोर्टल और हेल्पलाइन चाहिए?'
+                          : language === 'hinglish'
+                            ? 'Apne state ke official portals aur helplines chahiye?'
+                            : 'Want state-specific portals & jurisdiction guidance?'}
+                      </strong>
+                      <p>
+                        {language === 'hi'
+                          ? 'केवल आपका शहर/राज्य उपयोग होता है — सटीक GPS कभी सेव नहीं होता। हम घटना के स्थान की पुष्टि भी करेंगे।'
+                          : language === 'hinglish'
+                            ? 'Sirf aapka city/state use hota hai — exact GPS save nahi hota. Hum incident ki jagah bhi confirm karenge.'
+                            : 'Only your approximate city and state are used—exact GPS is never stored—and we will confirm where the incident occurred.'}
+                      </p>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="location-prompt-close"
+                  aria-label={language === 'hi' ? 'बंद करें' : 'Dismiss location suggestion'}
+                  onClick={dismissPrompt}
+                >
+                  ×
+                </button>
+              </div>
+              {!manualPlaceMode ? (
+                <div className="location-prompt-actions">
+                  {promptStage === 'confirm_incident' ? (
+                    <>
+                      <button type="button" className="location-prompt-primary" onClick={confirmHere}>
+                        {language === 'hi' ? 'हाँ, यहीं हुई थी' : language === 'hinglish' ? 'Haan, yahin hua tha' : 'Yes, it happened here'}
+                      </button>
+                      <button type="button" className="location-prompt-secondary" onClick={() => setManualPlaceMode(true)}>
+                        {language === 'hi' ? 'नहीं, किसी और जगह' : language === 'hinglish' ? 'Nahi, kahin aur' : 'No, somewhere else'}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="location-prompt-primary"
+                        disabled={locating}
+                        onClick={() => void requestDeviceLocation(true)}
+                      >
+                        <MapPin size={14} aria-hidden="true" />
+                        <span>
+                          {locating
+                            ? (language === 'hi' ? 'लोकेशन खोज रहे हैं…' : 'Detecting location…')
+                            : (language === 'hi' ? 'अपनी लोकेशन शेयर करें' : language === 'hinglish' ? 'Current location share karein' : 'Share current location')}
+                        </span>
+                      </button>
+                      <button type="button" className="location-prompt-secondary" onClick={() => setManualPlaceMode(true)}>
+                        {language === 'hi' ? 'शहर / राज्य लिखें' : language === 'hinglish' ? 'City / state type karein' : 'Type city / state'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <form className="location-prompt-form" onSubmit={submitManualPlace}>
+                  <input
+                    type="text"
+                    value={manualPlaceInput}
+                    onChange={e => setManualPlaceInput(e.target.value)}
+                    placeholder={
+                      language === 'hi'
+                        ? 'घटना किस शहर / राज्य में हुई? (जैसे: कानपुर, उत्तर प्रदेश)'
+                        : language === 'hinglish'
+                          ? 'Incident kis city / state mein hua? (e.g. Kanpur, UP)'
+                          : 'Where did the incident happen? (e.g. Kanpur, Uttar Pradesh)'
+                    }
+                    autoFocus
+                  />
+                  <button type="submit" className="location-prompt-primary" disabled={!manualPlaceInput.trim()}>
+                    {language === 'hi' ? 'भेजें' : 'Confirm'}
+                  </button>
+                  <button type="button" className="location-prompt-secondary" onClick={() => setManualPlaceMode(false)}>
+                    {language === 'hi' ? 'वापस' : 'Back'}
+                  </button>
+                </form>
+              )}
+            </div>
+          )
+        })()}
         {sending&&(() => {
           const lastStage = streamEvents.length ? streamEvents[streamEvents.length - 1].stage : 'understanding'
           const liveCopy = getEngagingProgressCopy(lastStage, elapsedThinking, language)
