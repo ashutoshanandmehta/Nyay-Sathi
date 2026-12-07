@@ -1,5 +1,6 @@
 import {
-  LogOut,
+  Briefcase,
+  CircleHelp,
   MessageSquare,
   MoreHorizontal,
   Pencil,
@@ -7,9 +8,10 @@ import {
   Scale,
   Settings,
   Trash2,
+  UserRound,
   X,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEventHandler } from 'react'
 import { getTopicMeta } from '../icons'
 import type { Conversation, StreamEvent } from '../types'
 import AgentFlowWidget from './AgentFlowWidget'
@@ -29,8 +31,7 @@ export default function Sidebar({
   onSettings,
   isStreaming = false,
   streamEvents = [],
-  userEmail,
-  onSignOut,
+  utilityLinks,
 }: {
   open: boolean
   items: Conversation[]
@@ -46,8 +47,14 @@ export default function Sidebar({
   onSettings?: (tab?: 'knowledge' | 'workflow' | 'devspace') => void
   isStreaming?: boolean
   streamEvents?: StreamEvent[]
-  userEmail?: string
-  onSignOut?: () => void
+  utilityLinks?: {
+    languageTag: string
+    label: string
+    cases: string
+    account: string
+    help: string
+    onNavigate: MouseEventHandler<HTMLAnchorElement>
+  }
 }) {
   const [menuFor, setMenuFor] = useState<string | null>(null),
     [editing, setEditing] = useState<string | null>(null),
@@ -108,6 +115,9 @@ export default function Sidebar({
       <button className="new-chat" onClick={onNew}>
         <Plus size={18} /> New chat
       </button>
+      {utilityLinks && <a className="sidebar-cases-link" href="/cases" lang={utilityLinks.languageTag} onClick={utilityLinks.onNavigate}>
+        <Briefcase size={17} aria-hidden="true" /> {utilityLinks.cases}
+      </a>}
 
       <div className="history-label">Your cases</div>
       <nav>
@@ -200,22 +210,10 @@ export default function Sidebar({
 
       {/* Full-width Settings Button & Quick Access Links */}
       <div className="sidebar-footer">
-        {userEmail && onSignOut && (
-          <div className="sidebar-account-row">
-            <div className="sidebar-account-email" title={userEmail}>
-              <span className="sidebar-account-dot" aria-hidden="true" />
-              <span>{userEmail}</span>
-            </div>
-            <button
-              type="button"
-              className="sidebar-signout-btn"
-              onClick={onSignOut}
-              aria-label="Sign out"
-              title="Sign out of NyaySaathi AI"
-            >
-              <LogOut size={12} aria-hidden="true" />
-              <span>Sign out</span>
-            </button>
+        {utilityLinks && (
+          <div className="sidebar-utility-links" role="navigation" aria-label={utilityLinks.label} lang={utilityLinks.languageTag}>
+            <a href="/account" onClick={utilityLinks.onNavigate}><UserRound size={16} aria-hidden="true" /> {utilityLinks.account}</a>
+            <a href="/help" onClick={utilityLinks.onNavigate}><CircleHelp size={16} aria-hidden="true" /> {utilityLinks.help}</a>
           </div>
         )}
         <button

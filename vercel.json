@@ -18,6 +18,18 @@
         {
           "source": "/chat/:path*",
           "destination": "/index.html"
+        },
+        {
+          "source": "/account",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/help",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/cases",
+          "destination": "/index.html"
         }
       ]
     }

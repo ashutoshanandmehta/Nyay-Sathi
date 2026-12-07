@@ -312,6 +312,7 @@ describe('sidebar case actions',()=>{
 
   it('deleting the open case opens the next one',async()=>{
     cleanup();vi.restoreAllMocks()
+    history.replaceState({}, '', '/')
     Element.prototype.scrollIntoView=vi.fn()
     const cases=[conv('c1','First'),conv('c2','Second'),conv('c3','Third')]
     const detailFor=(id:string)=>({conversation:cases.find(c=>c.id===id)!,messages:[],safety_messages:[],case_memory:{version:0,domain:'unknown',facts:{},contradictions:[],unknowns:[],actions_completed:[],evidence:[]},summary:'',attachments:[],drafts:[]})

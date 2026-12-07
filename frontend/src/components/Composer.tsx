@@ -12,9 +12,14 @@ export const HOLD_MS = 250
 // pressing Space on other buttons keep working as usual.
 const spaceTalks = (el: Element | null) => !el || el === document.body || el.classList.contains('mic-button')
 
-export default function Composer({disabled, initial='', onSend, onUpload, onRemove, welcome=false, language='en'}:{welcome?:boolean;disabled:boolean;initial?:string;language?:Language;onSend:(text:string)=>Promise<boolean>;onUpload:(id:string,name:string)=>void;onRemove?:(id:string)=>void}) {
+export type ComposerAttachment = { id: string; name: string; status: string }
+
+export default function Composer({disabled, initial='', initialAttachments=[], conversationId, onSend, onUpload, onRemove, onDraftChange, welcome=false, language='en', suspended=false}:{
+  welcome?:boolean;disabled:boolean;initial?:string;initialAttachments?:ComposerAttachment[];conversationId?:string;language?:Language;suspended?:boolean;
+  onDraftChange?:(text:string)=>void;onSend:(text:string,attachmentIds?:string[])=>Promise<boolean>;onUpload:(id:string,name:string,status:string)=>void;onRemove?:(id:string)=>void
+}) {
   const [text,setText]=useState(initial), [uploading,setUploading]=useState(false)
-  const [attachments,setAttachments]=useState<{id:string;name:string;status:string}[]>([]), [error,setError]=useState('')
+  const [attachments,setAttachments]=useState(initialAttachments), [error,setError]=useState('')
   const [voice,setVoice]=useState<VoiceState|'idle'>('idle'), [live,setLive]=useState({final:'',partial:''})
   const [level,setLevel]=useState(0), [seconds,setSeconds]=useState(0), [hint,setHint]=useState('')
   const input=useRef<HTMLTextAreaElement>(null)
@@ -23,10 +28,42 @@ export default function Composer({disabled, initial='', onSend, onUpload, onRemo
   const recording=useRef<Promise<LiveRecording|null>|null>(null)
   const copy = CHAT_COPY[language]
   const currentContent = WELCOME_CONTENT[language]
-  useEffect(()=>{ if(input.current){ input.current.style.height='auto'; input.current.style.height=Math.min(input.current.scrollHeight,180)+'px' } },[text])
+  useEffect(()=>{ if(!suspended&&input.current){ input.current.style.height='auto'; input.current.style.height=Math.min(input.current.scrollHeight,180)+'px' } },[text,suspended])
+  useEffect(() => { onDraftChange?.(text) }, [text, onDraftChange])
   useEffect(()=>{ if(voice!=='listening')return; setSeconds(0); const t=setInterval(()=>setSeconds(s=>s+1),1000); return ()=>clearInterval(t) },[voice])
-  async function submit(){ if(!text.trim()||disabled||uploading||voice!=='idle')return; const snapshot=text.trim(), files=attachments;setError('');setText('');setAttachments([]);try{const ok=await onSend(snapshot);if(!ok){setText(current=>current||snapshot);setAttachments(files)}}catch{setText(current=>current||snapshot);setAttachments(files);setError(copy.sendError)} }
-  async function upload(file?:File){ if(!file||disabled)return; setUploading(true);setError(''); try{ const item=await api.upload(location.pathname.split('/').pop()||'',file); setAttachments(a=>[...a,{id:item.id,name:item.filename,status:item.extraction_status}]);onUpload(item.id,item.filename) }catch(e){setError((e as Error).message)}finally{setUploading(false)} }
+  async function submit() {
+    if (!text.trim() || disabled || uploading || voice !== 'idle') return
+    const snapshot = text.trim()
+    const files = attachments
+    setError('')
+    setText('')
+    setAttachments([])
+    try {
+      const ok = await (files.length ? onSend(snapshot, files.map(file => file.id)) : onSend(snapshot))
+      if (!ok) {
+        setText(current => current || snapshot)
+        setAttachments(files)
+      }
+    } catch {
+      setText(current => current || snapshot)
+      setAttachments(files)
+      setError(copy.sendError)
+    }
+  }
+  async function upload(file?: File) {
+    if (!file || disabled || !conversationId) return
+    setUploading(true)
+    setError('')
+    try {
+      const item = await api.upload(conversationId, file)
+      setAttachments(current => [...current, { id: item.id, name: item.filename, status: item.extraction_status }])
+      onUpload(item.id, item.filename, item.extraction_status)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setUploading(false)
+    }
+  }
 
   function reset(){ phase.current='idle'; recording.current=null; setVoice('idle'); setLive({final:'',partial:''}); setLevel(0) }
   function press(){
@@ -70,6 +107,7 @@ export default function Composer({disabled, initial='', onSend, onUpload, onRemo
   // Space to talk; Esc cancels; leaving the window finishes and keeps what was said.
   const handlers=useRef({press,release,cancel}); handlers.current={press,release,cancel}
   useEffect(()=>{
+    if(suspended){ handlers.current.release(); return }
     const down=(e:KeyboardEvent)=>{
       if(e.key==='Escape'&&phase.current!=='idle'){ e.preventDefault(); void handlers.current.cancel(); return }
       if(e.code!=='Space'||!spaceTalks(document.activeElement))return
@@ -81,7 +119,7 @@ export default function Composer({disabled, initial='', onSend, onUpload, onRemo
     const hidden=()=>{ if(document.visibilityState==='hidden')leave() }
     window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',leave);document.addEventListener('visibilitychange',hidden)
     return ()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',leave);document.removeEventListener('visibilitychange',hidden)}
-  },[])
+  },[suspended])
 
   const busy=voice!=='idle'
   const status = uploading ? copy.uploading
