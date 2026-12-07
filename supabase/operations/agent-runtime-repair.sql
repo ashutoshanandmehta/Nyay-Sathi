@@ -43,7 +43,7 @@ begin
  if not found or p_token is null or w.stage<>'prepare' or w.lease_token is distinct from p_token or w.lease_until is null or w.lease_until<=clock_timestamp() then return null;end if;
  select * into t from public.nyay_turn_executions where id=p_id and owner_id=w.owner_id;
  select cc.* into c from public.nyay_cases cc join public.nyay_conversations cv on cv.case_id=cc.id where cv.id=t.conversation_id and cc.owner_id=w.owner_id for update of cc;
- if not found or p_date<'1900-01-01' or p_date>current_date or (p_date is not null and c.incident_date is not null and c.incident_date<>p_date) or length(p_region)>80 or (p_region is not null and nullif(c.jurisdiction,'India') is not null and c.jurisdiction<>p_region) then return null;end if;
+ if not found or p_date<'1900-01-01' or p_date>(clock_timestamp() at time zone 'Asia/Kolkata')::date or (p_date is not null and c.incident_date is not null and c.incident_date<>p_date) or length(p_region)>80 or (p_region is not null and nullif(c.jurisdiction,'India') is not null and c.jurisdiction<>p_region) then return null;end if;
  insert into public.nyay_case_memory(case_id,owner_id,memory,version) values(c.id,w.owner_id,'{}',0) on conflict(case_id) do nothing;
  select * into m from public.nyay_case_memory where case_id=c.id and owner_id=w.owner_id for update;
  if m.version<>p_version then return null;end if;

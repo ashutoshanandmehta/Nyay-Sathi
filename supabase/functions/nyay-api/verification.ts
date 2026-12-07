@@ -553,6 +553,14 @@ export function authorizeCasePatches(options: {
         continue
       }
       const existing = updated.facts[key]
+      const userStatesNewValue=privateRefs.some(ref=>{
+        const entry=options.registry.entries[ref]
+        return entry.kind==='segment' && entry.text.includes(newVal)
+      })
+      if(existing && existing.value!==newVal && !userStatesNewValue) {
+        recordStaged('conflicting_fact_requires_user_confirmation')
+        continue
+      }
       const previousValues = existing && existing.value !== newVal
         ? [...(existing.previous_values || []), { value: existing.value, updated_at: existing.updated_at }]
         : existing?.previous_values || []
@@ -568,6 +576,10 @@ export function authorizeCasePatches(options: {
       const val = (patch.payload.value || patch.payload.description || '').trim()
       if (!val) {
         recordStaged('missing_remedy_value')
+        continue
+      }
+      if(allFromDocument) {
+        recordStaged('document_cannot_choose_user_remedy')
         continue
       }
       updated.requested_remedy = val

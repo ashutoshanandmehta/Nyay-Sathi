@@ -95,3 +95,15 @@ it('projects a literal user date only under the active prepare lease and version
  expect(located.version).toBe(version+2)
  expect(await rpc('nyay_confirm_turn_context',{p_id:work.execution_id,p_token:work.lease_token,p_version:located.version,p_region:'Delhi'})).toBeNull()
 })
+
+it('accepts today in India after local midnight while retaining the future-date guard',async()=>{
+ const today=(await sql("select (clock_timestamp() at time zone 'Asia/Kolkata')::date::text today"))[0].today
+ const c=(await sql('insert into nyay_cases(owner_id) values($1) returning id',[owner]))[0].id
+ const v=(await sql('insert into nyay_conversations(owner_id,case_id) values($1,$2) returning id',[owner,c]))[0].id
+ const admitted=await rpc('nyay_resume_admit',{p_owner:owner,p_chat:v,p_request:'india-clock',p_payload:{content:'The incident happened on '+today,language:'en',attachment_ids:[]},p_reserve:runReserve(DEFAULT_RUNTIME),p_runtime:DEFAULT_RUNTIME})
+ const work=await rpc('nyay_resume_claim');expect(work.execution_id).toBe(admitted.execution_id)
+ const result=await rpc('nyay_confirm_turn_context',{p_id:work.execution_id,p_token:work.lease_token,p_version:0,p_date:today})
+ expect(result.incident_date).toBe(today)
+ const tomorrow=(await sql("select ((clock_timestamp() at time zone 'Asia/Kolkata')::date+1)::text tomorrow"))[0].tomorrow
+ expect(await rpc('nyay_confirm_turn_context',{p_id:work.execution_id,p_token:work.lease_token,p_version:result.version,p_date:tomorrow})).toBeNull()
+})
