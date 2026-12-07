@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-07T10:24:40Z",
-  "elapsed_seconds": 18.39,
+  "generated_at": "2026-12-07T11:43:12Z",
+  "elapsed_seconds": 59.31,
   "total_sources_registered": 91,
   "sources_downloaded_ok": 63,
   "sources_failed": 3,
@@ -75,11 +75,19 @@
     "estimated_openai_cost_inr_approx": 3.44
   },
   "embedding_run": {
-    "mode": "none",
-    "executed": false
+    "mode": "openai",
+    "executed": true,
+    "embedded_new": 0,
+    "reused_cached": 5087,
+    "actual_tokens_used": 0,
+    "actual_cost_usd": 0.0
   },
   "supabase_upsert": {
-    "executed": false
+    "executed": true,
+    "legal_sources_upserted": 91,
+    "legal_authorities_upserted": 56,
+    "legal_vocabulary_upserted": 271,
+    "legal_knowledge_upserted": 5087
   },
   "per_source_extracted_counts": {
     "hindu-succession-act-1956": {
