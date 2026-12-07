@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BookOpen,
   Cpu,
@@ -17,7 +18,9 @@ import {
   Trash2,
 } from 'lucide-react'
 import { api } from './api'
+import { backendConfig } from './backend'
 import { apiFetch } from './byok'
+import AuthPage from './components/AuthPage'
 import Composer from './components/Composer'
 import { CasePanel, Drawer, Sources } from './components/Drawer'
 import LanguageIntroModal from './components/LanguageIntroModal'
@@ -27,9 +30,20 @@ import SettingsPanel, { type SettingsTab } from './components/SettingsPanel'
 import Sidebar from './components/Sidebar'
 import { getTopicMeta } from './icons'
 import { CHAT_COPY, detectLanguage, LANGUAGE_TAG, WELCOME_CONTENT } from './language'
+import { getSupabaseClient } from './supabase-session'
 import type { AgentWorkflow, Conversation, Detail, KnowledgeBase, Language, Message, Source, SafetyMessage, StreamEvent } from './types'
 
+function isSignedInSession(session: Session | null): session is Session {
+  return Boolean(session?.user && !session.user.is_anonymous && session.user.email)
+}
+
 export default function App(){
+  const cfg = useMemo(() => backendConfig(), [])
+  const isSupabaseMode = cfg.mode === 'supabase' && Boolean(cfg.url && cfg.key)
+  const [authStatus, setAuthStatus] = useState<'checking' | 'unauthenticated' | 'authenticated'>(
+    isSupabaseMode ? 'checking' : 'authenticated',
+  )
+  const [authSession, setAuthSession] = useState<Session | null>(null)
   const [items,setItems]=useState<Conversation[]>([]),[active,setActive]=useState(''),[detail,setDetail]=useState<Detail|null>(null)
   const [sidebar,setSidebar]=useState(false),[panel,setPanel]=useState<'case'|'sources'|'drafts'|'roleplay'|'settings'|null>(null),[sources,setSources]=useState<Source[]>([]),[sourceFocus,setSourceFocus]=useState<number|undefined>()
   const [settingsTab,setSettingsTab]=useState<SettingsTab>('devspace')
@@ -65,7 +79,41 @@ export default function App(){
     }else if(event.status==='running'||event.stage==='saving')setProgress(stageLabels[event.stage]||'Preparing your response…')
   }
   const stageLabels:Record<string,string>={saving:'Saving your message…',triage:'Checking what help you need…',intake:'Organising the facts…',research:'Searching saved legal sources…',assess_information:'Checking whether the sources cover your question…',web_research:'Researching the missing information…',web_search:'Searching official websites…',web_fetch:'Reading official pages and documents…',respond:'Preparing your response…',review:'Checking facts and citations…',revise:'Refining the response after review…',verify:'Finalising the checked response…'}
-  useEffect(()=>{if(initialized.current)return;initialized.current=true;void initialise()},[]); useEffect(()=>{if(detail?.messages.length)bottom.current?.scrollIntoView({behavior:'smooth'})},[detail?.messages,sending])
+  useEffect(() => {
+    if (!isSupabaseMode) return
+    const sb = getSupabaseClient(cfg.url!, cfg.key!)
+    let mounted = true
+    void sb.auth.getSession().then(({ data }) => {
+      if (!mounted) return
+      if (isSignedInSession(data.session)) {
+        setAuthSession(data.session)
+        setAuthStatus('authenticated')
+      } else {
+        setAuthSession(null)
+        setAuthStatus('unauthenticated')
+      }
+    })
+    const { data: { subscription } } = sb.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return
+      if (isSignedInSession(session)) {
+        setAuthSession(session)
+        setAuthStatus('authenticated')
+      } else {
+        initialized.current = false
+        setAuthSession(null)
+        setAuthStatus('unauthenticated')
+        setItems([])
+        setActive('')
+        setDetail(null)
+        setPanel(null)
+      }
+    })
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [isSupabaseMode, cfg.url, cfg.key])
+  useEffect(()=>{if(authStatus!=='authenticated'||initialized.current)return;initialized.current=true;void initialise()},[authStatus]); useEffect(()=>{if(detail?.messages.length)bottom.current?.scrollIntoView({behavior:'smooth'})},[detail?.messages,sending])
   useEffect(() => {
     if (!sending) return
     const timer = setInterval(() => {
@@ -206,6 +254,20 @@ export default function App(){
   function showDevspace(){showSettings('devspace')}
   async function retry(){const p=pending.current;if(!p||p.caseId!==active||sending)return;thinkingStartRef.current=Date.now();setElapsedThinking(0);setSending(true);setError('');try{await api.streamTurn(p.caseId,p.text,p.language,p.id,p.attachments,onProgress);const result=await api.detail(p.caseId);setDetail(d=>d?.conversation.id===p.caseId?result:d);pending.current=null;await refresh()}catch(e){const raw=(e as Error).message||'';const msg=raw.toLowerCase().includes('network')||raw.toLowerCase().includes('failed to fetch')?'Connection interrupted while streaming the response. Your message is saved; please retry.':raw;setError(msg)}finally{if(thinkingStartRef.current){setLastDuration(Math.max(1,Math.round((Date.now()-thinkingStartRef.current)/100)/10))};thinkingStartRef.current=null;setSending(false)}}
   async function speech(m:Message){const response=await apiFetch(`/api/conversations/${active}/messages/${m.id}/speech`,{method:'POST',credentials:'include',headers:{'X-CSRF-Token':decodeURIComponent(document.cookie.split('; ').find(x=>x.startsWith('nyay_csrf='))?.split('=')[1]||'')}});if(!response.ok){setError('Audio could not be created. The text answer is still available.');return}new Audio(URL.createObjectURL(await response.blob())).play()}
+  async function handleSignOut() {
+    if (!isSupabaseMode) return
+    const sb = getSupabaseClient(cfg.url!, cfg.key!)
+    await sb.auth.signOut()
+    initialized.current = false
+    setAuthSession(null)
+    setAuthStatus('unauthenticated')
+    setItems([])
+    setActive('')
+    setDetail(null)
+    setPanel(null)
+    setSidebar(false)
+    setError('')
+  }
   const isNewChat = !detail?.messages.length
   const messages=detail?.messages || []
   const copy = CHAT_COPY[language]
@@ -216,8 +278,31 @@ export default function App(){
     detail.messages.some(m => m.role === 'assistant' && m.status === 'complete') &&
     (Object.keys(detail.case_memory?.facts || {}).length > 0 || detail.messages.length >= 2)
   )
+  if (isSupabaseMode && authStatus === 'checking') {
+    return (
+      <div className="ns-auth-loading" role="status" aria-live="polite">
+        <svg width={18} height={18} viewBox="0 0 24 24" fill="none" className="ns-auth-spin" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="#4F46E5" strokeOpacity="0.25" strokeWidth="2.8" />
+          <path d="M21.5 12A9.5 9.5 0 0 0 12 2.5" stroke="#4F46E5" strokeWidth="2.8" strokeLinecap="round" />
+        </svg>
+        <span>Restoring your NyaySaathi AI session…</span>
+      </div>
+    )
+  }
+  if (isSupabaseMode && authStatus === 'unauthenticated') {
+    return (
+      <AuthPage
+        supabaseUrl={cfg.url!}
+        supabaseKey={cfg.key!}
+        onAuthenticated={(session) => {
+          setAuthSession(session)
+          setAuthStatus('authenticated')
+        }}
+      />
+    )
+  }
   return <div className="app-shell">
-    <Sidebar open={sidebar} items={items} active={active} onNew={makeNew} onSelect={select} onClose={()=>setSidebar(false)} onKnowledge={showKnowledge} onWorkflow={showWorkflow} onRename={renameCase} onDelete={deleteCase} onDevspace={devspace?showDevspace:undefined} onSettings={showSettings} isStreaming={sending} streamEvents={streamEvents}/>{sidebar&&<div className="scrim" onClick={()=>setSidebar(false)}/>}
+    <Sidebar open={sidebar} items={items} active={active} onNew={makeNew} onSelect={select} onClose={()=>setSidebar(false)} onKnowledge={showKnowledge} onWorkflow={showWorkflow} onRename={renameCase} onDelete={deleteCase} onDevspace={devspace?showDevspace:undefined} onSettings={showSettings} isStreaming={sending} streamEvents={streamEvents} userEmail={authSession?.user?.email} onSignOut={isSupabaseMode?handleSignOut:undefined}/>{sidebar&&<div className="scrim" onClick={()=>setSidebar(false)}/>}
     <main className={`chat-shell ${isNewChat ? 'welcome-mode' : ''}`}>
       <header className="topbar" lang={languageTag}>
         <button className="menu-button" onClick={()=>setSidebar(true)} aria-label="Open chat history"><Menu/></button>

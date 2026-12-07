@@ -61,7 +61,7 @@ export function getSupabaseClient(url: string, key: string): SupabaseClient {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: false,
+      detectSessionInUrl: true,
       storage: secureAuthStorage,
     },
   })
