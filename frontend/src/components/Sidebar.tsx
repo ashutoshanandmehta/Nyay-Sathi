@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEventHandler } from 'react'
 import { getTopicMeta } from '../icons'
-import type { Conversation, StreamEvent } from '../types'
+import type { Conversation, Language, StreamEvent } from '../types'
 import AgentFlowWidget from './AgentFlowWidget'
 
 export default function Sidebar({
@@ -31,6 +31,7 @@ export default function Sidebar({
   onSettings,
   isStreaming = false,
   streamEvents = [],
+  language = 'en',
   utilityLinks,
 }: {
   open: boolean
@@ -47,6 +48,7 @@ export default function Sidebar({
   onSettings?: (tab?: 'key' | 'knowledge' | 'workflow' | 'devspace') => void
   isStreaming?: boolean
   streamEvents?: StreamEvent[]
+  language?: Language
   utilityLinks?: {
     languageTag: string
     label: string
@@ -205,6 +207,7 @@ export default function Sidebar({
       <AgentFlowWidget
         isStreaming={isStreaming}
         events={streamEvents}
+        language={language}
         onOpenWorkflow={onWorkflow}
       />
 

@@ -1,12 +1,12 @@
 import {
+  BookOpen,
   CheckCircle2,
   FileSearch,
   Scale,
-  Search,
   Timer,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { StreamEvent } from '../types'
+import type { Language, StreamEvent } from '../types'
 
 export type PublicProgressStageId = 'understanding' | 'researching' | 'verifying' | 'preparing'
 
@@ -14,49 +14,132 @@ export interface AgentFlowWidgetProps {
   isStreaming: boolean
   events: StreamEvent[]
   activeStage?: string
+  language?: Language
   onOpenWorkflow?: () => void
 }
 
 interface StageDefinition {
   id: PublicProgressStageId
-  label: string
-  sublabel: string
-  icon: typeof Search
+  label: Record<Language, string>
+  messages: Record<Language, readonly string[]>
+  icon: typeof Scale
   color: string
+  progressPct: number
 }
 
 const PUBLIC_STAGES: StageDefinition[] = [
   {
     id: 'understanding',
-    label: 'Understanding your question',
-    sublabel: 'Reviewing your facts and timeline',
+    label: {
+      en: 'Reading details',
+      hi: 'बात समझ रहे हैं',
+      hinglish: 'Details samajh rahe hain',
+    },
+    messages: {
+      en: [
+        'Reading your situation carefully and noting key facts…',
+        'Checking your timeline, location & what matters most…',
+      ],
+      hi: [
+        'आपकी स्थिति और ज़रूरी बातें ध्यान से समझ रहे हैं…',
+        'समय-सीमा, राज्य और मुख्य तथ्यों को देख रहे हैं…',
+      ],
+      hinglish: [
+        'Aapki situation aur zaroori facts dhyaan se padh rahe hain…',
+        'Timeline, state aur key details note kar rahe hain…',
+      ],
+    },
     icon: FileSearch,
     color: '#0284c7',
+    progressPct: 28,
   },
   {
     id: 'researching',
-    label: 'Checking Indian laws',
-    sublabel: 'Looking up relevant statutes, procedures & helplines',
-    icon: Search,
+    label: {
+      en: 'Checking laws',
+      hi: 'कानून देख रहे हैं',
+      hinglish: 'Laws check ho rahe hain',
+    },
+    messages: {
+      en: [
+        'Opening relevant Indian Acts, rules & official portals…',
+        'Looking up your legal rights & practical remedies…',
+        'Checking official complaint routes & free legal aid…',
+      ],
+      hi: [
+        'संबंधित भारतीय कानून, नियम और आधिकारिक पोर्टल देख रहे हैं…',
+        'आपके कानूनी अधिकार और व्यावहारिक उपाय खोज रहे हैं…',
+        'आधिकारिक शिकायत प्रक्रिया और मुफ्त कानूनी सहायता देख रहे हैं…',
+      ],
+      hinglish: [
+        'Applicable Indian Acts, rules aur official portals dekh rahe hain…',
+        'Aapke legal rights aur practical remedies dhoondh rahe hain…',
+        'Official complaint process aur free legal aid check kar rahe hain…',
+      ],
+    },
+    icon: BookOpen,
     color: '#d97706',
+    progressPct: 58,
   },
   {
     id: 'verifying',
-    label: 'Verifying citations',
-    sublabel: 'Checking legal accuracy, dates & limitations',
+    label: {
+      en: 'Verifying rules',
+      hi: 'पुष्टि कर रहे हैं',
+      hinglish: 'Citations verify ho rahe hain',
+    },
+    messages: {
+      en: [
+        'Double-checking sections, deadlines & safety helplines…',
+        'Making sure every step is accurate and clearly grounded…',
+      ],
+      hi: [
+        'धाराओं, समय-सीमा और हेल्पलाइन नंबरों की पुष्टि कर रहे हैं…',
+        'यह सुनिश्चित कर रहे हैं कि हर जानकारी सटीक और भरोसेमंद हो…',
+      ],
+      hinglish: [
+        'Sections, deadlines aur safety helplines double-check kar rahe hain…',
+        'Ensure kar rahe hain ki har guidance accurate aur clear ho…',
+      ],
+    },
     icon: Scale,
     color: '#7c3aed',
+    progressPct: 82,
   },
   {
     id: 'preparing',
-    label: 'Preparing your guidance',
-    sublabel: 'Organizing clear next steps',
+    label: {
+      en: 'Drafting steps',
+      hi: 'मार्गदर्शन तैयार',
+      hinglish: 'Action plan ban raha hai',
+    },
+    messages: {
+      en: [
+        'Putting together your clear, step-by-step action plan…',
+        'Organizing checklists & next steps in plain language…',
+      ],
+      hi: [
+        'आपके लिए सरल, स्पष्ट और उपयोगी कदम तैयार कर रहे हैं…',
+        'दस्तावेज़ों की सूची और अगले कदम सजा रहे हैं…',
+      ],
+      hinglish: [
+        'Aapke liye clear, step-by-step action plan bana rahe hain…',
+        'Document checklist aur next steps simple language mein likh rahe hain…',
+      ],
+    },
     icon: CheckCircle2,
     color: '#16a34a',
+    progressPct: 96,
   },
 ]
 
-function mapToPublicStage(rawStage?: string): PublicProgressStageId {
+const HEADER_TITLE: Record<Language, string> = {
+  en: 'Guiding you',
+  hi: 'न्याय साथी',
+  hinglish: 'Guiding you',
+}
+
+export function mapToPublicStage(rawStage?: string): PublicProgressStageId {
   const s = (rawStage || '').toLowerCase()
   if (s === 'understanding' || s === 'saving' || s === 'routing' || s === 'context' || s === 'intake' || s === 'triage' || s === 'checks') {
     return 'understanding'
@@ -73,9 +156,35 @@ function mapToPublicStage(rawStage?: string): PublicProgressStageId {
   return 'researching'
 }
 
+export function getEngagingProgressCopy(
+  rawStage: string | undefined,
+  elapsedSeconds: number,
+  language: Language = 'en',
+): { stageId: PublicProgressStageId; label: string; message: string; stepNumber: number } {
+  const serverStage = mapToPublicStage(rawStage)
+  const serverIdx = PUBLIC_STAGES.findIndex(s => s.id === serverStage)
+  // Smoothly advance the citizen-facing phase if a single step takes several seconds,
+  // while never overshooting 'preparing' before completion.
+  const pacedIdx =
+    elapsedSeconds >= 11 ? 3 :
+    elapsedSeconds >= 6 ? 2 :
+    elapsedSeconds >= 2 ? 1 : 0
+  const effectiveIdx = Math.max(serverIdx >= 0 ? serverIdx : 0, pacedIdx)
+  const stage = PUBLIC_STAGES[Math.min(effectiveIdx, PUBLIC_STAGES.length - 1)]
+  const pool = stage.messages[language] || stage.messages.en
+  const messageIdx = Math.floor(elapsedSeconds / 3) % pool.length
+  return {
+    stageId: stage.id,
+    label: stage.label[language] || stage.label.en,
+    message: pool[messageIdx],
+    stepNumber: effectiveIdx + 1,
+  }
+}
+
 export default function AgentFlowWidget({
   isStreaming,
   events,
+  language = 'en',
 }: AgentFlowWidgetProps) {
   const [visible, setVisible] = useState(isStreaming)
   const [elapsed, setElapsed] = useState(0)
@@ -101,14 +210,16 @@ export default function AgentFlowWidget({
     }
   }, [isStreaming])
 
-  const activeStageId = useMemo<PublicProgressStageId>(() => {
+  const lastRawStage = useMemo(() => {
     if (!events.length) return 'understanding'
-    const last = events[events.length - 1]
-    return mapToPublicStage(last.stage)
+    return events[events.length - 1].stage
   }, [events])
 
-  const stageIndex = PUBLIC_STAGES.findIndex(s => s.id === activeStageId)
-  const activeStage = PUBLIC_STAGES[stageIndex >= 0 ? stageIndex : 0]
+  const copy = useMemo(
+    () => getEngagingProgressCopy(lastRawStage, elapsed, language),
+    [lastRawStage, elapsed, language],
+  )
+  const activeStage = PUBLIC_STAGES[copy.stepNumber - 1] || PUBLIC_STAGES[0]
   const Icon = activeStage.icon
 
   if (!visible) return null
@@ -122,7 +233,7 @@ export default function AgentFlowWidget({
       <div className="flowing-header">
         <div className="flowing-brand">
           <span className="flowing-pulse-dot" />
-          <span className="flowing-title">Research progress</span>
+          <span className="flowing-title">{HEADER_TITLE[language] || HEADER_TITLE.en}</span>
         </div>
         <div className="flowing-meta">
           {isStreaming && (
@@ -132,7 +243,7 @@ export default function AgentFlowWidget({
             </span>
           )}
           <span className="flowing-step-pill">
-            Step {stageIndex + 1} of {PUBLIC_STAGES.length}
+            {copy.stepNumber}/{PUBLIC_STAGES.length}
           </span>
         </div>
       </div>
@@ -150,20 +261,17 @@ export default function AgentFlowWidget({
 
         <div className="flowing-info">
           <div className="flowing-stage-name-row">
-            <span className="flowing-stage-name">{activeStage.label}</span>
-            <span
-              className="flowing-status-badge"
-              style={{
-                background: `${activeStage.color}25`,
-                color: activeStage.color,
-                borderColor: `${activeStage.color}45`,
-              }}
-            >
-              {activeStage.id === 'preparing' ? 'Finalizing' : 'In progress'}
-            </span>
+            <span className="flowing-stage-name">{copy.label}</span>
           </div>
-          <p className="flowing-detail-text">{activeStage.sublabel}</p>
+          <p className="flowing-detail-text">{copy.message}</p>
         </div>
+      </div>
+
+      <div className="flowing-progress-track" aria-hidden="true">
+        <div
+          className="flowing-progress-bar"
+          style={{ width: `${activeStage.progressPct}%`, background: activeStage.color }}
+        />
       </div>
     </div>
   )

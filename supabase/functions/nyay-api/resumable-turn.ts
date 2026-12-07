@@ -13,7 +13,13 @@ import type { StepObservation } from './observability.ts'
 import { buildSafetyEvent, classifyUrgentContext, detectIndiaContext } from './safety.ts'
 import { applyReviewVerdicts, assembleResolutionBlocks, authorizeCasePatches, EvidenceRegistry, mechanicalChecks, propagateDependencies } from './verification.ts'
 
-export interface TurnInput {content:string; language:Language; attachment_ids:string[]}
+export interface UserLocationHint {
+  city?: string
+  district?: string
+  state?: string
+  source?: 'browser_geolocation' | 'manual' | 'inferred_from_text'
+}
+export interface TurnInput {content:string; language:Language; attachment_ids:string[]; user_location?:UserLocationHint}
 export type TurnMemory = Awaited<ReturnType<DatabasePort['loadCaseMemory']>>
 export interface PreparedContext {
   memory: TurnMemory
@@ -25,6 +31,8 @@ export interface PreparedContext {
   attachments: Array<{id:string;filename:string;extracted_text:string;consent_status:string}>
   urgent: boolean
   safety?: Record<string, unknown>
+  currentLocation?: UserLocationHint | null
+  verifiedAuthorities?: RetrievedPassage[]
 }
 export interface TurnCheckpoint {
   input: TurnInput
@@ -222,9 +230,19 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
       }
       await advance('retrieve',{event:state.context.safety || {stage:'understanding',status:'complete',detail:'Understanding your question'}})
     } else if(job.stage==='retrieve') {
-      state.evidence=await retrieve(state.input.content)
+      const retrieved = await retrieve(state.input.content)
+      const authorityEvidence = (state.context!.verifiedAuthorities || []).filter(
+        a => !retrieved.some(p => p.passageId === a.passageId),
+      )
+      state.evidence = [...retrieved, ...authorityEvidence]
+      const loc = state.context!.currentLocation || null
+      const locationGuidanceRule = loc
+        ? `User current/mentioned location is ${[loc.city, loc.district, loc.state].filter(Boolean).join(', ')} (source: ${loc.source || 'user'}). Use the verified state/national authorities in evidence for actionable local portals, helplines, and official channels (never invent local police station phone numbers or street addresses). IMPORTANT: Do NOT assume the incident happened at the user's current location unless explicitly confirmed — explicitly ask whether the incident occurred there or somewhere else, because local police/court/revenue jurisdiction depends on where the incident/property occurred (while Zero FIR under BNSS S.173(1) and ERSS 112 can be initiated from anywhere).`
+        : 'If the question depends on local police station, court, tehsil, or state-specific rules and the user has not confirmed where the incident occurred, briefly ask for the state/city where the incident happened and mention they can optionally use the Share location button for state-specific portals.'
       await submitNext({stage:'primary',input:messageInput({
         user_message:state.input.content, language:state.input.language, region:state.context!.region,
+        current_user_location:loc,
+        location_guidance_rule:locationGuidanceRule,
         incident_date:state.context!.incidentDate, date_basis:dateBasis(),
         law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null, evidence:evidenceRegistry(state).entries,
         limitations:state.limitations,

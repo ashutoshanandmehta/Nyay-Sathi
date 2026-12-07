@@ -2,15 +2,16 @@ import type { Session } from '@supabase/supabase-js'
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import {
   BookOpen,
-  Cpu,
   FileText,
   Languages,
   Lock,
+  MapPin,
   Menu,
   MoreHorizontal,
   PanelRight,
   Pencil,
   Plus,
+  Scale,
   Search,
   ShieldCheck,
   Siren,
@@ -38,7 +39,29 @@ import { getTopicMeta } from './icons'
 import { CHAT_COPY, detectLanguage, LANGUAGE_TAG, WELCOME_CONTENT } from './language'
 import { getSupabaseClient } from './supabase-session'
 import { getSafeErrorMessage } from './errors'
+import { getEngagingProgressCopy } from './components/AgentFlowWidget'
+import { deriveCaseTitleFromQuery, isDefaultCaseTitle } from './utils/caseTitle'
 import type { AgentWorkflow, Conversation, Detail, KnowledgeBase, Language, Message, Source, SafetyMessage, StreamEvent } from './types'
+
+function buildEmptyDetail(conversation: Conversation): Detail {
+  return {
+    conversation,
+    messages: [],
+    safety_messages: [],
+    case_memory: {
+      version: 0,
+      domain: 'unknown',
+      facts: {},
+      contradictions: [],
+      unknowns: [],
+      actions_completed: [],
+      evidence: [],
+    },
+    summary: '',
+    attachments: [],
+    drafts: [],
+  }
+}
 
 type SignedInSession = Session & { user: Session['user'] & { email: string } }
 
@@ -229,6 +252,55 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   const restoreCaseId = useRef<string | undefined>(undefined)
   const workspaceClosed = useRef(false)
   const textDrafts = useRef(new Map<string, string>())
+  const pendingCreateRef = useRef<{ tempId: string; promise: Promise<Conversation> } | null>(null)
+  const [composerKey, setComposerKey] = useState('init')
+  const [userLocation, setUserLocation] = useState<{ city?: string; district?: string; state?: string; source?: 'browser_geolocation' | 'manual' } | null>(null)
+  const [locating, setLocating] = useState(false)
+
+  async function requestDeviceLocation() {
+    if (locating) return
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setError(language === 'hi'
+        ? 'इस ब्राउज़र में लोकेशन सेवा उपलब्ध नहीं है। आप सीधे अपने संदेश में शहर/राज्य लिख सकते हैं।'
+        : 'Location sharing is not supported in this browser. You can mention your city or state directly in chat.')
+      return
+    }
+    setLocating(true)
+    setError('')
+    try {
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          timeout: 8000,
+          maximumAge: 300_000,
+        })
+      })
+      // Reverse-geocode coarse city/state only; exact coordinates are immediately discarded and never sent to NyaySaathi
+      const resp = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(pos.coords.latitude.toFixed(3))}&lon=${encodeURIComponent(pos.coords.longitude.toFixed(3))}&zoom=10&addressdetails=1`,
+        { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(6000) },
+      )
+      if (!resp.ok) throw new Error('reverse_geocode_failed')
+      const geo = await resp.json() as { address?: Record<string, string> }
+      const addr = geo.address || {}
+      const city = addr.city || addr.town || addr.village || addr.county || addr.state_district || ''
+      const district = addr.state_district || addr.county || city
+      const state = addr.state || ''
+      if (!city && !state) throw new Error('location_unresolved')
+      setUserLocation({
+        ...(city ? { city } : {}),
+        ...(district ? { district } : {}),
+        ...(state ? { state } : {}),
+        source: 'browser_geolocation',
+      })
+    } catch {
+      setError(language === 'hi'
+        ? 'लोकेशन प्राप्त नहीं हो सकी। आप अपने संदेश में शहर और राज्य लिख सकते हैं।'
+        : 'Could not detect your location. You can type your city and state in your question instead.')
+    } finally {
+      setLocating(false)
+    }
+  }
   function onProgress(event:StreamEvent){
     setStreamEvents(prev=>[...prev,{...event,timestamp:new Date().toLocaleTimeString()}])
     if(event.type==='safety'&&event.content_id&&event.text&&event.request_id){
@@ -305,23 +377,26 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     const current = () => !workspaceClosed.current && loadSequence.current === sequence
     setRestoreStatus('loading')
     try {
-      const boot = await api.bootstrap()
+      const [boot, list] = await Promise.all([api.bootstrap(), api.list()])
       if (!current()) return
       setDevspace(Boolean(boot.devspace_enabled))
-      const list = await api.list()
-      if (!current()) return
       setItems(list)
       restoreCaseId.current = targetId ?? restoreCaseId.current ?? list[0]?.id
       if (!restoreCaseId.current) {
         const newChat = await api.create(language)
         if (!current()) return
-        restoreCaseId.current = newChat.id
-        setItems([...list, newChat])
+        setItems([newChat, ...list])
+        openCase(buildEmptyDetail(newChat))
+        setComposerKey(newChat.id)
+        restoreCaseId.current = undefined
+        setRestoreStatus('ready')
+        return
       }
       const restored = await api.detail(restoreCaseId.current)
       if (!current()) return
       if (restored.conversation.id !== restoreCaseId.current) throw new Error('Unexpected chat')
       openCase(restored)
+      setComposerKey(restored.conversation.id)
       restoreCaseId.current = undefined
       setRestoreStatus('ready')
     } catch {
@@ -329,7 +404,78 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     }
   }
   async function refresh(){const list=await api.list();setItems(list)}
-  async function makeNew(){if(restoreStatus!=='ready')return;try{const c=await api.create(language);await refresh();await select(c.id);setSidebar(false)}catch(e){setError(getSafeErrorMessage(e, language))}}
+  async function makeNew(){
+    if(restoreStatus!=='ready')return
+    // Avoid double-creating while a new-chat request is already in flight
+    if(active.startsWith('pending-')) {
+      setSidebar(false)
+      setPanel(null)
+      setError('')
+      return
+    }
+    const nowIso = new Date().toISOString()
+    const tempId = `pending-${crypto.randomUUID()}`
+    const tempConv: Conversation = {
+      id: tempId,
+      title: 'New case',
+      language,
+      created_at: nowIso,
+      updated_at: nowIso,
+    }
+    // Open the empty chat IMMEDIATELY (0ms UI latency)
+    setItems(prev => [tempConv, ...prev])
+    setSafety([])
+    setActive(tempId)
+    setDetail(buildEmptyDetail(tempConv))
+    setComposerKey(tempId)
+    setSidebar(false)
+    setPanel(null)
+    setError('')
+    setRoleplayHintOpen(false)
+
+    const createPromise = api.create(language)
+    pendingCreateRef.current = { tempId, promise: createPromise }
+    try {
+      const created = await createPromise
+      if (pendingCreateRef.current?.tempId === tempId) {
+        pendingCreateRef.current = null
+      }
+      if (workspaceClosed.current) return
+      // Migrate any keystrokes or attachments captured while creation was in flight
+      const typedDraft = textDrafts.current.get(tempId)
+      if (typedDraft !== undefined) {
+        textDrafts.current.set(created.id, typedDraft)
+        textDrafts.current.delete(tempId)
+      }
+      const pendingFiles = draftAttachments.current.get(tempId)
+      if (pendingFiles) {
+        draftAttachments.current.set(created.id, pendingFiles)
+        draftAttachments.current.delete(tempId)
+      }
+      setItems(prev => prev.map(item => item.id === tempId ? {
+        ...created,
+        title: isDefaultCaseTitle(item.title) ? created.title : item.title,
+        last_message: item.last_message ?? created.last_message,
+      } : item))
+      setActive(cur => cur === tempId ? created.id : cur)
+      setDetail(cur => cur && cur.conversation.id === tempId ? {
+        ...cur,
+        conversation: {
+          ...created,
+          title: isDefaultCaseTitle(cur.conversation.title) ? created.title : cur.conversation.title,
+        },
+      } : cur)
+      onChatOpened(created.id)
+    } catch (e) {
+      if (pendingCreateRef.current?.tempId === tempId) {
+        pendingCreateRef.current = null
+      }
+      setItems(prev => prev.filter(item => item.id !== tempId))
+      setActive(cur => cur === tempId ? '' : cur)
+      setDetail(cur => cur && cur.conversation.id === tempId ? null : cur)
+      setError(getSafeErrorMessage(e, language))
+    }
+  }
   function openCase(d: Detail) {
     setSafety(d.safety_messages || [])
     setActive(d.conversation.id)
@@ -340,6 +486,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     onChatOpened(d.conversation.id)
   }
   async function select(id: string, fromSavedLink = false) {
+    if (id.startsWith('pending-')) return
     const sequence = ++loadSequence.current
     const current = () => !workspaceClosed.current && loadSequence.current === sequence
     if (fromSavedLink) {
@@ -352,6 +499,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
       if (!current()) return
       if (d.conversation.id !== id) throw new Error('Unexpected chat')
       openCase(d)
+      setComposerKey(d.conversation.id)
       setError('')
       setRestoreStatus('ready')
     } catch (e) {
@@ -363,19 +511,62 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   async function send(text:string, files: string[] = []){
     if(!active||sending)return false
     const activeLang = languageChosen ? language : detectLanguage(text) ?? language
-    const cid=active, req=crypto.randomUUID()
+    let cid = active
+    const req = crypto.randomUUID()
     thinkingStartRef.current = Date.now()
     setElapsedThinking(0)
-    setSending(true);setProgress('Understanding your question…');setError('')
+    setSending(true);setProgress('');setError('')
     setStreamEvents([{stage:'understanding',status:'running'}])
-    pending.current={text,id:req,caseId:cid,language:activeLang,attachments:files}
+
+    // Optimistically auto-name the case from the user's first query (0ms feedback)
+    const currentConv = items.find(c => c.id === cid) || detail?.conversation
+    const shouldAutoTitle = isDefaultCaseTitle(currentConv?.title)
+    const derivedTitle = shouldAutoTitle ? deriveCaseTitleFromQuery(text) : null
+    const snippet = text.trim().replace(/\s+/g, ' ').slice(0, 90)
+    setItems(prev => prev.map(item => item.id === cid ? {
+      ...item,
+      ...(derivedTitle ? { title: derivedTitle } : {}),
+      last_message: snippet,
+      updated_at: new Date().toISOString(),
+    } : item))
+    if (derivedTitle) {
+      setDetail(d => d && d.conversation.id === cid ? {
+        ...d,
+        conversation: { ...d.conversation, title: derivedTitle },
+      } : d)
+    }
+
     const optimistic:Message={id:req,role:'user',content:text,status:'sending',created_at:new Date().toISOString(),metadata:{attachment_ids:files}}
     setDetail(d=>d?{...d,messages:[...d.messages,optimistic]}:d)
+
+    // If user hit Send while optimistic New chat creation is still in flight, wait for real ID seamlessly
+    if (cid.startsWith('pending-') && pendingCreateRef.current?.tempId === cid) {
+      try {
+        const created = await pendingCreateRef.current.promise
+        cid = created.id
+      } catch (e) {
+        setError(getSafeErrorMessage(e, activeLang, 'turn_failed'))
+        setSending(false)
+        thinkingStartRef.current = null
+        return false
+      }
+    }
+
+    pending.current={text,id:req,caseId:cid,language:activeLang,attachments:files}
+    if (derivedTitle) {
+      void api.rename(cid, derivedTitle).catch(() => undefined)
+    }
     try{
-      await api.streamTurn(cid,text,activeLang,req,files,onProgress)
+      await (userLocation
+        ? api.streamTurn(cid,text,activeLang,req,files,onProgress,0,userLocation)
+        : api.streamTurn(cid,text,activeLang,req,files,onProgress))
       pending.current=null
       draftAttachments.current.delete(cid)
-      const result=await api.detail(cid);setDetail(d=>d?.conversation.id===cid?result:d)
+      const result=await api.detail(cid)
+      if (derivedTitle && isDefaultCaseTitle(result.conversation.title)) {
+        result.conversation = { ...result.conversation, title: derivedTitle }
+      }
+      setDetail(d=>d?.conversation.id===cid?result:d)
       await refresh();return true
     }catch(e){
       if (!textDrafts.current.get(cid)) textDrafts.current.set(cid, text)
@@ -426,7 +617,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     (Object.keys(detail.case_memory?.facts || {}).length > 0 || detail.messages.length >= 2)
   )
   return <div className="app-shell" hidden={!visible}>
-    <Sidebar open={sidebar} items={items} active={active} onNew={makeNew} onSelect={select} onClose={()=>setSidebar(false)} onKnowledge={showKnowledge} onWorkflow={showWorkflow} onRename={renameCase} onDelete={deleteCase} onDevspace={devspace?showDevspace:undefined} onSettings={showSettings} isStreaming={sending} streamEvents={streamEvents}
+    <Sidebar open={sidebar} items={items} active={active} onNew={makeNew} onSelect={select} onClose={()=>setSidebar(false)} onKnowledge={showKnowledge} onWorkflow={showWorkflow} onRename={renameCase} onDelete={deleteCase} onDevspace={devspace?showDevspace:undefined} onSettings={showSettings} isStreaming={sending} streamEvents={streamEvents} language={language}
       utilityLinks={{ languageTag, cases: CASES_COPY[language].title, account: utilityCopy.account, help: utilityCopy.help, label: utilityCopy.navigation, onNavigate: navigateFromChat }} />
     {sidebar&&<div className="scrim" onClick={()=>setSidebar(false)}/>}
     <main className={`chat-shell ${isNewChat ? 'welcome-mode' : ''}`}>
@@ -450,6 +641,29 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
           <span>{copy.subtitle}</span>
         </div>
         <div className="top-actions">
+          {userLocation ? (
+            <button
+              type="button"
+              className="location-pill active"
+              onClick={() => setUserLocation(null)}
+              title="Shared coarse location for state-specific legal portals (click to clear). NyaySaathi still confirms where the incident occurred."
+            >
+              <MapPin size={14} aria-hidden="true" />
+              <span>{[userLocation.city, userLocation.state].filter(Boolean).join(', ')}</span>
+              <span aria-hidden="true">×</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="location-pill"
+              disabled={locating}
+              onClick={() => void requestDeviceLocation()}
+              title="Optionally share your city/state for local legal portals and helplines"
+            >
+              <MapPin size={14} aria-hidden="true" />
+              <span>{locating ? (language === 'hi' ? 'खोज रहे हैं…' : 'Locating…') : (language === 'hi' ? 'लोकेशन जोड़ें' : 'Add location')}</span>
+            </button>
+          )}
           <div className="language-pill" title="Response language / भाषा">
             <Languages size={15} aria-hidden="true" color="var(--jade-ink)" style={{ cursor: 'pointer' }} onClick={() => setLanguageModal('open')} />
             <select aria-label="Response language" value={language} onChange={e=>handleLanguageSelect(e.target.value as Language)}>
@@ -541,30 +755,34 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
             </div>
           </div>
         ))}
-        {sending&&(
-          <div className="thinking" role="status">
-            <span className="thinking-pulse-track" aria-hidden="true">
-              <span className="thinking-dot" />
-              <span className="thinking-dot" />
-              <span className="thinking-dot" />
-            </span>
-            <span className="thinking-stage-wrap">
-              {progress.toLowerCase().includes('research')||progress.toLowerCase().includes('retriev')?(
-                <Search size={13} aria-hidden="true" />
-              ):progress.toLowerCase().includes('review')||progress.toLowerCase().includes('verif')?(
-                <ShieldCheck size={13} aria-hidden="true" />
-              ):progress.toLowerCase().includes('rule')||progress.toLowerCase().includes('context')?(
-                <BookOpen size={13} aria-hidden="true" />
-              ):(
-                <Cpu size={13} aria-hidden="true" />
-              )}
-              <span>{progress}</span>
-              <span className="thinking-timer-badge">⏱️ {elapsedThinking}s</span>
-            </span>
-          </div>
-        )}{error&&<div className="inline-error" role="alert">{error}</div>}<div ref={bottom}/>
+        {sending&&(() => {
+          const lastStage = streamEvents.length ? streamEvents[streamEvents.length - 1].stage : 'understanding'
+          const liveCopy = getEngagingProgressCopy(lastStage, elapsedThinking, language)
+          return (
+            <div className="thinking" role="status">
+              <span className="thinking-pulse-track" aria-hidden="true">
+                <span className="thinking-dot" />
+                <span className="thinking-dot" />
+                <span className="thinking-dot" />
+              </span>
+              <span className="thinking-stage-wrap">
+                {liveCopy.stageId === 'researching' ? (
+                  <BookOpen size={14} aria-hidden="true" />
+                ) : liveCopy.stageId === 'verifying' ? (
+                  <ShieldCheck size={14} aria-hidden="true" />
+                ) : liveCopy.stageId === 'understanding' ? (
+                  <Search size={14} aria-hidden="true" />
+                ) : (
+                  <Scale size={14} aria-hidden="true" />
+                )}
+                <span>{liveCopy.message}</span>
+                <span className="thinking-timer-badge">⏱️ {elapsedThinking}s</span>
+              </span>
+            </div>
+          )
+        })()}{error&&<div className="inline-error" role="alert">{error}</div>}<div ref={bottom}/>
       </div></section>
-      <Composer key={active} conversationId={active} welcome={isNewChat} language={language} disabled={sending||!active||changingChat}
+      <Composer key={composerKey} conversationId={active.startsWith('pending-') ? '' : active} welcome={isNewChat} language={language} disabled={sending||!active||changingChat}
         initial={textDrafts.current.get(active)} initialAttachments={draftAttachments.current.get(active)} suspended={!visible || changingChat}
         onDraftChange={value => { if (active) textDrafts.current.set(active, value) }}
         onSend={send}

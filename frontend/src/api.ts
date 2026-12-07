@@ -195,15 +195,33 @@ export const api = {
     ? (await call<{turn:ResumableStatus|null}>(turnPath(id,'active'))).turn : null,
   resumeTurn: followTurn,
   cancelTurn: (id:string,request:string) => call(`${turnPath(id,request)}/cancel`,{method:'POST'}),
-  streamTurn: async (id:string, content:string, language:Language, requestId:string, attachmentIds:string[], progress:(event:StreamEvent)=>void, afterSeq=0) => {
+  streamTurn: async (
+    id:string,
+    content:string,
+    language:Language,
+    requestId:string,
+    attachmentIds:string[],
+    progress:(event:StreamEvent)=>void,
+    afterSeq=0,
+    userLocation?: { city?: string; district?: string; state?: string; source?: 'browser_geolocation' | 'manual' } | null,
+  ) => {
+    const turnBody = {
+      content,
+      language,
+      request_id: requestId,
+      attachment_ids: attachmentIds,
+      ...(userLocation && (userLocation.city || userLocation.district || userLocation.state)
+        ? { user_location: userLocation }
+        : {}),
+    }
     if (backendConfig().mode === 'supabase') {
       await call(`/api/conversations/${id}/turns`,{
-        method:'POST',body:JSON.stringify({content,language,request_id:requestId,attachment_ids:attachmentIds}),
+        method:'POST',body:JSON.stringify(turnBody),
       })
       return followTurn(id, requestId, progress, afterSeq)
     }
     const query = afterSeq > 0 ? `?after_seq=${afterSeq}` : ''
-    const response = await apiFetch(`/api/conversations/${id}/turns/stream${query}`, {method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(csrf()),...(afterSeq > 0 ? {'Last-Event-ID': String(afterSeq)} : {})},body:JSON.stringify({content,language,request_id:requestId,attachment_ids:attachmentIds})})
+    const response = await apiFetch(`/api/conversations/${id}/turns/stream${query}`, {method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(csrf()),...(afterSeq > 0 ? {'Last-Event-ID': String(afterSeq)} : {})},body:JSON.stringify(turnBody)})
     if(!response.ok || !response.body) throw new Error('Could not start this turn. Please retry.')
     const reader=response.body.getReader(), decoder=new TextDecoder();let buffer='',completed=false,lastSeq=afterSeq,activeExecId:string|null=null;const seenRevisions=new Set<string>()
     while(true){const {done,value}=await reader.read();buffer+=decoder.decode(value,{stream:!done});let index:number

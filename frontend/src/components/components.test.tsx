@@ -290,7 +290,7 @@ describe('sidebar case actions',()=>{
     expect(onSettings).toHaveBeenCalledWith('key')
   })
 
-  it('renders clean Research progress without raw agent traces, tool names, or Flowinggg branding',()=>{
+  it('renders clean Guiding you progress without raw agent traces, tool names, or Flowinggg branding',()=>{
     cleanup()
     const events = [
       {stage:'saving',status:'running'},
@@ -298,8 +298,8 @@ describe('sidebar case actions',()=>{
       {stage:'revision',status:'running',warning:'Verifier flagged repair → Feedback loop'}
     ]
     render(<AgentFlowWidget isStreaming={true} events={events}/>)
-    expect(screen.getByText('Research progress')).toBeInTheDocument()
-    expect(screen.getByText('Verifying citations')).toBeInTheDocument()
+    expect(screen.getByText('Guiding you')).toBeInTheDocument()
+    expect(screen.getByText('Verifying rules')).toBeInTheDocument()
     expect(screen.queryByText('Flowinggg')).toBeNull()
     expect(screen.queryByText(/Trace/)).toBeNull()
     expect(screen.queryByText(/legal_hybrid_search/)).toBeNull()
@@ -308,7 +308,7 @@ describe('sidebar case actions',()=>{
 
     cleanup()
     render(<AgentFlowWidget isStreaming={false} events={[]}/>)
-    expect(screen.queryByText('Research progress')).toBeNull()
+    expect(screen.queryByText('Guiding you')).toBeNull()
   })
 
   it('maps internal stage names cleanly to citizen-friendly progress labels',()=>{
@@ -317,8 +317,8 @@ describe('sidebar case actions',()=>{
       {stage:'routing', status:'complete', route:'fast'},
       {stage:'applicability', status:'running', detail:'Internal check'}
     ]}/>)
-    expect(screen.getByText('Verifying citations')).toBeInTheDocument()
-    expect(screen.getByText('Step 3 of 4')).toBeInTheDocument()
+    expect(screen.getByText('Verifying rules')).toBeInTheDocument()
+    expect(screen.getByText('3/4')).toBeInTheDocument()
     expect(screen.queryByText('Internal check')).toBeNull()
     expect(screen.queryByText('Research')).toBeNull()
   })

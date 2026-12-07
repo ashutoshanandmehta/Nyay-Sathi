@@ -22,6 +22,7 @@ interface Dependencies {
   scheduleSecret:string
   webhookSecret:string
   runtime?:RuntimeConfig
+  autoTitle?:(owner:string, chat:string, content:string)=>Promise<void>
 }
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const requestId=/^[A-Za-z0-9_-]{1,100}$/
@@ -128,7 +129,21 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
             body.attachment_ids.some((x:unknown)=>typeof x!=='string' || !uuid.test(x))) {
           return json({detail:'Invalid turn input'},422)
         }
-        const payload:TurnInput={content:body.content.trim(),language:body.language,attachment_ids:[...new Set<string>(body.attachment_ids)].sort()}
+        const rawLoc = body.user_location && typeof body.user_location === 'object' ? body.user_location as Record<string, unknown> : null
+        const cleanLocField = (v: unknown) => typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, 80) : undefined
+        const userLocation = rawLoc ? {
+          city: cleanLocField(rawLoc.city),
+          district: cleanLocField(rawLoc.district),
+          state: cleanLocField(rawLoc.state),
+          source: rawLoc.source === 'browser_geolocation' || rawLoc.source === 'manual' ? rawLoc.source : undefined,
+        } : undefined
+        const hasValidLoc = Boolean(userLocation && (userLocation.city || userLocation.district || userLocation.state))
+        const payload:TurnInput={
+          content:body.content.trim(),
+          language:body.language,
+          attachment_ids:[...new Set<string>(body.attachment_ids)].sort(),
+          ...(hasValidLoc ? { user_location: userLocation } : {}),
+        }
         // Freeze model settings and reserve bounded Standard-priced work. Terminal
         // settlement releases unused budget; ambiguous calls retain a per-call reserve.
         const result=await deps.rpc<VisibleTurn & {error?:string}>('nyay_resume_admit',{
@@ -137,6 +152,9 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
         })
         if(result.error) return json({detail:result.error},
           result.error==='not_found'?404:result.error==='budget'?429:409)
+        if (deps.autoTitle) {
+          deps.autoTitle(owner.id, chat, payload.content).catch(() => undefined)
+        }
         const triggerWorker = () => {
           const runWorker = async () => {
             try {

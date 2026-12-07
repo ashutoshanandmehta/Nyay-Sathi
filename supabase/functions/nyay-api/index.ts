@@ -21,6 +21,85 @@ declare const Deno: {
   serve(handler: (req: Request) => Promise<Response> | Response): void
 }
 
+const DEFAULT_CASE_TITLES = new Set(['', 'new case', 'new chat', 'untitled case', 'untitled chat'])
+const LEADING_TITLE_FILLER_RE =
+  /^(?:(?:hi|hello|hey|namaste|namaskar|sir|madam|dear|please|pls|plz|kindly|help(?:\s+me)?(?:\s+with)?|i\s+(?:need|want)\s+help(?:\s+with)?|can\s+you\s+(?:please\s+)?(?:tell\s+me|help\s+me(?:\s+with)?|explain)|what\s+should\s+i\s+do\s+(?:about|if)?|mujhe\s+(?:madad\s+chahiye|bataiye|batao|janna\s+hai)|kya\s+aap\s+bata\s+sakte\s+hain|नमस्ते|नमस्कार|कृपया(?:\s+बताएं|\s+बताइए|\s+मदद\s+करें)?|मुझे\s+(?:बताइए|बताएं|जानना\s+है|मदद\s+चाहिए))[\s,.:;!?-]+)+/iu
+
+function deriveCaseTitleFromQuery(rawQuery: string, maxLength = 52): string {
+  const normalized = (rawQuery || '').replace(/\s+/g, ' ').replace(/^["'“”‘’(\[]+|["'“”‘’)\]]+$/g, '').trim()
+  if (!normalized) return 'Legal inquiry'
+  const stripped = normalized.replace(LEADING_TITLE_FILLER_RE, '').replace(/^[,\-–—:;!?.]+\s*/, '').replace(/[?!.।]+$/u, '').trim()
+  let candidate = stripped.length >= 4 ? stripped : normalized.replace(/[?!.।]+$/u, '').trim()
+  if (!candidate) return 'Legal inquiry'
+  if (/^[a-z]/.test(candidate)) candidate = candidate[0].toUpperCase() + candidate.slice(1)
+  if (candidate.length <= maxLength) return candidate
+  const slice = candidate.slice(0, maxLength - 1)
+  const lastSpace = slice.lastIndexOf(' ')
+  const cut = lastSpace >= Math.floor(maxLength * 0.55) ? slice.slice(0, lastSpace) : slice
+  return `${cut.replace(/[,;:\-–—]+$/, '').trim()}…`
+}
+
+function inferLocationFromQueryText(text: string): { city?: string; district?: string; state?: string; source: 'inferred_from_text' } | null {
+  const q = (text || '').toLowerCase()
+  const upCities: ReadonlyArray<[RegExp, string]> = [
+    [/\b(?:iit\s+kanpur|kanpur)\b|कानपुर/u, 'Kanpur'],
+    [/\blucknow\b|लखनऊ/u, 'Lucknow'],
+    [/\b(?:varanasi|banaras|kashi)\b|वाराणसी|बनारस/u, 'Varanasi'],
+    [/\b(?:prayagraj|allahabad)\b|प्रयागराज|इलाहाबाद/u, 'Prayagraj'],
+    [/\bgorakhpur\b|गोरखपुर/u, 'Gorakhpur'],
+    [/\bagra\b|आगरा/u, 'Agra'],
+    [/\b(?:noida|greater\s+noida|ghaziabad|meerut|bareilly|aligarh|jhansi|ayodhya|mathura)\b/u, ''],
+  ]
+  for (const [rx, city] of upCities) {
+    if (rx.test(q)) return { ...(city ? { city, district: city } : {}), state: 'Uttar Pradesh', source: 'inferred_from_text' }
+  }
+  if (/\b(?:uttar\s+pradesh|up\s+police|up\s+revenue|bhulekh|khatauni|jansunwai)\b|उत्तर\s+प्रदेश/u.test(q)) {
+    return { state: 'Uttar Pradesh', source: 'inferred_from_text' }
+  }
+  const biharCities: ReadonlyArray<[RegExp, string]> = [
+    [/\b(?:iit\s+patna|patna)\b|पटना/u, 'Patna'],
+    [/\bgaya\b|गया/u, 'Gaya'],
+    [/\bmuzaffarpur\b|मुजफ्फरपुर/u, 'Muzaffarpur'],
+    [/\bbhagalpur\b|भागलपुर/u, 'Bhagalpur'],
+    [/\bdarbhanga\b|दरभंगा/u, 'Darbhanga'],
+  ]
+  for (const [rx, city] of biharCities) {
+    if (rx.test(q)) return { city, district: city, state: 'Bihar', source: 'inferred_from_text' }
+  }
+  if (/\b(?:bihar|jamabandi|parimarjan|lok\s+shikayat|rtps)\b|बिहार/u.test(q)) {
+    return { state: 'Bihar', source: 'inferred_from_text' }
+  }
+  const otherCities: ReadonlyArray<[RegExp, string, string]> = [
+    [/\b(?:new\s+delhi|delhi|iit\s+delhi)\b|दिल्ली/u, 'Delhi', 'Delhi'],
+    [/\b(?:mumbai|pune|nagpur|thane|iit\s+bombay)\b|मुंबई|पुणे/u, 'Mumbai', 'Maharashtra'],
+    [/\b(?:bengaluru|bangalore)\b|बेंगलुरु/u, 'Bengaluru', 'Karnataka'],
+    [/\b(?:chennai|iit\s+madras)\b/u, 'Chennai', 'Tamil Nadu'],
+    [/\b(?:kolkata|howrah)\b/u, 'Kolkata', 'West Bengal'],
+    [/\b(?:hyderabad)\b/u, 'Hyderabad', 'Telangana'],
+    [/\b(?:jaipur|jodhpur)\b/u, 'Jaipur', 'Rajasthan'],
+    [/\b(?:ahmedabad|surat|vadodara)\b/u, 'Ahmedabad', 'Gujarat'],
+  ]
+  for (const [rx, city, state] of otherCities) {
+    if (rx.test(q)) return { city, district: city, state, source: 'inferred_from_text' }
+  }
+  return null
+}
+
+function inferAuthorityCategoryFromText(text: string): string | null {
+  const q = (text || '').toLowerCase()
+  if (/\b(?:fir|police|arrest|thana|bail|assault|theft|robbery|bribe|harass)\b|पुलिस|थाना|एफआईआर|गिरफ्तार/u.test(q)) return 'police_emergency'
+  if (/\b(?:upi|cyber|scam|otp|phishing|fraud|loan\s+app)\b|धोखाधड़ी|साइबर/u.test(q)) return 'cyber_fraud'
+  if (/\b(?:domestic\s+violence|dowry|wife|husband|child|pocso|mahila)\b|घरेलू\s+हिंसा|दहेज/u.test(q)) return 'women_child'
+  if (/\b(?:land|property|encroach|mutation|khatauni|jamabandi|kabza|partition|tehsil|sdm|rera)\b|जमीन|खतौनी|जमाबंदी|कब्जा|दाखिल/u.test(q)) return 'revenue_land'
+  if (/\b(?:salary|wage|epf|gratuity|pf|employer|labour|contractor|posh)\b|वेतन|मजदूरी|ठेकेदार/u.test(q)) return 'labour'
+  if (/\b(?:consumer|refund|defective|ecommerce|amazon|flipkart|ejagriti|coaching|hospital)\b|उपभोक्ता|रिफंड/u.test(q)) return 'consumer'
+  if (/\b(?:ration|pension|mgnrega|ayushman|pm-kisan|aadhaar|certificate)\b|राशन|पेंशन|आधार/u.test(q)) return 'welfare_ration'
+  if (/\b(?:bank|ombudsman|credit\s+card|debit\s+card|recovery\s+agent|insurance)\b|बैंक|लोकपाल/u.test(q)) return 'banking_finance'
+  if (/\b(?:electricity|meter|discom|bijli)\b|बिजली/u.test(q)) return 'electricity_utility'
+  if (/\b(?:legal\s+aid|free\s+lawyer|nalsa|dlsa|lok\s+adalat)\b|मुफ्त\s+वकील/u.test(q)) return 'legal_aid'
+  return null
+}
+
 function createSupabaseDatabaseAdapter(supabaseUrl: string, serviceRoleKey: string, anonKey: string): DatabasePort {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -96,7 +175,47 @@ function createSupabaseDatabaseAdapter(supabaseUrl: string, serviceRoleKey: stri
       let q = admin.from('nyay_conversations').select('*').eq('owner_id', ownerId)
       if (caseId) q = q.eq('case_id', caseId)
       const { data } = await q.order('updated_at', { ascending: false })
-      return data || []
+      const rows = (data || []) as Array<Record<string, unknown>>
+      if (rows.length === 0) return rows
+      const convIds = rows.map(r => String(r.id))
+      const { data: msgRows } = await admin
+        .from('nyay_messages')
+        .select('conversation_id,role,content,created_at')
+        .eq('owner_id', ownerId)
+        .in('conversation_id', convIds)
+        .order('created_at', { ascending: false })
+        .limit(Math.min(convIds.length * 6, 200))
+      const latestByConv = new Map<string, string>()
+      const firstUserByConv = new Map<string, string>()
+      for (const m of (msgRows || []) as Array<{ conversation_id: string; role: string; content: string }>) {
+        const cid = String(m.conversation_id)
+        const snippet = String(m.content || '').replace(/\s+/g, ' ').trim().slice(0, 90)
+        if (snippet && !latestByConv.has(cid)) {
+          latestByConv.set(cid, snippet)
+        }
+        if (m.role === 'user' && snippet) {
+          firstUserByConv.set(cid, String(m.content || ''))
+        }
+      }
+      return rows.map(r => {
+        const cid = String(r.id)
+        const currentTitle = String(r.title || '')
+        const firstUserMsg = firstUserByConv.get(cid)
+        let title = currentTitle
+        if (DEFAULT_CASE_TITLES.has(currentTitle.trim().toLowerCase()) && firstUserMsg) {
+          title = deriveCaseTitleFromQuery(firstUserMsg)
+          void admin
+            .from('nyay_conversations')
+            .update({ title })
+            .eq('id', cid)
+            .eq('owner_id', ownerId)
+        }
+        return {
+          ...r,
+          title,
+          last_message: latestByConv.get(cid) || null,
+        }
+      })
     },
 
     async getConversation(ownerId: string, conversationId: string) {
@@ -1085,6 +1204,23 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
     runtime,
     retrieve,
     authenticate:db.authenticate,
+    async autoTitle(owner, chat, content) {
+      const { data } = await admin
+        .from('nyay_conversations')
+        .select('title')
+        .eq('id', chat)
+        .eq('owner_id', owner)
+        .maybeSingle()
+      const currentTitle = String(data?.title || '')
+      if (DEFAULT_CASE_TITLES.has(currentTitle.trim().toLowerCase())) {
+        const derived = deriveCaseTitleFromQuery(content)
+        await admin
+          .from('nyay_conversations')
+          .update({ title: derived, updated_at: new Date().toISOString() })
+          .eq('id', chat)
+          .eq('owner_id', owner)
+      }
+    },
     rpc:async <T>(name:string,args?:Record<string,unknown>) => checked(await admin.rpc(name,args)) as T,
     async read(owner,chat,requestId) {
       let query=admin.from('nyay_turn_executions')
@@ -1135,9 +1271,58 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
         staged_patches:memoryRow?.staged_patches || [],case_proposals:memoryRow?.case_proposals || [],
         quality_review_consent:Boolean(memoryRow?.quality_review_consent),
       }
+      const textLoc = inferLocationFromQueryText(input.content)
+      const currentLocation = textLoc || input.user_location || null
+      const effectiveRegion =
+        (caseRow.jurisdiction && caseRow.jurisdiction !== 'India' ? caseRow.jurisdiction : null) ||
+        currentLocation?.state ||
+        null
+
+      // Fetch verified official authorities (state + national) from public.legal_authorities
+      // so state-specific portals/helplines are grounded evidence that passes verification!
+      const authCategory = inferAuthorityCategoryFromText(input.content)
+      const authRows = (await admin.rpc('legal_lookup_authorities', {
+        p_category: authCategory,
+        p_state: currentLocation?.state || effectiveRegion || null,
+        p_district: currentLocation?.district || currentLocation?.city || null,
+        p_limit: 4,
+      }).then(r => (r.error ? [] : (r.data || []))).catch(() => [])) as Array<Record<string, unknown>>
+
+      const verifiedAuthorities = authRows
+        .filter(a => typeof a.official_url === 'string' && String(a.official_url).startsWith('https://'))
+        .map(a => {
+          const phones = Array.isArray(a.phone_numbers) && a.phone_numbers.length
+            ? `Helpline: ${(a.phone_numbers as string[]).join(', ')}. `
+            : ''
+          const svcs = Array.isArray(a.services) && a.services.length
+            ? `Services: ${(a.services as string[]).join('; ')}. `
+            : ''
+          const offline = a.offline_channel ? `Offline channel: ${String(a.offline_channel)}. ` : ''
+          return {
+            passageId: String(a.authority_id),
+            documentId: 'verified-legal-authorities-v2',
+            title: String(a.name || 'Verified Official Authority'),
+            text: `${phones}${svcs}${offline}Official portal: ${String(a.official_url)}. Jurisdiction: ${String(a.jurisdiction || a.state || 'India')}.`.slice(0, 2800),
+            locator: String(a.district ? `${a.state} — ${a.district}` : (a.state || 'India')),
+            officialUrl: String(a.official_url),
+            authority: String(a.name || 'Official Authority'),
+            region: String(a.state || 'India'),
+            validFrom: '2026-01-01',
+            validUntil: null,
+            dateIndependent: true,
+            version: 'v2.0',
+            acquiredAt: String(a.last_verified_at || new Date().toISOString()),
+            reviewState: 'approved' as const,
+            limitations: ['Verified official portal/helpline; confirm local police station/court jurisdiction based on where the incident occurred.'],
+            relatedPassageIds: [],
+          }
+        })
+
       return {
         memory, requestId:turn.request_id,
-        region:caseRow.jurisdiction==='India' ? null : caseRow.jurisdiction,
+        region:effectiveRegion,
+        currentLocation,
+        verifiedAuthorities,
         incidentDate:caseRow.incident_date,asOfDate:new Date().toISOString().slice(0,10),
         priorMessages:(checked(historyResult) || []).reverse().map(m=>({...m,content:m.content.slice(0,1600)})),
         attachments:(checked(docsResult) || []).map(d=>({...d,extracted_text:d.extracted_text.slice(0,2500)})),
