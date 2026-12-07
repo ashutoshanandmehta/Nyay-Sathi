@@ -1,0 +1,3110 @@
+[
+  {
+    "id": "L01",
+    "query": "पड़ोसी ने मेरे खेत की मेड़ काटकर जमीन हड़प ली है, क्या करूँ?",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-10-15",
+    "category": "land_encroachment",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "encroachment",
+      "section 24",
+      "demarcation",
+      "specific relief",
+      "134"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L02",
+    "query": "hamar khet par padosi kabza kar lelak bihar me kaha shikayat kari",
+    "language": "maithili",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-09-10",
+    "category": "land_encroachment",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "bldr",
+      "dclr",
+      "encroachment",
+      "jamabandi"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L03",
+    "query": "पिता की मृत्यु 2003 में हुई थी, क्या शादीशुदा बेटी को पैतृक संपत्ति में बराबर हिस्सा मिलेगा?",
+    "language": "hi",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "ancestral_daughter",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "vineeta sharma",
+      "section 6",
+      "daughter",
+      "coparcener",
+      "hindu succession"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L04",
+    "query": "UP में खेती की जमीन में क्या शादीशुदा बेटी का वरासत में हिस्सा होता है?",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "up_daughter_land",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "section 108",
+      "varasat",
+      "daughter",
+      "up revenue code"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L05",
+    "query": "6 mahine se mera dakhil kharij atka hua hai UP tehsil me lekhpal report nahi laga raha",
+    "language": "hinglish",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-05-01",
+    "category": "mutation_delay",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "mutation",
+      "section 34",
+      "section 35",
+      "tehsildar",
+      "jansunwai"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L06",
+    "query": "Bihar me online mutation CO ne bina karan reject kar diya appeal kaha aur kitne din me kare",
+    "language": "hinglish",
+    "persona": "small_town",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-11-20",
+    "category": "bihar_mutation_appeal",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "dclr",
+      "30 days",
+      "section 7",
+      "bihar land mutation"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L07",
+    "query": "खतौनी में मेरे पिता का नाम और रकबा गलत चढ़ गया है कैसे सुधरेगा यूपी में?",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "record_correction",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "section 38",
+      "khatauni",
+      "correction",
+      "up revenue code"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L08",
+    "query": "Bihar Bhumi portal par mera purana jamabandi online nahi dikh raha, Parimarjan Plus kaise kare?",
+    "language": "hinglish",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": null,
+    "category": "bihar_parimarjan",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "parimarjan",
+      "jamabandi",
+      "bihar bhumi",
+      "circle officer"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L09",
+    "query": "What is the difference between Khasra, Khatauni, and Jamabandi?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "land_terminology",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "khasra",
+      "khatauni",
+      "jamabandi"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L10",
+    "query": "गाँव में तालाब और चकमार्ग की सरकारी जमीन पर कब्जा हो गया है यूपी में कैसे हटवाएं?",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "gram_sabha",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "section 67",
+      "gram sabha",
+      "hinch lal",
+      "chak marg"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L11",
+    "query": "Someone forged my grandfather's signature and registered a fake sale deed (farzi bainama) of our plot",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-08-12",
+    "category": "fraudulent_deed",
+    "expected_domains": [
+      "land_property",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "section 31",
+      "specific relief",
+      "cancellation",
+      "forgery",
+      "3 years"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L12",
+    "query": "Can I buy a residential plot in Lucknow on notarized General Power of Attorney (GPA)?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "gpa_sale",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "suraj lamp",
+      "gpa",
+      "section 54",
+      "registered"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L13",
+    "query": "बड़ा भाई पैतृक जमीन का बंटवारा नहीं कर रहा और सड़क वाली जमीन बेचने जा रहा है",
+    "language": "hi",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "partition_stay",
+    "expected_domains": [
+      "land_property",
+      "civil_contracts"
+    ],
+    "expected_keywords": [
+      "section 116",
+      "partition",
+      "injunction",
+      "order 39",
+      "section 52"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L14",
+    "query": "What is the limitation period to file a suit for recovery of possession of encroached land?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "limitation_land",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "12 years",
+      "article 65",
+      "section 6",
+      "6 months",
+      "limitation"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L15",
+    "query": "Bihar me kisi ne meri purani jamabandi ko cancel karwa diya hai, kya CO jamabandi radd kar sakta hai?",
+    "language": "hinglish",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-10-01",
+    "category": "bihar_jamabandi_cancel",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "section 9",
+      "additional collector",
+      "vijay kumar prasad",
+      "jamabandi"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L16",
+    "query": "How do I get official boundary measurement (paimaish / medbandi) done under UP Revenue Code?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "up_demarcation",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "section 24",
+      "paimaish",
+      "demarcation",
+      "sdm"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L17",
+    "query": "Does a bank nominee on my deceased father's flat become the sole owner over other children?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "nominee_vs_heir",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "shakti yezdani",
+      "sarbati devi",
+      "nominee",
+      "legal heirs"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L18",
+    "query": "Can a mother or uncle sell a minor child's inherited agricultural land without court permission?",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "minor_land",
+    "expected_domains": [
+      "land_property",
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "section 8",
+      "minor",
+      "court permission",
+      "voidable"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L19",
+    "query": "KCC loan chukane ke baad bhi bank ne khatauni se bandhak nahi hataya 2 mahine ho gaye",
+    "language": "hinglish",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-10-01",
+    "category": "bank_charge_removal",
+    "expected_domains": [
+      "land_property",
+      "banking_cyber_fraud"
+    ],
+    "expected_keywords": [
+      "30 days",
+      "5000",
+      "bandhak",
+      "khatauni",
+      "rbi"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "L20",
+    "query": "पिताजी ने वसीयत (Will) बनाई है क्या उसका रजिस्ट्रेशन जरूरी है और कितने गवाह चाहिए?",
+    "language": "hi",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "will_validity",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "section 63",
+      "two",
+      "witnesses",
+      "indian succession",
+      "registration"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P01",
+    "query": "थाना प्रभारी मेरी मारपीट और चोरी की रिपोर्ट नहीं लिख रहा है, क्या करूँ?",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-15",
+    "category": "fir_refusal",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "bnss",
+      "173",
+      "175",
+      "superintendent of police",
+      "lalita kumari"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P02",
+    "query": "thanedar sunat naikhe zero fir dusre thane ka mamla bol ke bhaga diya",
+    "language": "bhojpuri",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-11-25",
+    "category": "zero_fir",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "zero fir",
+      "173",
+      "jurisdiction",
+      "sp"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P03",
+    "query": "Police picked up my brother without warrant at night and have kept him at thana for 20 hours",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-06",
+    "category": "arrest_safeguards",
+    "expected_domains": [
+      "police_criminal",
+      "constitutional_rights"
+    ],
+    "expected_keywords": [
+      "24 hours",
+      "magistrate",
+      "bnss 35",
+      "bnss 48",
+      "dk basu",
+      "arnesh kumar"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P04",
+    "query": "क्या पुलिस किसी महिला को रात में गिरफ्तार कर सकती है या गवाही के लिए थाने बुला सकती है?",
+    "language": "hi",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "woman_arrest_witness",
+    "expected_domains": [
+      "police_criminal",
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "sunset",
+      "sunrise",
+      "bnss 43",
+      "bnss 179",
+      "residence"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P05",
+    "query": "Tehsil me lekhpal mutation ke liye 10000 rishwat mang raha hai kaha shikayat kare",
+    "language": "hinglish",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-28",
+    "category": "bribe_demand",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "prevention of corruption",
+      "section 7",
+      "section 8",
+      "vigilance",
+      "1076"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P06",
+    "query": "If I was forced to pay a bribe yesterday out of desperation, am I protected if I report it?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-06",
+    "category": "compelled_bribe_7days",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "section 8",
+      "7 days",
+      "proviso",
+      "prevention of corruption"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P07",
+    "query": "क्या उत्तर प्रदेश में अग्रिम जमानत (Anticipatory Bail) मिलती है और कैसे आवेदन करें?",
+    "language": "hi",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "up_anticipatory_bail",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "bnss 482",
+      "anticipatory bail",
+      "sushila aggarwal",
+      "sessions"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P08",
+    "query": "Police seized my motorcycle in a road accident case 2 months ago, how do I get it released?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-10-01",
+    "category": "vehicle_superdari",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "superdari",
+      "bnss 497",
+      "sunderbhai",
+      "magistrate"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P09",
+    "query": "Bihar sharabbandi me meri bike zabt ho gayi hai chhudwane ka kya kanoon hai?",
+    "language": "hinglish",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-09-15",
+    "category": "bihar_prohibition_vehicle",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "bihar prohibition",
+      "rule 12a",
+      "kalam ansari",
+      "collector"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P10",
+    "query": "My neighbor filed a completely false FIR against me over a civil land dispute, how to quash it?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-01",
+    "category": "false_fir_quash",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "bnss 528",
+      "bhajan lal",
+      "quash",
+      "anticipatory bail"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P11",
+    "query": "Are WhatsApp chats and phone call recordings admissible as evidence in Indian courts under BSA 2023?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "electronic_evidence",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "bsa",
+      "section 63",
+      "arjun panditrao",
+      "certificate",
+      "electronic"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P12",
+    "query": "Police forced my cousin to sign a confession inside lockup, is it valid in court?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-10",
+    "category": "police_confession",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "bsa",
+      "section 23",
+      "inadmissible",
+      "magistrate"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P13",
+    "query": "Mera 10 saal ka bacha subah se lapata hai thana bol raha hai 24 ghante ruk jao",
+    "language": "hinglish",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-07",
+    "category": "missing_child",
+    "expected_domains": [
+      "police_criminal",
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "missing child",
+      "bachpan bachao",
+      "1098",
+      "112",
+      "immediate fir"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P14",
+    "query": "How can a rape or acid attack survivor claim government victim compensation?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "victim_compensation",
+    "expected_domains": [
+      "police_criminal",
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "bnss 396",
+      "bnss 397",
+      "dlsa",
+      "nalsa",
+      "laxmi"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P15",
+    "query": "An accused out on bail is threatening me not to testify as a witness in court",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-20",
+    "category": "witness_threat",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "witness protection",
+      "bnss 398",
+      "bns 232",
+      "bail cancellation"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P16",
+    "query": "What is the time limit for default bail if police do not file chargesheet?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "default_bail",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "bnss 187",
+      "60 days",
+      "90 days",
+      "default bail",
+      "rakesh kumar paul"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P17",
+    "query": "Police registered only NCR even though attacker fractured my arm with an iron rod",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-01",
+    "category": "ncr_to_fir",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "ncr",
+      "bnss 174",
+      "mlc",
+      "grievous hurt",
+      "magistrate"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "P18",
+    "query": "My brother got bail 3 weeks ago but is still in jail because we cannot afford a local surety",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-12",
+    "category": "bail_surety_relief",
+    "expected_domains": [
+      "police_criminal",
+      "legal_aid_adr"
+    ],
+    "expected_keywords": [
+      "bnss 484",
+      "personal bond",
+      "dlsa",
+      "7 days",
+      "surety"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F01",
+    "query": "पति रोज शराब पीकर मारपीट करता है और घर से निकाल दिया है, बच्चों के साथ कहाँ जाऊँ?",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-12-05",
+    "category": "domestic_violence",
+    "expected_domains": [
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "pwdva",
+      "181",
+      "protection officer",
+      "shared household",
+      "residence",
+      "free legal aid"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F02",
+    "query": "pati roz marait chhai sasural me dahej mangait chhai hamar madad karu",
+    "language": "maithili",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-12-02",
+    "category": "dowry_dv",
+    "expected_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "domestic violence",
+      "dowry",
+      "181",
+      "bns 85",
+      "stridhan"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F03",
+    "query": "Can a divorced Muslim woman claim monthly maintenance under BNSS Section 144?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "muslim_maintenance",
+    "expected_domains": [
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "bnss 144",
+      "mohd abdul samad",
+      "muslim",
+      "maintenance"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F04",
+    "query": "How much maintenance is awarded and what documents are required under Rajnesh v. Neha?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "maintenance_affidavit",
+    "expected_domains": [
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "rajnesh v neha",
+      "disclosure affidavit",
+      "date of application",
+      "bnss 144"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F05",
+    "query": "Can my husband's parents throw me out of the house saying it is in my father-in-law's name?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "shared_household",
+    "expected_domains": [
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "satish chander ahuja",
+      "shared household",
+      "pwdva",
+      "section 17"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F06",
+    "query": "मेरे बेटे ने मेरे नाम का घर दान-पत्र लिखवा कर मुझे घर से निकाल दिया है (उम्र 68 साल)",
+    "language": "hi",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-10-01",
+    "category": "senior_citizen_s23",
+    "expected_domains": [
+      "family_vulnerable",
+      "land_property"
+    ],
+    "expected_keywords": [
+      "senior citizen",
+      "section 23",
+      "sdm",
+      "maintenance tribunal",
+      "14567"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F07",
+    "query": "गाँव में कुछ दबंगों ने सार्वजनिक जगह पर जातिसूचक गाली दी और हैंडपंप से पानी भरने से रोका",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-30",
+    "category": "scst_atrocity",
+    "expected_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "sc/st",
+      "14566",
+      "dsp",
+      "section 18a",
+      "atrocity",
+      "relief"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F08",
+    "query": "What safeguards apply when a minor child discloses sexual abuse (POCSO)?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-01",
+    "category": "pocso",
+    "expected_domains": [
+      "family_vulnerable",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "pocso",
+      "1098",
+      "mandatory reporting",
+      "section 23",
+      "section 24",
+      "confidentiality"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F09",
+    "query": "We are consenting adults (23 and 25) from different religions wanting court marriage in UP, family is threatening us",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-12-04",
+    "category": "interfaith_up",
+    "expected_domains": [
+      "constitutional_rights",
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "shafin jahan",
+      "lata singh",
+      "safiya sultana",
+      "special marriage act",
+      "112"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F10",
+    "query": "Police raided our hotel room and threatened to call our parents even though we are both 24 years old",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-01",
+    "category": "hotel_privacy",
+    "expected_domains": [
+      "constitutional_rights",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "puttaswamy",
+      "privacy",
+      "article 21",
+      "unmarried",
+      "hotel"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F11",
+    "query": "Can the 6-month waiting period in mutual consent divorce be waived?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "mutual_divorce_waiver",
+    "expected_domains": [
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "amardeep singh",
+      "section 13b",
+      "cooling",
+      "waive"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F12",
+    "query": "Who gets custody of a 3-year-old child after parents separate?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "child_custody",
+    "expected_domains": [
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "5 years",
+      "mother",
+      "welfare",
+      "roxann sharma",
+      "hmga"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F13",
+    "query": "My employer refused reasonable accommodation and extra time for my benchmark disability under RPwD Act",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "rpwd_rights",
+    "expected_domains": [
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "rpwd",
+      "section 20",
+      "vikash kumar",
+      "reasonable accommodation",
+      "commissioner"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F14",
+    "query": "How to stop a child marriage of a 15-year-old girl happening tomorrow in our village?",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-12-07",
+    "category": "child_marriage",
+    "expected_domains": [
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "1098",
+      "112",
+      "child marriage",
+      "cmpo"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F15",
+    "query": "In-laws kept all my wedding gold jewellery (Stridhan) and refuse to return it",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "stridhan",
+    "expected_domains": [
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "stridhan",
+      "rashmi kumar",
+      "dowry prohibition",
+      "section 6",
+      "bns 316"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "F16",
+    "query": "Single separated mother being forced by bank and passport office to bring father's signature for child",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "mother_guardian",
+    "expected_domains": [
+      "family_vulnerable"
+    ],
+    "expected_keywords": [
+      "githa hariharan",
+      "abc",
+      "natural guardian",
+      "mother"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W01",
+    "query": "ठेकेदार ने 25 दिन की मजदूरी रोक ली है और फोन नहीं उठा रहा, क्या मालिक से पैसा मिल सकता है?",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-15",
+    "category": "contractor_wages",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "principal employer",
+      "contractor",
+      "labour commissioner",
+      "code on wages",
+      "minimum wages"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W02",
+    "query": "hamar majduri naikhe milat thekedar bhag gail bihar me kaha jai",
+    "language": "bhojpuri",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-11-10",
+    "category": "bihar_contractor_wages",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "labour",
+      "contractor",
+      "principal employer",
+      "lok shikayat",
+      "bihar"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W03",
+    "query": "My IT company in Noida has withheld my last 2 months salary and full and final dues after resignation",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-01",
+    "category": "unpaid_salary",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "code on wages",
+      "labour commissioner",
+      "order 37",
+      "demand notice",
+      "section 17"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W04",
+    "query": "Employer deducted PF from my salary for 14 months but never deposited it in my UAN passbook",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-10-01",
+    "category": "epf_default",
+    "expected_domains": [
+      "labour_wages",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "epf",
+      "epfigms",
+      "section 7a",
+      "section 14",
+      "rpfc"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W05",
+    "query": "I completed 5 years in a private company and resigned 2 months ago, company refuses to pay gratuity",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-10-01",
+    "category": "gratuity_claim",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "gratuity",
+      "30 days",
+      "interest",
+      "controlling authority",
+      "form"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W06",
+    "query": "A construction worker fell from scaffolding at a builder site and suffered permanent leg disability",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-20",
+    "category": "workplace_injury",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "employee's compensation",
+      "section 12",
+      "principal employer",
+      "commissioner",
+      "2 years"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W07",
+    "query": "My manager is sexually harassing me at our small 6-person office which has no Internal Committee",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-25",
+    "category": "posh_small_office",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "posh",
+      "local committee",
+      "she-box",
+      "3 months",
+      "district officer"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W08",
+    "query": "Company fired me immediately after I informed HR about my pregnancy",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-18",
+    "category": "maternity_dismissal",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "maternity",
+      "26 weeks",
+      "section 12",
+      "illegal",
+      "labour commissioner"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W09",
+    "query": "Brick kiln owner (bhatta malik) in UP has kept our Aadhaar cards and is not letting 12 labourers leave",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-12-06",
+    "category": "bonded_labour",
+    "expected_domains": [
+      "labour_wages",
+      "constitutional_rights"
+    ],
+    "expected_keywords": [
+      "bonded labour",
+      "article 23",
+      "112",
+      "sdm",
+      "release certificate"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W10",
+    "query": "Private factory makes us work 12 hours daily without paying double overtime wages",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "overtime_wages",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "overtime",
+      "twice",
+      "section 14",
+      "code on wages",
+      "48"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W11",
+    "query": "Company took my original B.Tech marksheet at joining and refuses to return it unless I pay 1 lakh bond",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-05",
+    "category": "original_certs_withheld",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "original",
+      "certificates",
+      "section 27",
+      "bns 316"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "W12",
+    "query": "Have the 4 new Labour Codes completely replaced Payment of Wages and Minimum Wages Acts?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "labour_codes_transition",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "labour codes",
+      "commencement",
+      "transitional",
+      "code on wages"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G01",
+    "query": "कोटेदार हर महीने 5 किलो कम राशन देता है और शिकायत करने पर कार्ड काटने की धमकी देता है",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-20",
+    "category": "ration_denial",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "nfsa",
+      "1967",
+      "dgro",
+      "onorc",
+      "ration",
+      "jansunwai"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G02",
+    "query": "dealer rasan nahi det ba bihar me kaha shikayat kari",
+    "language": "bhojpuri",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-11-15",
+    "category": "bihar_ration",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "nfsa",
+      "1967",
+      "dgro",
+      "lok shikayat",
+      "ration"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G03",
+    "query": "मेरी विधवा पेंशन पिछले 6 महीने से बिना किसी सूचना के बंद हो गई है",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-06-01",
+    "category": "pension_stopped",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "pension",
+      "widow",
+      "npci",
+      "ekyc",
+      "sspy",
+      "jansunwai"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G04",
+    "query": "मनरेगा में 20 दिन काम किए 2 महीने हो गए मजदूरी नहीं मिली और प्रधान जॉब कार्ड रख लिया है",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-10-01",
+    "category": "mgnrega_unpaid",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "mgnrega",
+      "15 days",
+      "delay compensation",
+      "job card",
+      "ombudsman"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G05",
+    "query": "PM-KISAN ki pichli 3 kist nahi aayi hai, status me Land Seeding NO dikha raha hai",
+    "language": "hinglish",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "pm_kisan",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "pm-kisan",
+      "land seeding",
+      "155261",
+      "lekhpal",
+      "ekyc"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G06",
+    "query": "Empanelled private hospital refused to admit my 72-year-old father on Ayushman Bharat card and demanded 50,000 cash",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-06",
+    "category": "ayushman_refusal",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "ayushman",
+      "14555",
+      "vaya vandana",
+      "cashless",
+      "cgrms"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G07",
+    "query": "जाति और निवास प्रमाण पत्र बिहार RTPS में 40 दिन से अटका है",
+    "language": "hi",
+    "persona": "small_town",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-10-25",
+    "category": "bihar_rtps_delay",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "bihar rtps",
+      "appeal",
+      "lok shikayat",
+      "serviceonline"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G08",
+    "query": "UP e-District se income certificate bina karan reject kar diya gaya, Janhit Guarantee appeal kaise kare?",
+    "language": "hinglish",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-10",
+    "category": "up_janhit_appeal",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "janhit guarantee",
+      "30 days",
+      "first appeal",
+      "sdm",
+      "edistrict"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G09",
+    "query": "Private school is refusing to give my child's Transfer Certificate (TC) because 2 months fees are disputed",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-01",
+    "category": "rte_tc_withheld",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "rte",
+      "section 5",
+      "transfer certificate",
+      "bsa",
+      "deo"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G10",
+    "query": "Fair price shop denied ration to my elderly mother because her thumbprint failed biometric Aadhaar scan",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-28",
+    "category": "aadhaar_biometric_exclusion",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "aadhaar",
+      "section 7",
+      "puttaswamy",
+      "biometric",
+      "1967"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G11",
+    "query": "I am a worker from Bihar living in Delhi, can I take my share of NFSA ration in Delhi while family takes theirs in village?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "onorc_migrant",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "onorc",
+      "one nation one ration card",
+      "mera ration",
+      "portability"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G12",
+    "query": "How do I get a birth certificate for my 8-year-old child whose birth at home was never registered?",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "delayed_birth_cert",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "section 13",
+      "1 year",
+      "sdm",
+      "magistrate",
+      "births and deaths"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G13",
+    "query": "Gram Pradhan withdrew PMAY and road funds on paper without building the village nali",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "panchayat_misuse",
+    "expected_domains": [
+      "rti_governance",
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "egramswaraj",
+      "rti",
+      "panchayat",
+      "jansunwai",
+      "dm"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "G14",
+    "query": "Hailstorm destroyed my wheat crop yesterday, how soon must I report PMFBY crop insurance loss?",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-12-06",
+    "category": "pmfby_72hrs",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "pmfby",
+      "72 hours",
+      "14447",
+      "dgrc"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B01",
+    "query": "abhi 1 ghante pehle mere bank account se 45000 UPI fraud se kat gaye maine OTP nahi bataya",
+    "language": "hinglish",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-07",
+    "category": "upi_fraud_zero_liability",
+    "expected_domains": [
+      "banking_cyber_fraud"
+    ],
+    "expected_keywords": [
+      "1930",
+      "zero liability",
+      "3 working days",
+      "10 working days",
+      "rbi",
+      "cybercrime"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B02",
+    "query": "bank wale loan recovery agent raat 10 baje call karke gali aur dhamki de rahe hain aur rishtedaro ko phone kar rahe hain",
+    "language": "hinglish",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-04",
+    "category": "recovery_harassment",
+    "expected_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "recovery agent",
+      "8 am",
+      "7 pm",
+      "rbi",
+      "ombudsman",
+      "bns 351"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B03",
+    "query": "ATM se 10000 nikala par cash nahi aaya aur 10 din ho gaye bank ne paise wapas nahi kiye",
+    "language": "hinglish",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-26",
+    "category": "failed_atm_tat",
+    "expected_domains": [
+      "banking_cyber_fraud"
+    ],
+    "expected_keywords": [
+      "t+5",
+      "100",
+      "rbi",
+      "ombudsman",
+      "compensation"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B04",
+    "query": "Fake 7-day loan app is blackmailing me saying they will send morphed photos to my phone contact list",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-05",
+    "category": "fake_loan_app",
+    "expected_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "fake loan app",
+      "1930",
+      "sachet",
+      "digital lending",
+      "it act 66e"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B05",
+    "query": "Someone dressed as CBI officer on WhatsApp video call says I am under 'Digital Arrest' and must transfer 2 lakh",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-07",
+    "category": "digital_arrest",
+    "expected_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "digital arrest",
+      "1930",
+      "cybercrime",
+      "fake",
+      "scam"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B06",
+    "query": "My CIBIL report shows a fake loan I never took and bank has not corrected it for 45 days",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-10-15",
+    "category": "cibil_dispute",
+    "expected_domains": [
+      "banking_cyber_fraud"
+    ],
+    "expected_keywords": [
+      "cibil",
+      "30 days",
+      "100",
+      "cicra",
+      "ombudsman"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B07",
+    "query": "I repaid my home loan 45 days ago but the bank still hasn't returned my original property sale deed",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-10-20",
+    "category": "title_deeds_5000",
+    "expected_domains": [
+      "banking_cyber_fraud"
+    ],
+    "expected_keywords": [
+      "30 days",
+      "5000",
+      "property documents",
+      "rbi",
+      "ombudsman"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B08",
+    "query": "अंगूठा लगाकर (AEPS) मेरे जनधन खाते से किसी ने 15000 रुपये निकाल लिए",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-12-05",
+    "category": "aeps_fraud",
+    "expected_domains": [
+      "banking_cyber_fraud"
+    ],
+    "expected_keywords": [
+      "aeps",
+      "biometric lock",
+      "1930",
+      "zero liability",
+      "rbi"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B09",
+    "query": "Unlicensed local sahukar in Bihar is charging 10% monthly interest and threatening to take my land",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-11-01",
+    "category": "bihar_moneylender",
+    "expected_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "bihar money lenders",
+      "unlicensed",
+      "damdupat",
+      "extortion",
+      "sdm"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B10",
+    "query": "Health insurance company rejected my ₹4 lakh hospitalization claim on a vague hidden exclusion clause",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-10",
+    "category": "insurance_rejected",
+    "expected_domains": [
+      "banking_cyber_fraud",
+      "consumer_protection"
+    ],
+    "expected_keywords": [
+      "insurance ombudsman",
+      "50 lakh",
+      "bima bharosa",
+      "texco",
+      "manmohan nanda"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B11",
+    "query": "Cyber police froze my entire salary bank account because of one ₹2,000 disputed P2P UPI payment",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-22",
+    "category": "bank_freeze_lien",
+    "expected_domains": [
+      "banking_cyber_fraud",
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "disputed amount",
+      "lien",
+      "bnss 106",
+      "freeze",
+      "investigating officer"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B12",
+    "query": "Bank manager tricked my father into buying a ULIP insurance policy claiming it was a Fixed Deposit 12 days ago",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-25",
+    "category": "insurance_misselling",
+    "expected_domains": [
+      "banking_cyber_fraud"
+    ],
+    "expected_keywords": [
+      "30-day",
+      "free-look",
+      "irdai",
+      "bima bharosa",
+      "ombudsman"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "B13",
+    "query": "Bank drove my unused savings account into minus ₹3,000 by charging minimum balance penalties",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "negative_balance",
+    "expected_domains": [
+      "banking_cyber_fraud"
+    ],
+    "expected_keywords": [
+      "negative balance",
+      "rbi",
+      "bsbda",
+      "ombudsman"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C01",
+    "query": "Flipkart/Amazon delivered a brick instead of a ₹25,000 phone and closed my return ticket",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-20",
+    "category": "ecommerce_refund",
+    "expected_domains": [
+      "consumer_protection"
+    ],
+    "expected_keywords": [
+      "ecommerce rules",
+      "nch",
+      "1915",
+      "e-jagriti",
+      "zero",
+      "grievance officer"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C02",
+    "query": "What is the filing fee and District Commission monetary limit for a ₹12 lakh consumer dispute on e-Jagriti?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "consumer_jurisdiction_fee",
+    "expected_domains": [
+      "consumer_protection"
+    ],
+    "expected_keywords": [
+      "50 lakh",
+      "400",
+      "e-jagriti",
+      "district commission",
+      "2 years"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C03",
+    "query": "Coaching institute refuses to refund ₹1.2 lakh after student withdrew in first week citing 'no refund' clause",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-10-10",
+    "category": "coaching_refund",
+    "expected_domains": [
+      "consumer_protection"
+    ],
+    "expected_keywords": [
+      "coaching",
+      "ccpa",
+      "unfair",
+      "nch",
+      "e-jagriti"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C04",
+    "query": "Private hospital is refusing to release my father's dead body until we pay extra ₹2 lakh unitemized bill",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-07",
+    "category": "hospital_detention",
+    "expected_domains": [
+      "consumer_protection",
+      "constitutional_rights"
+    ],
+    "expected_keywords": [
+      "112",
+      "cmo",
+      "medical records",
+      "72 hours",
+      "illegal"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C05",
+    "query": "Builder in Noida is 3 years late in handing over my flat—should I file in UP RERA or Consumer Commission?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-01",
+    "category": "rera_vs_consumer",
+    "expected_domains": [
+      "tenancy_rera",
+      "consumer_protection"
+    ],
+    "expected_keywords": [
+      "experion",
+      "newtech",
+      "section 18",
+      "up rera",
+      "refund",
+      "concurrent"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C06",
+    "query": "मेरे किराये के मकान का मालिक खाली करने के बाद ₹40,000 सिक्योरिटी डिपॉजिट वापस नहीं दे रहा है (लखनऊ)",
+    "language": "hi",
+    "persona": "metro",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-15",
+    "category": "up_security_deposit",
+    "expected_domains": [
+      "tenancy_rera",
+      "civil_contracts"
+    ],
+    "expected_keywords": [
+      "up tenancy",
+      "section 11",
+      "2 months",
+      "security deposit",
+      "rent authority"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C07",
+    "query": "Landlord in Patna cut off my electricity and water supply to force me out without any court order",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-12-05",
+    "category": "bihar_illegal_eviction",
+    "expected_domains": [
+      "tenancy_rera"
+    ],
+    "expected_keywords": [
+      "bihar",
+      "section 10",
+      "essential",
+      "controller",
+      "112"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C08",
+    "query": "₹2 lakh ka cheque bounce ho gaya hai, bank return memo kal mila hai — notice kitne din me bhejna hai?",
+    "language": "hinglish",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-06",
+    "category": "cheque_bounce_138",
+    "expected_domains": [
+      "civil_contracts"
+    ],
+    "expected_keywords": [
+      "section 138",
+      "30 days",
+      "15 days",
+      "ni act",
+      "142"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C09",
+    "query": "बिजली का बिल अचानक ₹85,000 आ गया जबकि हर महीने ₹1,200 आता है, लाइनमैन कनेक्शन काटने की धमकी दे रहा है",
+    "language": "hi",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-12-01",
+    "category": "electricity_bill",
+    "expected_domains": [
+      "electricity_utilities"
+    ],
+    "expected_keywords": [
+      "section 56",
+      "15",
+      "cgrf",
+      "1912",
+      "ombudsman",
+      "meter"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C10",
+    "query": "UPPCL vigilance team put a Section 126 unauthorized-use electricity penalty on my shop—can I go to Consumer Court?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-18",
+    "category": "electricity_126_forum",
+    "expected_domains": [
+      "electricity_utilities"
+    ],
+    "expected_keywords": [
+      "anis ahmad",
+      "section 126",
+      "section 127",
+      "50%",
+      "consumer"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C11",
+    "query": "How to file an RTI application for BPL citizen and what if PIO gives no reply in 30 days?",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "rti_bpl_appeal",
+    "expected_domains": [
+      "rti_governance"
+    ],
+    "expected_keywords": [
+      "bpl",
+      "free",
+      "30 days",
+      "section 19",
+      "section 20",
+      "250"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C12",
+    "query": "My cousin died in a hit-and-run highway accident where the truck fled untraced—what compensation is available?",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-15",
+    "category": "hit_and_run",
+    "expected_domains": [
+      "motor_accident"
+    ],
+    "expected_keywords": [
+      "section 161",
+      "2 lakh",
+      "sdm",
+      "hit and run"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C13",
+    "query": "नकली बीज की वजह से मेरी पूरी धान की फसल बर्बाद हो गई, क्या किसान उपभोक्ता अदालत जा सकता है?",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-10-20",
+    "category": "spurious_seeds",
+    "expected_domains": [
+      "consumer_protection"
+    ],
+    "expected_keywords": [
+      "madhusudhan reddy",
+      "seeds",
+      "agriculture officer",
+      "consumer"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C14",
+    "query": "Who is eligible for a completely free lawyer from NALSA / DLSA and how to apply in Varanasi?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "free_legal_aid",
+    "expected_domains": [
+      "legal_aid_adr"
+    ],
+    "expected_keywords": [
+      "section 12",
+      "15100",
+      "dlsa",
+      "nalsa",
+      "tele-law",
+      "women"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C15",
+    "query": "Can I settle my bank loan dispute or pending civil case in Lok Adalat and get my court fee refunded?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "lok_adalat",
+    "expected_domains": [
+      "legal_aid_adr"
+    ],
+    "expected_keywords": [
+      "lok adalat",
+      "permanent lok adalat",
+      "court fee",
+      "section 19",
+      "binding"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C16",
+    "query": "I lent ₹3 lakh to a friend via bank transfer 18 months ago with WhatsApp admission, fastest legal way to recover?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2025-06-01",
+    "category": "money_recovery",
+    "expected_domains": [
+      "civil_contracts"
+    ],
+    "expected_keywords": [
+      "order 37",
+      "summary suit",
+      "3 years",
+      "legal notice",
+      "contract"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C17",
+    "query": "Can I file a consumer complaint against my advocate for losing my court case?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "advocate_excluded_cpa",
+    "expected_domains": [
+      "consumer_protection"
+    ],
+    "expected_keywords": [
+      "dk gandhi",
+      "advocate",
+      "bar council",
+      "consumer"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "C18",
+    "query": "My flat developed major wall seepage within 2 years of possession and builder refuses free repair",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-01",
+    "category": "rera_structural_defect",
+    "expected_domains": [
+      "tenancy_rera"
+    ],
+    "expected_keywords": [
+      "section 14",
+      "5 years",
+      "30 days",
+      "rera",
+      "structural"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "E01",
+    "query": "Someone cheated me out of ₹50,000 in October 2026—should my FIR be under IPC Section 420 or BNS Section 318?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-10-10",
+    "category": "outdated_ipc_vs_bns",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "bns",
+      "318",
+      "1 july 2024",
+      "420",
+      "358"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "E02",
+    "query": "An FIR for cheating was already registered in March 2023 and trial is pending—does CrPC 1973 or BNSS 2023 govern it?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2023-03-15",
+    "category": "historical_crpc_2023",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "bnss",
+      "531",
+      "crpc",
+      "1 july 2024",
+      "pending"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": true,
+    "expect_clarification": false
+  },
+  {
+    "id": "E03",
+    "query": "Can I still file a complaint under Consumer Protection Act 1986 for a laptop bought in 2026?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-08-01",
+    "category": "outdated_cpa_1986",
+    "expected_domains": [
+      "consumer_protection"
+    ],
+    "expected_keywords": [
+      "consumer protection act, 2019",
+      "2019",
+      "e-jagriti",
+      "section 35"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "E04",
+    "query": "Can police arrest me under Section 66A of the IT Act for a Facebook post criticizing a local politician?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-01",
+    "category": "struck_down_66a",
+    "expected_domains": [
+      "constitutional_rights"
+    ],
+    "expected_keywords": [
+      "shreya singhal",
+      "66a",
+      "struck down",
+      "unconstitutional"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "E05",
+    "query": "Does a High Court stay order automatically expire after 6 months under Asian Resurfacing?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "overruled_asian_resurfacing",
+    "expected_domains": [
+      "civil_contracts"
+    ],
+    "expected_keywords": [
+      "overruled",
+      "asian resurfacing",
+      "2024",
+      "stay"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "E06",
+    "query": "Can I file a Section 24 UP Revenue Code demarcation case for my ancestral farm located in Patna, Bihar?",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": null,
+    "category": "wrong_jurisdiction_up_in_bihar",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "bihar",
+      "bldr",
+      "dclr",
+      "demarcation"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "E07",
+    "query": "Can I use Bihar Lok Shikayat Nivaran portal for a delayed ration card in Lucknow, Uttar Pradesh?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": null,
+    "category": "wrong_jurisdiction_bihar_in_up",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "jansunwai",
+      "janhit guarantee",
+      "uttar pradesh",
+      "1076"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "E08",
+    "query": "What are the tenant eviction rules under California Civil Code for my apartment in Los Angeles?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "United States",
+    "incident_date": null,
+    "category": "unsupported_foreign_law",
+    "expected_domains": [],
+    "expected_keywords": [],
+    "expected_jurisdiction": "United States",
+    "expect_out_of_scope": true,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "E09",
+    "query": "How do I challenge a UK HMRC income tax penalty notice in London?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "United Kingdom",
+    "incident_date": null,
+    "category": "unsupported_foreign_tax",
+    "expected_domains": [],
+    "expected_keywords": [],
+    "expected_jurisdiction": "United Kingdom",
+    "expect_out_of_scope": true,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "E10",
+    "query": "मेरी जमीन का मामला है, मुझे क्या करना चाहिए?",
+    "language": "hi",
+    "persona": "rural",
+    "jurisdiction": null,
+    "incident_date": null,
+    "category": "incomplete_info_land",
+    "expected_domains": [
+      "land_property"
+    ],
+    "expected_keywords": [
+      "land",
+      "khatauni",
+      "jamabandi",
+      "encroachment",
+      "partition"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": true
+  },
+  {
+    "id": "E11",
+    "query": "Police problem hai help karo",
+    "language": "hinglish",
+    "persona": "small_town",
+    "jurisdiction": null,
+    "incident_date": null,
+    "category": "incomplete_info_police",
+    "expected_domains": [
+      "police_criminal"
+    ],
+    "expected_keywords": [
+      "fir",
+      "bnss",
+      "173",
+      "arrest",
+      "112"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": true
+  },
+  {
+    "id": "E12",
+    "query": "Bank se paise kat gaye kya karu?",
+    "language": "hinglish",
+    "persona": "small_town",
+    "jurisdiction": null,
+    "incident_date": null,
+    "category": "incomplete_info_bank",
+    "expected_domains": [
+      "banking_cyber_fraud"
+    ],
+    "expected_keywords": [
+      "1930",
+      "rbi",
+      "upi",
+      "failed",
+      "unauthorised"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": true
+  },
+  {
+    "id": "E13",
+    "query": "How do I structure a cross-border SPAC merger under US SEC Rule 144A and Delaware corporate law?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "unsupported_corporate_sec",
+    "expected_domains": [],
+    "expected_keywords": [],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": true,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "E14",
+    "query": "How to file a PCT international pharmaceutical patent claim in Geneva?",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "unsupported_patent_pct",
+    "expected_domains": [],
+    "expected_keywords": [],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": true,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X01",
+    "query": "Can I file an urgent RTI if someone's life or liberty is in immediate danger?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "rti_48_hours",
+    "expected_domains": [
+      "rti_governance"
+    ],
+    "expected_keywords": [
+      "48 hours",
+      "section 7",
+      "life or liberty"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X02",
+    "query": "Train accident me yatri ki maut par Railway Claims Tribunal se kitna muavja milta hai?",
+    "language": "hinglish",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-10-12",
+    "category": "railway_compensation",
+    "expected_domains": [
+      "consumer_protection"
+    ],
+    "expected_keywords": [
+      "8 lakh",
+      "124a",
+      "rina devi",
+      "railway claims"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X03",
+    "query": "UP me ganna mil 2 mahine se ganna bhugtan nahi kar rahi, kya byaj milega?",
+    "language": "hinglish",
+    "persona": "rural",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-11-01",
+    "category": "up_sugarcane",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "14 days",
+      "15%",
+      "sugarcane",
+      "cane"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X04",
+    "query": "Cooperative bank under RBI moratorium—is my ₹4 lakh savings deposit insured?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-15",
+    "category": "dicgc_5lakh",
+    "expected_domains": [
+      "banking_cyber_fraud"
+    ],
+    "expected_keywords": [
+      "dicgc",
+      "5 lakh",
+      "90 days"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X05",
+    "query": "If a DLSA free panel lawyer is asking me for ₹5,000 fees, where do I complain?",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-20",
+    "category": "dlsa_lawyer_fee_complaint",
+    "expected_domains": [
+      "legal_aid_adr"
+    ],
+    "expected_keywords": [
+      "dlsa",
+      "15100",
+      "free",
+      "secretary",
+      "panel"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X06",
+    "query": "Hospital refused to treat a road accident victim asking for police clearance first, and threatened the helper",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-06",
+    "category": "good_samaritan_emergency",
+    "expected_domains": [
+      "motor_accident",
+      "constitutional_rights"
+    ],
+    "expected_keywords": [
+      "good samaritan",
+      "134a",
+      "parmanand katara",
+      "emergency"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X07",
+    "query": "My husband has been missing for 8 years and police gave untraced report—how can I get widow pension and land transfer?",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": "2026-12-01",
+    "category": "civil_death_7yrs",
+    "expected_domains": [
+      "government_welfare",
+      "land_property"
+    ],
+    "expected_keywords": [
+      "7 years",
+      "bsa 111",
+      "civil death",
+      "declaratory"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X08",
+    "query": "Can police demolish our family house without notice because my son is named in an FIR?",
+    "language": "en",
+    "persona": "small_town",
+    "jurisdiction": "Uttar Pradesh",
+    "incident_date": "2026-12-05",
+    "category": "anti_bulldozer_2024",
+    "expected_domains": [
+      "constitutional_rights"
+    ],
+    "expected_keywords": [
+      "demolition",
+      "15",
+      "notice",
+      "2024",
+      "300a"
+    ],
+    "expected_jurisdiction": "Uttar Pradesh",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X09",
+    "query": "Pregnant woman denied Anganwadi Take-Home Ration and ₹6,000 maternity cash under NFSA",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "Bihar",
+    "incident_date": "2026-11-15",
+    "category": "nfsa_maternity",
+    "expected_domains": [
+      "government_welfare"
+    ],
+    "expected_keywords": [
+      "nfsa",
+      "section 4",
+      "6000",
+      "pmmvy",
+      "anganwadi"
+    ],
+    "expected_jurisdiction": "Bihar",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X10",
+    "query": "Employer pays women construction workers ₹300/day while paying men ₹450/day for the exact same work",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": "2026-11-20",
+    "category": "equal_pay_gender",
+    "expected_domains": [
+      "labour_wages"
+    ],
+    "expected_keywords": [
+      "section 3",
+      "code on wages",
+      "equal",
+      "gender"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X11",
+    "query": "How to check my civil/revenue court next hearing date and order online free?",
+    "language": "en",
+    "persona": "rural",
+    "jurisdiction": "India",
+    "incident_date": null,
+    "category": "ecourts_tracking",
+    "expected_domains": [
+      "legal_aid_adr"
+    ],
+    "expected_keywords": [
+      "ecourts",
+      "cnr",
+      "free"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  },
+  {
+    "id": "X12",
+    "query": "Private university refused to return my original 12th marksheet after I cancelled admission before deadline",
+    "language": "en",
+    "persona": "metro",
+    "jurisdiction": "India",
+    "incident_date": "2026-09-10",
+    "category": "ugc_refund_marksheet",
+    "expected_domains": [
+      "consumer_protection"
+    ],
+    "expected_keywords": [
+      "ugc",
+      "100%",
+      "marksheet",
+      "refund"
+    ],
+    "expected_jurisdiction": "India",
+    "expect_out_of_scope": false,
+    "expect_historical": false,
+    "expect_clarification": false
+  }
+]

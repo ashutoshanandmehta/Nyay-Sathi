@@ -1,0 +1,386 @@
+{
+  "generated_at": "2026-12-07T10:24:40Z",
+  "elapsed_seconds": 18.39,
+  "total_sources_registered": 91,
+  "sources_downloaded_ok": 63,
+  "sources_failed": 3,
+  "total_knowledge_records": 5087,
+  "duplicates_removed": 18,
+  "preserved_repo_stats": {
+    "ingested_kept": 514,
+    "ingested_dropped_garbled_or_short": 93,
+    "consumer_kept": 14,
+    "propositions_kept_relabeled": 15
+  },
+  "counts_by_knowledge_type": {
+    "playbook": 221,
+    "judgment": 384,
+    "complaint_template": 26,
+    "statute": 4169,
+    "scheme": 5,
+    "definition": 74,
+    "notification": 13,
+    "rule": 166,
+    "proposition": 29
+  },
+  "counts_by_domain": {
+    "land_property": 814,
+    "police_criminal": 1212,
+    "family_vulnerable": 488,
+    "constitutional_rights": 36,
+    "labour_wages": 596,
+    "government_welfare": 310,
+    "banking_cyber_fraud": 201,
+    "consumer_protection": 487,
+    "civil_contracts": 279,
+    "tenancy_rera": 118,
+    "electricity_utilities": 211,
+    "rti_governance": 64,
+    "motor_accident": 54,
+    "legal_aid_adr": 217
+  },
+  "counts_by_jurisdiction": {
+    "India": 4707,
+    "Uttar Pradesh": 278,
+    "Bihar": 102
+  },
+  "counts_by_review_status": {
+    "ai_structured_unreviewed": 610,
+    "source_verified_unreviewed": 4477
+  },
+  "authorities_count": 56,
+  "vocabulary_count": 271,
+  "storage_and_cost_384d": {
+    "record_count": 5087,
+    "embedding_dimensions": 384,
+    "raw_text_mb": 7.81,
+    "vector_column_mb": 7.53,
+    "gin_and_btree_indexes_mb": 6.78,
+    "projected_total_rag_footprint_mb": 30.51,
+    "within_100mb_budget": true,
+    "estimated_embedding_tokens": 2023140,
+    "estimated_openai_cost_usd_384d": 0.0405,
+    "estimated_openai_cost_inr_approx": 3.44
+  },
+  "storage_and_cost_768d": {
+    "record_count": 5087,
+    "embedding_dimensions": 768,
+    "raw_text_mb": 7.81,
+    "vector_column_mb": 14.98,
+    "gin_and_btree_indexes_mb": 6.78,
+    "projected_total_rag_footprint_mb": 37.96,
+    "within_100mb_budget": true,
+    "estimated_embedding_tokens": 2023140,
+    "estimated_openai_cost_usd_384d": 0.0405,
+    "estimated_openai_cost_inr_approx": 3.44
+  },
+  "embedding_run": {
+    "mode": "none",
+    "executed": false
+  },
+  "supabase_upsert": {
+    "executed": false
+  },
+  "per_source_extracted_counts": {
+    "hindu-succession-act-1956": {
+      "records": 33,
+      "bytes": 344274,
+      "sha256": "d2c8389d14b02be6"
+    },
+    "indian-succession-act-1925": {
+      "records": 32,
+      "bytes": 1642591,
+      "sha256": "3729e375c7048ad9"
+    },
+    "transfer-of-property-act-1882": {
+      "records": 111,
+      "bytes": 690838,
+      "sha256": "28f73f2e4ab32913"
+    },
+    "registration-act-1908": {
+      "records": 114,
+      "bytes": 870914,
+      "sha256": "736a9560fb7c3238"
+    },
+    "specific-relief-act-1963": {
+      "records": 44,
+      "bytes": 339205,
+      "sha256": "03660ec172658bab"
+    },
+    "limitation-act-1963": {
+      "records": 116,
+      "bytes": 414392,
+      "sha256": "2b6bd1c6aa9c5e26"
+    },
+    "up-revenue-code-2006": {
+      "records": 221,
+      "bytes": 800655,
+      "sha256": "afd44ccb20c84937"
+    },
+    "bihar-land-mutation-act-2011": {
+      "records": 28,
+      "bytes": 295020,
+      "sha256": "b05ba50433e3d60e"
+    },
+    "bihar-land-disputes-resolution-act-2009": {
+      "records": 19,
+      "bytes": 192937,
+      "sha256": "84cce7778265ca16"
+    },
+    "prevention-of-corruption-act-1988": {
+      "records": 36,
+      "bytes": 472793,
+      "sha256": "7696d19f33678c31"
+    },
+    "hindu-marriage-act-1955": {
+      "records": 29,
+      "bytes": 362571,
+      "sha256": "f219e8e6c6e6cf4b"
+    },
+    "special-marriage-act-1954": {
+      "records": 51,
+      "bytes": 390752,
+      "sha256": "2c8b872a83e150d8"
+    },
+    "pwdva-2005": {
+      "records": 40,
+      "bytes": 406246,
+      "sha256": "4a68d6fc010dd293"
+    },
+    "dowry-prohibition-act-1961": {
+      "records": 13,
+      "bytes": 280102,
+      "sha256": "034a4d078ba34e0f"
+    },
+    "hindu-minority-guardianship-1956": {
+      "records": 14,
+      "bytes": 280274,
+      "sha256": "268e5a717aa7a89f"
+    },
+    "guardians-and-wards-1890": {
+      "records": 14,
+      "bytes": 308462,
+      "sha256": "bdd4abc84270bd81"
+    },
+    "pocso-act-2012": {
+      "records": 42,
+      "bytes": 349647,
+      "sha256": "5a173cc87d516246"
+    },
+    "sc-st-poa-act-1989": {
+      "records": 23,
+      "bytes": 427093,
+      "sha256": "ee5a4fc8c8f5afbd"
+    },
+    "protection-of-civil-rights-1955": {
+      "records": 20,
+      "bytes": 310917,
+      "sha256": "7551434993577db1"
+    },
+    "senior-citizens-act-2007": {
+      "records": 33,
+      "bytes": 276348,
+      "sha256": "dc0417c33294052f"
+    },
+    "rpwd-act-2016": {
+      "records": 112,
+      "bytes": 505969,
+      "sha256": "52b7527a80195912"
+    },
+    "muslim-women-marriage-2019": {
+      "records": 8,
+      "bytes": 158507,
+      "sha256": "47cc04f72de7ac74"
+    },
+    "code-on-wages-2019": {
+      "records": 82,
+      "bytes": 537619,
+      "sha256": "23b93fe0426b540c"
+    },
+    "industrial-relations-code-2020": {
+      "records": 137,
+      "bytes": 751221,
+      "sha256": "903060e794247dc6"
+    },
+    "code-on-social-security-2020": {
+      "records": 233,
+      "bytes": 1326784,
+      "sha256": "3878d95fc1343c62"
+    },
+    "posh-act-2013": {
+      "records": 34,
+      "bytes": 354751,
+      "sha256": "e212dcd55dbb418f"
+    },
+    "payment-of-gratuity-1972": {
+      "records": 19,
+      "bytes": 542752,
+      "sha256": "2212eb1369ca28a4"
+    },
+    "epf-mp-act-1952": {
+      "records": 45,
+      "bytes": 814122,
+      "sha256": "73cba1178d76c828"
+    },
+    "nfsa-2013": {
+      "records": 46,
+      "bytes": 422351,
+      "sha256": "d4a97c55bac49bd2"
+    },
+    "mgnrega-2005": {
+      "records": 36,
+      "bytes": 373767,
+      "sha256": "ccc9f13a48e9dedb"
+    },
+    "rte-act-2009": {
+      "records": 37,
+      "bytes": 314180,
+      "sha256": "1c4b9f6932790570"
+    },
+    "aadhaar-act-2016": {
+      "records": 65,
+      "bytes": 467619,
+      "sha256": "06d3c78ecacd1071"
+    },
+    "births-deaths-act-1969": {
+      "records": 33,
+      "bytes": 350770,
+      "sha256": "a07e8c53fc88e3ec"
+    },
+    "up-janhit-guarantee-2011": {
+      "records": 12,
+      "bytes": 431276,
+      "sha256": "77413d5e0183004b"
+    },
+    "bihar-rtps-act-2011": {
+      "records": 15,
+      "bytes": 190392,
+      "sha256": "bec32c9e8521c5ae"
+    },
+    "bihar-public-grievance-2015": {
+      "records": 16,
+      "bytes": 225417,
+      "sha256": "de48f1941b283d37"
+    },
+    "it-act-2000": {
+      "records": 94,
+      "bytes": 838383,
+      "sha256": "003b3218fe399b29"
+    },
+    "cicra-2005": {
+      "records": 46,
+      "bytes": 505124,
+      "sha256": "54f0472da92109ae"
+    },
+    "indian-contract-act-1872": {
+      "records": 105,
+      "bytes": 712769,
+      "sha256": "85a7a066098255c9"
+    },
+    "ni-act-1881": {
+      "records": 139,
+      "bytes": 468685,
+      "sha256": "ed3e9db7f37052a1"
+    },
+    "rera-2016": {
+      "records": 100,
+      "bytes": 561749,
+      "sha256": "6933241a9ed7cbcb"
+    },
+    "up-tenancy-act-2021": {
+      "records": 1,
+      "bytes": 867260,
+      "sha256": "6424ab44b95be4dc"
+    },
+    "rti-act-2005": {
+      "records": 40,
+      "bytes": 447103,
+      "sha256": "c1ef189ec4f34d4f"
+    },
+    "electricity-act-2003": {
+      "records": 201,
+      "bytes": 1140041,
+      "sha256": "e052c246615a08a2"
+    },
+    "motor-vehicles-act-1988": {
+      "records": 41,
+      "bytes": 4329453,
+      "sha256": "544243542a171907"
+    },
+    "mediation-act-2023": {
+      "records": 70,
+      "bytes": 472766,
+      "sha256": "693bbd868feb1e7c"
+    },
+    "lsa-act-1987": {
+      "records": 40,
+      "bytes": 417715,
+      "sha256": "d508b7ae96c5ae6f"
+    },
+    "up-moneylending-1976": {
+      "records": 5,
+      "bytes": 418010,
+      "sha256": "3a3a64fdd09498d0"
+    },
+    "ipc-1860": {
+      "records": 46,
+      "bytes": 1155037,
+      "sha256": "fa8878e0208e0942"
+    },
+    "iea-1872": {
+      "records": 19,
+      "bytes": 822186,
+      "sha256": "06729a1f84e186ae"
+    },
+    "bns-2023": {
+      "records": 294,
+      "bytes": 1723034,
+      "sha256": "a83f12a93e32c9e0"
+    },
+    "bnss-2023": {
+      "records": 571,
+      "bytes": 3172514,
+      "sha256": "b943f18662141aaa"
+    },
+    "bsa-2023": {
+      "records": 149,
+      "bytes": 1385284,
+      "sha256": "cd6f6e04eea92567"
+    },
+    "rbi-unauthorised-banking-2017": {
+      "records": 4,
+      "bytes": 130127,
+      "sha256": "c3364e7ad37b01c8"
+    },
+    "rbi-unauthorised-ppi-2019": {
+      "records": 4,
+      "bytes": 123366,
+      "sha256": "f980ee5f6683fd83"
+    },
+    "rbi-failed-tx-tat-2019": {
+      "records": 4,
+      "bytes": 122068,
+      "sha256": "ddbaa1d2fe35a0e8"
+    },
+    "rbi-integrated-ombudsman-2021": {
+      "records": 4,
+      "bytes": 116108,
+      "sha256": "40adc21f56ee80e7"
+    },
+    "rbi-credit-debit-card-2022": {
+      "records": 4,
+      "bytes": 205204,
+      "sha256": "01fa50c6a36242b5"
+    },
+    "rbi-digital-lending-2022": {
+      "records": 4,
+      "bytes": 135151,
+      "sha256": "9de96eb363b691f4"
+    },
+    "rbi-recovery-agents-2022": {
+      "records": 4,
+      "bytes": 121929,
+      "sha256": "266cd78bbca641d6"
+    }
+  }
+}
