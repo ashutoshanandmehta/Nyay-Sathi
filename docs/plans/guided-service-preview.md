@@ -16,6 +16,7 @@
 - Production frontend build passed with `VITE_SUPABASE_FUNCTION_NAME=nyay-api-ui-preview`. Deno 2.9.6 type-check of the complete function passed.
 - Full frontend/Edge regression: 131 of 132 tests passed; the existing homepage test exceeded its unchanged five-second timeout under concurrent load. Both homepage tests passed unchanged on a focused rerun. No timeout or safeguard was relaxed.
 - Focused tests cover OTP validation/verification, truthful provider availability, strict preview routing, authenticated/owner-scoped guidance resolution, deduplicated saves and failure behavior.
+- Final focused run passed all 20 tests across authentication, preview routing, guidance rendering and the real Edge-handler/PGlite suite. The final production-build sign-in check also confirmed all three interface languages, preserved email text when switching languages and the real disabled-provider explanation, with no JavaScript page errors.
 - Chromium desktop and Pixel 7 tests passed: visible checkbox pointer target, undo, keyboard selection, persistence after reload, selected-case restoration, full-answer switching and draft edit/save to version 2. They assert that preparation creates no complaint-submission receipt. These use the isolated offline database and synthetic messages, not a live legal-quality evaluation.
 - Production-build sign-in was inspected at desktop, 390 px and 320 px widths. Signup and the help destination worked, no horizontal overflow was observed, and the browser reported no JavaScript page errors.
 - Hosted preview API smoke: health 200; conversations and guided-action writes without a session 401; preflight 204 with the expected allowed origin. No case content, paid model call, provider send or submission was created by that smoke check.
@@ -28,6 +29,7 @@
 | Fresh hosted account journey | Browser persistence/draft checks passed locally; this chat has not completed a real user's email-code sign-in and case journey on the new preview hostname. | **3/10 unverified rollout risk**. Owner/frontend: sign in, create or open a case, save a preparation step and reload the preview. Do not represent the offline fixtures as hosted-account evidence. |
 | Homepage test timeout | The unchanged five-second test fails under concurrent regression load and passes in isolation. | **2/10 test-environment issue**. Frontend owner: defer timeout investigation; retain assertions and use the passing real-browser journey as separate evidence. |
 | Remaining visual/accessibility breadth | Main screens and narrow widths were inspected; this is not complete TalkBack, screen-reader or target-user validation of every dialog/provider state. Existing large-bundle warnings remain. | **3/10 unverified usability/performance risk**. Frontend owner: collect focused feedback and target-device evidence; defer unrelated refactoring. |
+| Legacy validation language | Some existing form-validation messages remain English when the surrounding sign-in interface is Hindi/Hinglish. Valid account entry remains available. | **3/10 limited language degradation**, source-confirmed. Frontend owner: translate these messages in the next focused copy pass; defer for this owner test. |
 
 ## Deployment record
 
@@ -35,3 +37,8 @@
 - Vercel target: a preview in `nyay-sathi-v2` (`prj_tM6ENwEqNXE16lvWtO7EwKn0btOc`, team `team_FWAR3bdteVUW93tmNgENYNIb`). No promotion or alias reassignment is part of this delivery.
 - Build from the repository's `frontend` directory with source files outside that root enabled, `npm ci`, and `VITE_SUPABASE_FUNCTION_NAME=nyay-api-ui-preview npm run build`. Framework Vite; output `dist`.
 - Keep branch and deployment provenance with the result. The protected shared demo and the production V2 aliases remain in place.
+- Application code: `a2e655925f12f10f0295ba01afe3bf64238b15eb`, pushed to `codex/guided-service-ui` using the owner's existing Git identity.
+- Preview: https://nyay-sathi-v2-a1gd6e9at-anandmehtaashutosh-6445s-projects.vercel.app — deployment `dpl_CnCBWNjvQcfyxHojk2RXRWgMXzpZ`, **READY**, preview target (`target: null`), Vite. Build interval was approximately 16 seconds. Authenticated Vercel fetch returned HTTP 200 and the same application asset hash as the locally checked production build.
+- Post-deploy check: the production alias still resolves to `dpl_8GDkh16Pt3wHE8mTNxSJXgbZz6EF`; the existing `nyay-api` is still version 28; Git main is still `4e56739`.
+
+Owner test: open the preview, sign in with a Gmail code, start or open a case, save a preparation step and reload, then review/edit a draft. Preparation must not appear as a submitted complaint. New records use the existing real account data store.
