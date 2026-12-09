@@ -2290,7 +2290,7 @@ export function createNyayApiHandler(deps: {
       try {
         const formData = await req.formData()
         const file = formData.get('file')
-        if (!file || !(file instanceof File || file instanceof Blob)) {
+        if (!file || !(file instanceof Blob)) {
           return json(req, traceId, { detail: 'No audio file provided' }, 422)
         }
         const openAiForm = new FormData()

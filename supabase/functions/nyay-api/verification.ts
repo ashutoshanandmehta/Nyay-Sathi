@@ -38,6 +38,8 @@ export interface EvidenceEntry {
   origin_verified?: boolean
   source_type?: string
   generic_snippet?: boolean
+  page?: number
+  span?: string
 }
 
 export class EvidenceRegistry {
@@ -48,7 +50,7 @@ export class EvidenceRegistry {
     current_message: string
     prior_user_messages?: Array<{ id: string; content: string }>
     memory?: CaseMemoryModel | Record<string, unknown>
-    attachments?: Array<{ id: string; filename: string; extracted_text: string; consent_status?: string }>
+    attachments?: Array<{ id: string; filename: string; extracted_text: string; consent_status?: string; evidence_id?:string; page?:number; span?:string }>
     passages?: EvidencePassage[]
   }) {
     const segments = segmentMessage(state.current_message || '')
@@ -82,12 +84,15 @@ export class EvidenceRegistry {
     }
     for (const att of state.attachments || []) {
       if (att.consent_status && att.consent_status !== 'consented') continue
-      const eid = `document:${att.id}`
+      const eid = att.evidence_id || `document:${att.id}`
       this.entries[eid] = {
         evidence_id: eid,
         kind: 'document',
         title: att.filename,
         text: att.extracted_text || '',
+        source_id:att.id,
+        ...(att.page?{page:att.page}:{}),
+        ...(att.span?{span:att.span}:{}),
       }
     }
     for (const p of state.passages || []) {
@@ -532,7 +537,8 @@ export function authorizeCasePatches(options: {
 
     const provenance: FactProvenance[] = privateRefs.map(ref => {
       if (ref.startsWith('document:')) {
-        return { source_type: 'document', source_id: ref.slice('document:'.length) }
+        const entry=options.registry.entries[ref]
+        return { source_type:'document', source_id:entry.source_id || ref.slice('document:'.length),page:entry.page,span:entry.span }
       }
       return { source_type: 'message', source_id: ref }
     })
@@ -547,6 +553,14 @@ export function authorizeCasePatches(options: {
         continue
       }
       const existing = updated.facts[key]
+      const userStatesNewValue=privateRefs.some(ref=>{
+        const entry=options.registry.entries[ref]
+        return entry.kind==='segment' && entry.text.includes(newVal)
+      })
+      if(existing && existing.value!==newVal && !userStatesNewValue) {
+        recordStaged('conflicting_fact_requires_user_confirmation')
+        continue
+      }
       const previousValues = existing && existing.value !== newVal
         ? [...(existing.previous_values || []), { value: existing.value, updated_at: existing.updated_at }]
         : existing?.previous_values || []
@@ -562,6 +576,10 @@ export function authorizeCasePatches(options: {
       const val = (patch.payload.value || patch.payload.description || '').trim()
       if (!val) {
         recordStaged('missing_remedy_value')
+        continue
+      }
+      if(allFromDocument) {
+        recordStaged('document_cannot_choose_user_remedy')
         continue
       }
       updated.requested_remedy = val

@@ -23,6 +23,7 @@ interface Dependencies {
   scheduleSecret:string
   webhookSecret:string
   runtime?:RuntimeConfig
+  authenticateWorker?:(token:string)=>Promise<boolean>
   autoTitle?:(owner:string, chat:string, content:string)=>Promise<void>
   fastStream?:Omit<FastStreamDeps, 'apiKey' | 'runtime'>
 }
@@ -55,6 +56,23 @@ export function turnWorkStore(rpc:Rpc):TurnWorkStore {
 
 export function createResumableHandler(deps:Dependencies, fallback:(req:Request)=>Promise<Response>) {
   const runtime=runtimeConfig(deps.runtime || DEFAULT_RUNTIME)
+  const startWorker = () => {
+    const work = async () => {
+      const store = turnWorkStore(deps.rpc)
+      const until = performance.now() + 60_000
+      for (let count=0; count<24 && performance.now()<until; count++) {
+        if (!await runOneTurnStep({...deps,store})) {
+          const delay=await deps.rpc<number|null>('nyay_resume_next_delay').catch(()=>null)
+          if(delay===null||delay>5000||performance.now()+delay>=until)break
+          await new Promise(resolve=>setTimeout(resolve,Math.max(50,delay)))
+        }
+      }
+      await deps.rpc('nyay_request_recovery').catch(()=>undefined)
+    }
+    const promise=work().catch(() => console.error(JSON.stringify({type:'nyay.worker_interrupted'})))
+    const edge=(globalThis as unknown as {EdgeRuntime?:{waitUntil:(promise:Promise<unknown>)=>void}}).EdgeRuntime
+    edge?.waitUntil(promise)
+  }
   return async (request:Request):Promise<Response> => {
     const url=new URL(request.url)
     let path=url.pathname
@@ -87,11 +105,12 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
     const json=(body:unknown,status=200)=>Response.json(body,{status,headers})
     try {
       if(path==='/internal/resumable/sweep') {
-        if(request.method!=='POST' || !deps.scheduleSecret ||
-            request.headers.get('Authorization')!=='Bearer '+deps.scheduleSecret) return json({detail:'Not found'},404)
+        const token=request.headers.get('Authorization')?.match(/^Bearer (.+)$/i)?.[1] || ''
+        const authorized=Boolean(token && (deps.scheduleSecret && token===deps.scheduleSecret || await deps.authenticateWorker?.(token)))
+        if(request.method!=='POST' || !authorized) return json({detail:'Not found'},404)
         if(!deps.key) return json({detail:'Worker unavailable'},503)
-        const processed=await runOneTurnStep({...deps,store:turnWorkStore(deps.rpc)})
-        return json({processed})
+        startWorker()
+        return json({accepted:true},202)
       }
       if(path==='/internal/resumable/openai') {
         if(request.method!=='POST' || !deps.webhookSecret) return json({detail:'Not found'},404)
@@ -133,7 +152,7 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
         }
         const rawLoc = body.user_location && typeof body.user_location === 'object' ? body.user_location as Record<string, unknown> : null
         const cleanLocField = (v: unknown) => typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, 80) : undefined
-        const userLocation = rawLoc ? {
+        const userLocation:TurnInput['user_location'] = rawLoc ? {
           city: cleanLocField(rawLoc.city),
           district: cleanLocField(rawLoc.district),
           state: cleanLocField(rawLoc.state),
@@ -169,29 +188,11 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
         })
         if(result.error) return json({detail:result.error},
           result.error==='not_found'?404:result.error==='budget'?429:409)
-        if (deps.autoTitle) {
-          deps.autoTitle(owner.id, chat, payload.content).catch(() => undefined)
+        if(deps.autoTitle) {
+          const title=deps.autoTitle(owner.id,chat,payload.content).catch(()=>undefined)
+          ;(globalThis as unknown as {EdgeRuntime?:{waitUntil:(p:Promise<unknown>)=>void}}).EdgeRuntime?.waitUntil(title)
         }
-        const triggerWorker = () => {
-          const runWorker = async () => {
-            try {
-              const store = turnWorkStore(deps.rpc)
-              let steps = 0
-              while (steps < 20 && await runOneTurnStep({ ...deps, store })) {
-                steps++
-              }
-            } catch (err) {
-              console.error('Turn worker error:', err)
-            }
-          }
-          const edgeRuntime = (globalThis as unknown as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime
-          if (edgeRuntime?.waitUntil) {
-            edgeRuntime.waitUntil(runWorker())
-          } else {
-            runWorker().catch(() => undefined)
-          }
-        }
-        triggerWorker()
+        startWorker()
         return json(result,202)
       }
       if(request.method==='POST' && operation==='cancel' && requestId.test(id)) {
@@ -207,11 +208,9 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
         if(operation==='events') {
           const after=Number(url.searchParams.get('after_seq') || 0)
           if(!Number.isSafeInteger(after) || after<0) return json({detail:'Invalid event cursor'},422)
-          if (['queued', 'running', 'preparing', 'submitting', 'collect'].includes(turn.status)) {
-            await runOneTurnStep({ ...deps, store: turnWorkStore(deps.rpc) }).catch(() => undefined)
-          }
-          const freshTurn = (await deps.read(owner.id,chat,action==='active'?undefined:id)) || turn
-          return json({turn:freshTurn,events:await deps.events(owner.id,freshTurn.execution_id,after)})
+          // Reads never claim jobs or wait for a model. Durable admission and the
+          // recovery scheduler own execution, including after the browser closes.
+          return json({turn,events:await deps.events(owner.id,turn.execution_id,after)})
         }
         return json({turn})
       }

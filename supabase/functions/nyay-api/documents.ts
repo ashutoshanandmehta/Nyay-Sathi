@@ -181,30 +181,37 @@ export async function extractBoundedPdfText(
   const maxLiterals = extractedPages * 250
   const counter = { count: 0 }
 
-  // 1. Extract uncompressed literal and hex strings directly
-  extractTextOperatorsFromStream(raw, maxLiterals, chunks, counter)
-
-  // 2. Boundedly inflate /FlateDecode streams if present and within literal budget
-  if (raw.includes('/FlateDecode') && counter.count < maxLiterals) {
-    const flateRe = /<<[\s\S]*?\/Filter\s*(?:\[\s*)?\/FlateDecode\b[\s\S]*?>>\s*stream(?:\r\n|\n)([\s\S]*?)endstream/g
-    let flateMatch: RegExpExecArray | null
+  // This compatibility path is deliberately narrow. Encoded image bytes can
+  // accidentally resemble PDF text operators; never scan the whole container.
+  // Current clients use PDF.js + the durable visual-analysis path instead.
+  {
+    const streamRe = /<<([\s\S]*?)>>\s*stream(?:\r\n|\n)([\s\S]*?)endstream/g
+    let streamMatch: RegExpExecArray | null
     let streamCount = 0
     const maxStreams = extractedPages * 2
-    while ((flateMatch = flateRe.exec(raw)) !== null && streamCount < maxStreams && counter.count < maxLiterals) {
+    while ((streamMatch = streamRe.exec(raw)) !== null && streamCount < maxStreams && counter.count < maxLiterals) {
       streamCount++
-      let bodyLatin1 = flateMatch[1]
+      const dictionary=streamMatch[1]
+      if(/\/Subtype\s*\/Image\b/.test(dictionary))continue
+      const filter=dictionary.match(/\/Filter\s*(\[[^\]]*\]|\/[A-Za-z0-9]+)/)?.[1]
+      // Unsupported filter chains need the current browser pipeline, not a guess.
+      if(filter&&!/^\/?(?:FlateDecode)$|^\[\s*\/FlateDecode\s*\]$/.test(filter))continue
+      let bodyLatin1 = streamMatch[2]
       if (bodyLatin1.endsWith('\r\n')) bodyLatin1 = bodyLatin1.slice(0, -2)
       else if (bodyLatin1.endsWith('\n') || bodyLatin1.endsWith('\r')) bodyLatin1 = bodyLatin1.slice(0, -1)
-      const streamBytes = new Uint8Array(bodyLatin1.length)
-      for (let i = 0; i < bodyLatin1.length; i++) {
-        streamBytes[i] = bodyLatin1.charCodeAt(i) & 0xff
+      let content:string|null=bodyLatin1
+      if(filter) {
+        const streamBytes = new Uint8Array(bodyLatin1.length)
+        for (let i = 0; i < bodyLatin1.length; i++)streamBytes[i] = bodyLatin1.charCodeAt(i) & 0xff
+        content=await inflateFlateStreamBounded(streamBytes)
       }
-      const inflated = await inflateFlateStreamBounded(streamBytes)
-      if (inflated) {
-        if (DANGEROUS_PDF_TOKENS_RE.test(inflated)) {
+      if (content) {
+        if (DANGEROUS_PDF_TOKENS_RE.test(content)) {
           throw new Error('PDF contains prohibited active content (/JavaScript or /Launch action)')
         }
-        extractTextOperatorsFromStream(inflated, maxLiterals, chunks, counter)
+        for(const textObject of content.matchAll(/\bBT\s([\s\S]*?)\sET\b/g)) {
+          extractTextOperatorsFromStream(textObject[1], maxLiterals, chunks, counter)
+        }
       }
     }
   }

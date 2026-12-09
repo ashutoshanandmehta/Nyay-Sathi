@@ -11,6 +11,8 @@ import { DEFAULT_RUNTIME, MAX_SUBMISSIONS, runtimeConfig, type RuntimeConfig } f
 import type { WireResponse } from './responses-wire.ts'
 import type { StepObservation } from './observability.ts'
 import { buildSafetyEvent, classifyUrgentContext, detectIndiaContext } from './safety.ts'
+import { boundedCaseContext, publicIssueQuery, questionSlot, updateQuestionLedger, type DialogueItem } from './case-context.ts'
+import { routineReply } from './fast-route.ts'
 import { applyReviewVerdicts, assembleResolutionBlocks, authorizeCasePatches, EvidenceRegistry, mechanicalChecks, propagateDependencies } from './verification.ts'
 
 export interface UserLocationHint {
@@ -31,7 +33,9 @@ export interface PreparedContext {
   incidentDate: string | null
   asOfDate: string
   priorMessages: Array<{id:string;content:string}>
-  attachments: Array<{id:string;filename:string;extracted_text:string;consent_status:string}>
+  recentDialogue?: DialogueItem[]
+  documentStatuses?:Array<{filename:string;status:string;extraction_status:string}>
+  attachments: Array<{id:string;filename:string;extracted_text:string;consent_status:string;evidence_id?:string;page?:number;span?:string}>
   urgent: boolean
   safety?: Record<string, unknown>
   currentLocation?: UserLocationHint | null
@@ -44,6 +48,7 @@ export interface TurnCheckpoint {
   submissionCount?:number
   context?: PreparedContext
   evidence?: RetrievedPassage[]
+  candidateEvidence?: RetrievedPassage[]
   limitations?: string[]
   model?: ModelInput
   intent?: string
@@ -142,6 +147,12 @@ function publication(state:TurnCheckpoint, candidate:AgentAnswer, review?:AgentR
           .filter(c => (!state.blocked || !state.blocked[c.claim_id]))
           .map(c => [c.claim_id, c.grounding || 'grounded_guidance'])
       )
+  let questionKept=false
+  for(const claim of candidate.claims.filter(c=>c.kind==='question' && c.claim_id in accepted)) {
+    const previous=updateQuestionLedger(context.memory.memory,context.recentDialogue||[],state.input.content,context.requestId).find(q=>q.slot===questionSlot(claim.text) && ['answered','declined','response_received'].includes(String(q.status)))
+    if(questionKept || previous) delete accepted[claim.claim_id]
+    else questionKept=true
+  }
   const authorization=authorizeCasePatches({
     answer:verified ? candidate : {...candidate,case_patches:[]},
     review:review || {claims:[],patch_verdicts:[],primary_question_answered:true,next_action_useful:true,cross_block_coherent:true,repair_instructions:[]},
@@ -152,23 +163,26 @@ function publication(state:TurnCheckpoint, candidate:AgentAnswer, review?:AgentR
     answer:candidate, accepted, registry, language:state.input.language,
     safetyMessages:context.safety ? [context.safety] : [], urgentContinuation:context.urgent,
   })
+  authorization.updatedMemory.pending_questions=state.route==='fast' ? context.memory.memory.pending_questions : updateQuestionLedger(context.memory.memory,context.recentDialogue||[],state.input.content,context.requestId,{...candidate,claims:candidate.claims.filter(c=>c.claim_id in accepted)})
   // Truthful status: only 'supported' if independently verified and no required claims withheld.
   // When unreviewed or partial, truthfully report 'partial'.
   const hasUnreviewedLegalClaims = candidate.claims.some(
     c => (c.kind === 'legal' || c.grounding === 'verified_legal_source') && !(c.claim_id in accepted)
   )
-  const status = (assembled.publicationStatus === 'supported' && verified && !state.withheldRequired && !hasUnreviewedLegalClaims)
+  const deterministic=state.route==='fast' && Boolean(routineReply(state.input.content,state.input.language,state.input.attachment_ids))
+  const status = (deterministic || assembled.publicationStatus === 'supported' && verified && !state.withheldRequired && !hasUnreviewedLegalClaims)
     ? 'supported'
     : 'partial'
   const verification={
     passed: status === 'supported',
     independent_review_performed: verified,
+    deterministic_response:deterministic,
     approved_claim_count: Object.keys(accepted).length,
   }
   return {
     expected_version:context.memory.version, memory:authorization.updatedMemory,
     expected_region:context.region, expected_incident_date:context.incidentDate,
-    used_attachment_ids:context.attachments.map(item=>item.id),
+    used_attachment_ids:[...new Set(context.attachments.map(item=>item.id))],
     staged:[...context.memory.staged_patches,...authorization.stagedPatches],
     proposals:[...context.memory.case_proposals,...authorization.caseProposals],
     content:assembled.content,
@@ -213,41 +227,48 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
     const effectiveBasis = basis==='incident_date_required' ? 'general_current_law' : basis
     if (basis==='incident_date_required') {
       state.limitations=[...new Set([...(state.limitations || []),
-        'Incident date is unconfirmed. Current Indian law and procedural guidance are shown; confirm the exact incident date before applying time-bound statutory transitions (such as BNS/BNSS from 1 July 2024 vs prior IPC/CrPC).'])]
+        'Incident date is unconfirmed. Current-law candidates are for discovery only and cannot support incident-specific legal claims until the date is established.'])]
     }
     const request={dateBasis:effectiveBasis,query:query.slice(0,6000),region:context.retrievalRegion ?? context.region,incidentDate:context.incidentDate,
       asOfDate:context.asOfDate,limit,signal:AbortSignal.timeout(6_000)}
     const result=await deps.retrieve(request)
     state.limitations=[...new Set([...(state.limitations || []),...result.limitations])].slice(0,12)
-    return applicablePassages(result,request)
+    const found=applicablePassages(result,request)
+    if(basis==='incident_date_required') { state.candidateEvidence=found; return [] }
+    const publishable=found.filter(p=>p.sourceTier!=='editorial' && (p.region==='India'||p.region===context.region))
+    state.candidateEvidence=found.filter(p=>!publishable.includes(p))
+    return publishable
   }
   try {
     if (job.stage==='prepare') {
       state.context=await deps.prepare(job)
-      const text = (state.input.content || '').trim().toLowerCase()
-      const isBrief = text.length < 35 && !/\d/.test(text)
-      const isGreeting = /^(hi|hello|hey|namaste|shukriya|thanks|thank you|ok|theek hai|kya hal hai)\b/i.test(text)
-      if (!state.route) {
-        state.route = (isBrief && isGreeting) ? 'fast' : 'verified'
+      const routine=!state.context.urgent && routineReply(state.input.content,state.input.language,state.input.attachment_ids)
+      if(routine) {
+        state.route='fast'
+        state.evidence=[]
+        state.answer=routine
+        state.publication=publication(state,routine)
+        await advance('ready',{event:{stage:'preparing',status:'complete',detail:'Preparing your reply'}})
+      } else {
+        state.route='verified'
+        await advance('retrieve',{event:state.context.safety || {stage:'understanding',status:'complete',detail:'Understanding your question'}})
       }
-      await advance('retrieve',{event:state.context.safety || {stage:'understanding',status:'complete',detail:'Understanding your question'}})
     } else if(job.stage==='retrieve') {
-      const retrieved = await retrieve(state.input.content)
-      const authorityEvidence = (state.context!.verifiedAuthorities || []).filter(
-        a => !retrieved.some(p => p.passageId === a.passageId),
-      )
-      state.evidence = [...retrieved, ...authorityEvidence]
+      const query=publicIssueQuery(state.input.content,state.context!.priorMessages,state.context!.memory.memory.domain)
+      state.evidence=query ? await retrieve(query) : []
+      const authorityEvidence=(state.context!.verifiedAuthorities||[]).filter(a=>(a.region==='India'||a.region===state.context!.region)&&!state.evidence!.some(p=>p.passageId===a.passageId))
+      state.evidence=[...state.evidence,...authorityEvidence].slice(0,10)
       const loc = state.context!.currentLocation || null
-      const locationGuidanceRule = loc
-        ? `User current/mentioned location is ${[loc.city, loc.district, loc.state].filter(Boolean).join(', ')} (source: ${loc.source || 'user'}). Use the verified state/national authorities in evidence for actionable local portals, helplines, and official channels (never invent local police station phone numbers or street addresses). IMPORTANT: Do NOT assume the incident happened at the user's current location unless explicitly confirmed — explicitly ask whether the incident occurred there or somewhere else, because local police/court/revenue jurisdiction depends on where the incident/property occurred (while Zero FIR under BNSS S.173(1) and ERSS 112 can be initiated from anywhere).`
-        : 'If the question depends on local police station, court, tehsil, or state-specific rules and the user has not confirmed where the incident occurred, briefly ask for the state/city where the incident happened and mention they can optionally use the Share location button for state-specific portals.'
+      const locationGuidanceRule = 'Current location is a hint, not confirmed incident jurisdiction. Ask for the incident city/state only when it materially affects the next step. Do not assume jurisdiction from location permission. Use only supplied, applicable evidence for laws, deadlines and official contact details; never invent local phone numbers or addresses.'
       await submitNext({stage:'primary',input:messageInput({
-        user_message:state.input.content, language:state.input.language, region:state.context!.retrievalRegion ?? state.context!.region,
+        user_message:state.input.content, language:state.input.language, region:state.context!.region,
         current_user_location:loc,
         location_guidance_rule:locationGuidanceRule,
         incident_date:state.context!.incidentDate, date_basis:dateBasis(),
         law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null, evidence:evidenceRegistry(state).entries,
         limitations:state.limitations,
+        case_context:boundedCaseContext(state.context!,state.input.content),
+        candidate_sources_not_applicable_yet:(state.candidateEvidence||[]).map(p=>({title:p.title,text:p.text,valid_from:p.validFrom,valid_until:p.validUntil,restriction:'Discovery only. Provenance or applicability is unverified. These entries are not citable legal authority.'})),
       })})
     } else if(job.stage==='submit') {
       if (new TextEncoder().encode(JSON.stringify(state.model)).length>48_000) throw new Error('Provider input too large')
@@ -268,7 +289,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
         state.responseId = String(submitRes)
       }
       if (!await advance('collect',{event:stageEvent('waiting_for_model')})) {
-        await deps.provider.cancel(deps.key,state.responseId).catch(()=>undefined)
+        if(state.responseId) await deps.provider.cancel(deps.key,state.responseId).catch(()=>undefined)
       }
     } else if(job.stage==='submitting') {
       await advance('failed',{event:{code:'submission_unconfirmed',detail:'The provider submission could not be confirmed. Your message is saved.'}})
@@ -293,7 +314,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
       }
       state.collectionErrors=0
       if (response.status==='queued' || response.status==='in_progress') {
-        await advance('collect',{delay:Math.min(30, 2**Math.min(job.attempts,5))})
+        await advance('collect',{delay:Math.min(5,2+Math.floor(job.attempts/4))})
       } else if (state.model!.stage==='primary') {
         const output=parsePrimary(response)
         if(output.kind==='tool_calls') {
@@ -303,19 +324,17 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
         } else {
           state.answer=output.answer
           if(state.context!.urgent) state.answer.risk='urgent'
-          if(state.route==='fast') {
-            state.publication=publication(state,state.answer,undefined)
-            await advance('ready',{event:stageEvent('publishing')})
-          } else {
-            await advance('check',{event:stageEvent('verifying')})
-          }
+          // Only server-authored routine replies bypass generation/review.
+          // Older in-flight checkpoints may have a broad 'fast' label.
+          if(state.route==='fast')state.route='verified'
+          await advance('check',{event:stageEvent('verifying')})
         }
       } else if(state.model!.stage==='review') {
         let review: AgentReview | undefined
         try {
           review = structured<AgentReview>(response, AGENT_REVIEW_SCHEMA.schema)
-        } catch (err) {
-          console.warn('Semantic review parsing fallback:', err)
+        } catch {
+          console.warn(JSON.stringify({type:'nyay.review_invalid'}))
         }
         const answer = state.answer!
         if (review) {
@@ -353,7 +372,8 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
         const existing=state.evidence || []
         const room=Math.max(0,8-existing.length)
         // Give the retriever the remaining capacity so it returns whole companion sets.
-        const found=room ? await retrieve(request.questions.map(q=>q.query).join(' '),room) : []
+        const publicQuery=publicIssueQuery(request.questions.map(q=>q.query).join(' '),state.context!.priorMessages,state.context!.memory.memory.domain)
+        const found=room && publicQuery && !state.toolRounds ? await retrieve(publicQuery,room) : []
         const additions=found.filter(p=>!existing.some(e=>e.passageId===p.passageId))
         state.evidence=[...existing,...additions]
         result={status:additions.length ? 'ok' : 'no_additional_support',evidence:additions,limitations:state.limitations}

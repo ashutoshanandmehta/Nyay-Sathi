@@ -1,6 +1,10 @@
 // Runtime validation uses the same strict schema sent to the provider.
-export type Schema = {type?:string; properties?:Record<string,Schema | undefined>; required?:string[]; additionalProperties?:boolean; items?:Schema; enum?:readonly unknown[]}
+export type Schema = {type?:string|string[]; properties?:Record<string,Schema | undefined>; required?:string[]; additionalProperties?:boolean; items?:Schema; enum?:readonly unknown[];maxLength?:number;maxItems?:number;minimum?:number;maximum?:number}
 export function validate(value:unknown, schema:Schema, path='output'): void {
+  if(Array.isArray(schema.type)) {
+    for(const type of schema.type) {try {validate(value,{...schema,type},path);return}catch{}}
+    throw new Error(`${path}: invalid nullable value`)
+  }
   if(schema.enum && !schema.enum.includes(value)) throw new Error(`${path}: invalid enum`)
   if(schema.type==='object') {
     if(!value || typeof value!=='object' || Array.isArray(value)) throw new Error(`${path}: expected object`)
@@ -11,9 +15,14 @@ export function validate(value:unknown, schema:Schema, path='output'): void {
       else if(schema.additionalProperties===false) throw new Error(`${path}.${key}: unknown property`)
     }
   } else if(schema.type==='array') {
-    if(!Array.isArray(value) || value.length>256) throw new Error(`${path}: invalid array`)
+    if(!Array.isArray(value) || value.length>Math.min(256,schema.maxItems??256)) throw new Error(`${path}: invalid array`)
     for(const item of value) validate(item,schema.items || {},path+'[]')
+  } else if(schema.type==='null') {
+    if(value!==null)throw new Error(`${path}: expected null`)
+  } else if(schema.type==='integer' || schema.type==='number') {
+    if(typeof value!=='number'||!Number.isFinite(value)||schema.type==='integer'&&!Number.isSafeInteger(value)||schema.minimum!==undefined&&value<schema.minimum||schema.maximum!==undefined&&value>schema.maximum)throw new Error(`${path}: invalid number`)
   } else if(schema.type && typeof value!==schema.type) throw new Error(`${path}: expected ${schema.type}`)
+  if(typeof value==='string'&&schema.maxLength!==undefined&&value.length>schema.maxLength)throw new Error(`${path}: oversized string`)
 }
 export type WireResponse = {id?:string; metadata?:Record<string,string>; status?:string; output?:Array<Record<string,unknown>>; usage?:import('./runtime-config').TokenUsage}
 export function completed(data:WireResponse): Array<Record<string,unknown>> {
