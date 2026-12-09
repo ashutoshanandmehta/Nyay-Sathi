@@ -21,3 +21,11 @@ Agy's backend source, api.ts, byok.ts, backend.ts, MessageView.tsx, types.ts and
 Deploy only to main nyay-sathi / nyay-sathi-sage.vercel.app. Preserve protected nyay-sathi-v2 demo and Agy's original worktree. Preserve owner Git identity and omit AI attribution.
 
 Known remaining issues in verified local integration and interaction scope: 0/10; proceed with production release and hosted smoke. Fresh real email-code sign-in and live model/provider answer quality were not exercised: unverified coverage risk 3/10, owner/QA to check in the next ordinary signed-in session. Do not describe fixture streaming as a live web-search/model-quality test. The previously accepted spending limitation is unchanged.
+
+## Hosted receipt
+
+App a341e711578b8d2459079ea3c5ef29e476a5e7f6 pushed to codex/production-ui-backend-sync. Vercel production dpl_4E5rTmcujNJqr87jqTH8prNN42a6 is READY; main https://nyay-sathi-sage.vercel.app resolves to that SHA. Served JS matches the verified local build byte-for-byte; it contains production nyay-api and thinking-summary presentation, and excludes nyay-api-ui-preview. Protected V2 demo remains dpl_8GDkh16Pt3wHE8mTNxSJXgbZz6EF.
+
+Hosted existing-session check confirmed glass header/sidebar, six bento topics, enabled composer after loading, Account/Help navigation and scroll-container styling. Main-origin backend preflight204, health200 and unauthenticated conversations401 passed. Supabase nyay-api remains ACTIVE v31. These checks did not send an AI question or a real sign-in code.
+
+Verified deployment/wiring/UI scope: 0/10 known remaining issue. FreshOTP/live provider quality remains unverified coverage risk3/10, owner/QA next ordinary session. Runtime dependency audit is clean; development-only advisory2/10 deferred to maintenance. Canonical Agent_convo C018 and checklist updated with the integration correction and baseline guidance for Agy.
