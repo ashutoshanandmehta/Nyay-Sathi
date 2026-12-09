@@ -1,15 +1,18 @@
 import {
   BookOpen,
   Check,
+  ChevronDown,
   ClipboardList,
   Copy,
   FileText,
   GitFork,
+  Globe,
   ListChecks,
   RotateCcw,
   Route,
   Scale,
   Siren,
+  Sparkles,
   Volume2,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -128,6 +131,7 @@ export default function MessageView({
 }) {
   const [copied, setCopied] = useState(false)
   const [copiedDoc, setCopiedDoc] = useState(false)
+  const [thinkingOpen, setThinkingOpen] = useState(false)
 
   async function copy() {
     await navigator.clipboard.writeText(plainCitations(message.content, message.metadata?.sources))
@@ -136,6 +140,9 @@ export default function MessageView({
   }
 
   const isStreaming = message.status === 'streaming'
+  const thinkingSummary = message.role === 'assistant' ? message.metadata?.thinking_summary?.trim() : ''
+  const usedWebSearch = message.role === 'assistant' ? Boolean(message.metadata?.used_web_search) : false
+  const hasProcessNote = Boolean(thinkingSummary || usedWebSearch)
   const blocks = message.role === 'assistant' ? message.metadata?.resolution_blocks : undefined
   const safetyItems = message.role === 'assistant' ? message.metadata?.safety_messages : undefined
   const answerText = (safetyItems || []).reduce(
@@ -161,6 +168,44 @@ export default function MessageView({
         </div>
         {message.role === 'assistant' ? (
           <div className="assistant-content">
+            {hasProcessNote && (
+              <div className={`ns-thinking-disclosure ${isStreaming && !answerText ? 'is-live' : ''}`}>
+                <button
+                  type="button"
+                  className="ns-thinking-toggle"
+                  aria-expanded={thinkingOpen}
+                  disabled={!thinkingSummary}
+                  onClick={() => setThinkingOpen(v => !v)}
+                >
+                  {usedWebSearch ? (
+                    <Globe size={13} aria-hidden="true" />
+                  ) : (
+                    <Sparkles size={13} aria-hidden="true" />
+                  )}
+                  <span>
+                    {isStreaming && !answerText
+                      ? (usedWebSearch ? 'Searching live official web sources…' : 'Thinking…')
+                      : usedWebSearch && thinkingSummary
+                        ? 'Reasoned & checked live web sources'
+                        : usedWebSearch
+                          ? 'Checked live web sources'
+                          : 'Reasoning'}
+                  </span>
+                  {thinkingSummary && (
+                    <ChevronDown
+                      size={13}
+                      aria-hidden="true"
+                      className={`ns-thinking-chevron ${thinkingOpen ? 'is-open' : ''}`}
+                    />
+                  )}
+                </button>
+                {thinkingOpen && thinkingSummary && (
+                  <div className="ns-thinking-body">
+                    <p>{thinkingSummary}</p>
+                  </div>
+                )}
+              </div>
+            )}
             {safetyItems?.map(item => (
               <div className="safety-banner" key={item.content_id} role="alert">
                 <Siren size={18} aria-hidden="true" color="var(--danger)" />

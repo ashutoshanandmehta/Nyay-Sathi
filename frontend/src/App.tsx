@@ -302,6 +302,8 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   const [languageModal, setLanguageModal] = useState<'initial' | 'open' | 'closed'>('initial')
   const [sending, setSending] = useState(false)
   const [streamingContent, setStreamingContent] = useState('')
+  const [streamingThinking, setStreamingThinking] = useState('')
+  const [streamingWebSearch, setStreamingWebSearch] = useState(false)
   const [streamingSources, setStreamingSources] = useState<Source[]>([])
   const [error, setError] = useState('')
   const [menu, setMenu] = useState(false)
@@ -385,6 +387,10 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   function onStreamEvent(event: StreamEvent) {
     if (event.type === 'delta' && typeof event.delta === 'string') {
       setStreamingContent(prev => prev + event.delta)
+    } else if (event.type === 'thinking' && typeof event.delta === 'string') {
+      setStreamingThinking(prev => prev + event.delta)
+    } else if (event.type === 'status' && event.phase === 'searching_web') {
+      setStreamingWebSearch(true)
     } else if (event.type === 'sources' && Array.isArray(event.rich_sources)) {
       setStreamingSources(event.rich_sources)
     } else if (event.type === 'safety' && event.content_id && event.text && event.request_id) {
@@ -443,10 +449,10 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   }, [visible, requestedChatId, deletedChatId])
 
   useEffect(() => {
-    if (visible && (detail?.messages.length || streamingContent)) {
+    if (visible && (detail?.messages.length || streamingContent || streamingThinking)) {
       bottom.current?.scrollIntoView({ behavior: 'smooth' })
     }
-  }, [visible, detail?.messages, sending, streamingContent])
+  }, [visible, detail?.messages, sending, streamingContent, streamingThinking])
 
   function handleLanguageSelect(newLang: Language) {
     onLanguageChange(newLang)
@@ -605,6 +611,8 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     const req = crypto.randomUUID()
     setSending(true)
     setStreamingContent('')
+    setStreamingThinking('')
+    setStreamingWebSearch(false)
     setStreamingSources([])
     setError('')
 
@@ -671,6 +679,8 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     } finally {
       setSending(false)
       setStreamingContent('')
+      setStreamingThinking('')
+      setStreamingWebSearch(false)
       setStreamingSources([])
     }
   }
@@ -714,6 +724,8 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     if (!p || p.caseId !== active || sending) return
     setSending(true)
     setStreamingContent('')
+    setStreamingThinking('')
+    setStreamingWebSearch(false)
     setStreamingSources([])
     setError('')
     try {
@@ -727,6 +739,8 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     } finally {
       setSending(false)
       setStreamingContent('')
+      setStreamingThinking('')
+      setStreamingWebSearch(false)
       setStreamingSources([])
     }
   }
@@ -758,14 +772,18 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     (Object.keys(detail.case_memory?.facts || {}).length > 0 || detail.messages.length >= 2),
   )
 
-  const liveStreamingMessage: Message | null = sending && streamingContent
+  const liveStreamingMessage: Message | null = sending && (streamingContent || streamingThinking || streamingWebSearch)
     ? {
         id: 'streaming-assistant',
         role: 'assistant',
         content: streamingContent,
         status: 'streaming',
         created_at: new Date().toISOString(),
-        metadata: { sources: streamingSources },
+        metadata: {
+          sources: streamingSources,
+          ...(streamingThinking ? { thinking_summary: streamingThinking } : {}),
+          ...(streamingWebSearch ? { used_web_search: true } : {}),
+        },
       }
     : null
 
@@ -1077,7 +1095,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
                 )
               })()}
 
-              {sending && !streamingContent && (
+              {sending && !streamingContent && !streamingThinking && !streamingWebSearch && (
                 <div className="thinking ns-calm-pulse" role="status">
                   <span className="thinking-pulse-track" aria-hidden="true">
                     <span className="thinking-dot" />

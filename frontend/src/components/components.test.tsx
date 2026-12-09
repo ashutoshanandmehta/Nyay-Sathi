@@ -16,6 +16,16 @@ describe('chat interface',()=>{
     const speech=vi.fn();render(<MessageView message={{id:'partial',role:'assistant',content:'Here is your factual draft.',created_at:'',status:'complete',metadata:{publication_status:'partial',verification:{passed:false,publication_safe:true}}}} onSources={()=>{}} onSpeech={speech}/>);
     expect(screen.getByText('Here is your factual draft.')).toBeInTheDocument();fireEvent.click(screen.getByText('Listen'));expect(speech).toHaveBeenCalledOnce()
   })
+  it('renders collapsible OpenAI reasoning and live web search disclosure when present',()=>{
+    cleanup()
+    render(<MessageView message={{id:'think1',role:'assistant',content:'Latest RBI rule explained.',created_at:'',status:'complete',metadata:{thinking_summary:'Checking whether 2026 RBI circular applies to UPI disputes.',used_web_search:true}}} onSources={()=>{}}/>)
+    const toggle=screen.getByRole('button',{name:/Reasoned & checked live web sources/})
+    expect(toggle).toHaveAttribute('aria-expanded','false')
+    expect(screen.queryByText(/2026 RBI circular/)).toBeNull()
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded','true')
+    expect(screen.getByText(/2026 RBI circular/)).toBeInTheDocument()
+  })
   it('distinguishes unverified public research and unknown effective dates',()=>{render(<Sources sources={[{source_id:'w',passage_id:'wp',title:'Public procedure candidate',locator:'Public webpage',text:'Supporting excerpt',canonical_url:'https://example.edu/',retrieved_at:'2026-11-06',limitations:'Current applicability requires review',origin:'web',verification_status:'unverified_public_source',effective_date:null}]}/>);expect(screen.getByText('Public source · authority not verified')).toBeInTheDocument();expect(screen.getByText('Current applicability requires review')).toBeInTheDocument();expect(screen.getByText(/Effective date unknown/)).toBeInTheDocument();expect(screen.queryByText('Official website · web research')).toBeNull()})
   it('keeps New chat visible and hides Settings, Agent Flow, Legal Library, and How It Works',()=>{const onNew=vi.fn(),onSelect=vi.fn();render(<Sidebar open items={[{id:'1',title:'Refund case',language:'en',created_at:'',updated_at:''}]} active="1" onNew={onNew} onSelect={onSelect} onClose={()=>{}}/>);fireEvent.click(screen.getByText('New chat'));expect(onNew).toHaveBeenCalled();fireEvent.click(screen.getByText('Refund case'));expect(onSelect).toHaveBeenCalledWith('1');expect(screen.queryByRole('button',{name:'Settings'})).toBeNull();expect(screen.queryByRole('button',{name:'How It Works'})).toBeNull();expect(screen.queryByRole('button',{name:'Legal Library'})).toBeNull();expect(screen.queryByText('Guiding you')).toBeNull();expect(screen.queryByText(/Trace/)).toBeNull()})
   it('clears immediately and restores a failed draft',async()=>{let finish!:(ok:boolean)=>void;const send=vi.fn(()=>new Promise<boolean>(resolve=>{finish=resolve}));render(<Composer disabled={false} onSend={send} onUpload={()=>{}}/>);const input=screen.getByLabelText('Message');fireEvent.change(input,{target:{value:'My refund is late'}});fireEvent.keyDown(input,{key:'Enter',shiftKey:false});expect(send).toHaveBeenCalledWith('My refund is late');expect(input).toHaveValue('');await act(async()=>finish(false));await waitFor(()=>expect(input).toHaveValue('My refund is late'))})
