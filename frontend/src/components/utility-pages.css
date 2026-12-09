@@ -4,7 +4,9 @@
 
 .utility-page {
   --utility-border: var(--line);
-  min-height: 100dvh;
+  /* The chat shell locks body scrolling; utility routes own their scroll area. */
+  height: 100dvh;
+  overflow-y: auto;
   color: var(--evergreen);
   background:var(--bg);
 }

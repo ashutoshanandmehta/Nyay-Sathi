@@ -1,0 +1,40 @@
+<svg viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="shopBg" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#F7E4C6"/>
+                    <stop offset="100%" stop-color="#DFECE6"/>
+                  </linearGradient>
+                  <linearGradient id="sareeGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#E08B2B"/>
+                    <stop offset="100%" stop-color="#B94828"/>
+                  </linearGradient>
+                </defs>
+                <rect width="280" height="180" fill="url(#shopBg)"/>
+                <rect x="14" y="16" width="88" height="7" rx="3" fill="#C9A87C" opacity="0.5"/>
+                <rect x="20" y="5" width="18" height="11" rx="2" fill="#0E4D3B" opacity="0.45"/>
+                <rect x="44" y="4" width="22" height="12" rx="2" fill="#D4A359" opacity="0.6"/>
+                <rect x="72" y="6" width="16" height="10" rx="2" fill="#229674" opacity="0.45"/>
+
+                <rect x="178" y="20" width="88" height="7" rx="3" fill="#C9A87C" opacity="0.5"/>
+                <circle cx="195" cy="11" r="8" fill="#D4A359" opacity="0.55"/>
+                <circle cx="220" cy="11" r="8" fill="#16654E" opacity="0.45"/>
+                <circle cx="245" cy="11" r="8" fill="#C96A3B" opacity="0.45"/>
+
+                <circle cx="145" cy="92" r="68" fill="#FFFFFF" opacity="0.45"/>
+
+                <!-- Shopkeeper Woman Figure -->
+                <circle cx="152" cy="54" r="22" fill="#231916"/>
+                <circle cx="170" cy="49" r="10" fill="#1B1310"/>
+                <path d="M134 55 C134 40 166 40 166 57 C166 72 158 79 149 79 C140 79 134 71 134 55 Z" fill="#C8875E"/>
+                <circle cx="146" cy="51" r="2" fill="#A8201A"/>
+                <path d="M142 65 Q148 69 153 65" stroke="#6E2E1E" stroke-width="2" stroke-linecap="round" fill="none"/>
+                <path d="M100 175 C104 118 123 92 150 92 C177 92 195 118 200 175 Z" fill="url(#sareeGrad)"/>
+                <path d="M123 96 L176 175 L196 175 L146 93 Z" fill="#F2B84B" opacity="0.78"/>
+                <!-- Smartphone -->
+                <rect x="94" y="84" width="22" height="38" rx="4.5" transform="rotate(-14 94 84)" fill="#0E4D3B" stroke="#FFFFFF" stroke-width="1.5"/>
+                <rect x="97" y="88" width="16" height="29" rx="2.5" transform="rotate(-14 97 88)" fill="#D9F2E9"/>
+                <path d="M107 118 C117 128 130 130 142 121" stroke="#C8875E" stroke-width="10" stroke-linecap="round" fill="none"/>
+                <!-- Counter Jar -->
+                <rect x="208" y="130" width="32" height="38" rx="7" fill="#FFFFFF" fill-opacity="0.65" stroke="#0E4D3B" stroke-opacity="0.25" stroke-width="1.5"/>
+                <rect x="212" y="124" width="24" height="6" rx="2" fill="#0E4D3B"/>
+              </svg>

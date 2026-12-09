@@ -1,11 +1,14 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Check, FileText, FolderOpen, LoaderCircle, Mail, MessageSquare, Scale } from 'lucide-react'
+import { AlertCircle, Check, LoaderCircle, Mail } from 'lucide-react'
 import { AUTH_COPY } from '../auth-copy'
 import { LANGUAGE_TAG } from '../language'
 import type { Language } from '../types'
 import { getSupabaseClient } from '../supabase-session'
 import { getLocalizedError, getSafeErrorMessage } from '../errors'
+import logo from '../assets/nyay-sathi-logo.svg'
+import AuthShowcase, { LOGIN_SHOWCASE_COPY } from './AuthShowcase'
+import '../styles/nyay-sathi-kit.css'
 import './AuthPage.css'
 
 interface ToastItem {
@@ -362,7 +365,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, la
   return (
     <div className="ns-auth-root" lang={LANGUAGE_TAG[language]}>
       <header className="ns-auth-header">
-        <a className="ns-auth-brand" href="/"><Scale size={25} aria-hidden="true"/><span>Nyay Saathi</span></a>
+        <a className="ns-auth-brand" href="/"><img src={logo} alt="" width="36" height="30"/><span>Nyay Sathi <b>· न्याय साथी</b><small>{LOGIN_SHOWCASE_COPY[language].tagline}</small></span></a>
         {onLanguageChange && <label className="ns-auth-language"><span>{copy.language}</span>
           <select aria-label={copy.language} value={language} onChange={e => onLanguageChange(e.target.value as Language)}>
             <option value="hi">हिन्दी</option><option value="en">English</option><option value="hinglish">Hinglish</option>
@@ -375,17 +378,9 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, la
         </div>)}
       </div>
       <main className="ns-auth-layout">
-        <section className="ns-auth-intro" aria-labelledby="auth-service-heading">
-          <p className="ns-auth-eyebrow">{copy.service}</p>
-          <h1 id="auth-service-heading">{copy.title}</h1><p className="ns-auth-lead">{copy.intro}</p>
-          <ol className="ns-auth-service-steps">
-            {[{ icon:MessageSquare, title:copy.explain, description:copy.explainDetail }, { icon:FolderOpen, title:copy.prepare, description:copy.prepareDetail }, { icon:FileText, title:copy.review, description:copy.reviewDetail }].map(({ icon:StepIcon, title, description }) => {
-              return <li key={title}><StepIcon size={21} aria-hidden="true"/><div><h2>{title}</h2><p>{description}</p></div></li>
-            })}
-          </ol>
-          <p className="ns-auth-disclosure">{copy.disclosure}</p>
-        </section>
-        <section className="ns-auth-card" aria-labelledby="auth-form-heading">
+        <AuthShowcase language={language} />
+        <section className="ns-auth-card auth-glass-panel" aria-labelledby="auth-form-heading">
+          <div className="ns-auth-card-brand"><span><img src={logo} alt="" width="32" height="28"/></span><div><strong>Nyay Saathi <b>· न्याय साथी</b></strong><small>{LOGIN_SHOWCASE_COPY[language].tagline}</small></div></div>
           {view === 'auth' ? <>
             <div className="ns-auth-switcher" role="group" aria-label="Authentication mode">
               <button type="button" aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setNameError(''); setMobileError('') }}>{copy.login}</button>
@@ -401,7 +396,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, la
               </div>}
               <div className="ns-auth-field">
                 <label htmlFor="ns-input-gmail">{copy.email}</label>
-                <input id="ns-input-gmail" type="email" value={gmail} autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false}
+                <input id="ns-input-gmail" placeholder="yourname@gmail.com" type="email" value={gmail} autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false}
                   aria-invalid={!!gmailError} aria-describedby={gmailError ? 'auth-email-error' : undefined} onChange={e => { setGmail(e.target.value); setGmailError('') }}/>
                 {gmailSuggestion && <button type="button" className="ns-auth-link-btn" onClick={() => { setGmail(gmailSuggestion); setGmailError('') }}>+ {gmailSuggestion}</button>}
                 {gmailError && <ErrorBadge id="auth-email-error" message={gmailError}/>}
