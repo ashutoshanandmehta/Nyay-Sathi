@@ -47,6 +47,8 @@ test('Account and Help scroll after navigation and chat stays within the viewpor
   await page.locator('.utility-nav a[href="/help"]').click()
   await expect(page).toHaveURL(/\/help$/)
   for (const summary of await page.locator('.utility-faq summary').all()) await summary.click()
+  // Expanding disclosures now animate; inspect final geometry after they settle.
+  await utility.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {}))))
   await utility.locator('h1').focus()
   await utility.hover({ position: { x: 20, y: 220 } })
   await page.mouse.wheel(0, 700)

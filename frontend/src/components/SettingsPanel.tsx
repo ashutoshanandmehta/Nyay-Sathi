@@ -103,7 +103,7 @@ export default function SettingsPanel({
         </button>
       </div>
 
-      <div className="settings-tab-body">
+      <div className="settings-tab-body" key={activeTab}>
         {activeTab === 'key' && <UserKeyCard onChange={onKeyChange} />}
 
         {activeTab === 'devspace' && canUseDevspace && DevSpacePanel && (

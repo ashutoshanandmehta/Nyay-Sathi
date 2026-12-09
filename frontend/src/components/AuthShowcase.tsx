@@ -56,7 +56,7 @@ export default function AuthShowcase({ language }: { language: Language }) {
       </div>
       <div className="ns-prototype-phone liquid-card" aria-live="polite">
         <div className="ns-prototype-speaker" />
-        <p className="ns-prototype-query">“{copy.questions[scenario]}”</p>
+        <p className="ns-prototype-query" key={scenario}>“{copy.questions[scenario]}”</p>
         <div className="ns-prototype-phone-title"><strong>● Nyay Sathi</strong><span>{copy.preview}</span></div>
         <div className="ns-prototype-reply"><p>{copy.reply}</p><div>{copy.draft}<span aria-hidden="true">→</span></div></div>
         <div className="ns-prototype-ask">{copy.ask}</div>

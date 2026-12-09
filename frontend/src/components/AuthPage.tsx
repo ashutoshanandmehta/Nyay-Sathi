@@ -382,10 +382,11 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, la
         <section className="ns-auth-card auth-glass-panel" aria-labelledby="auth-form-heading">
           <div className="ns-auth-card-brand"><span><img src={logo} alt="" width="32" height="28"/></span><div><strong>Nyay Saathi <b>· न्याय साथी</b></strong><small>{LOGIN_SHOWCASE_COPY[language].tagline}</small></div></div>
           {view === 'auth' ? <>
-            <div className="ns-auth-switcher" role="group" aria-label="Authentication mode">
+            <div className="ns-auth-switcher" data-mode={mode} role="group" aria-label="Authentication mode">
               <button type="button" aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setNameError(''); setMobileError('') }}>{copy.login}</button>
               <button type="button" aria-pressed={mode === 'signup'} onClick={() => setMode('signup')}>{copy.signup}</button>
             </div>
+            <div className="ns-auth-view" key={mode}>
             <h2 id="auth-form-heading">{mode === 'signup' ? copy.create : copy.welcome}</h2>
             <p className="ns-auth-subcopy">{mode === 'signup' ? copy.signupHelp : copy.loginHelp}</p>
             <form className="ns-auth-form" onSubmit={handleAuthSubmit} noValidate>
@@ -423,7 +424,8 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, la
             </button>
             {googleStatus === 'disabled' && <p id="google-provider-status" className="ns-auth-note">{copy.googleUnavailable}</p>}
             <p className="ns-auth-note">{copy.secure}</p>
-          </> : <>
+            </div>
+          </> : <div className="ns-auth-view" key="otp">
             <div className="ns-auth-otp-top"><button type="button" className="ns-auth-link-btn" onClick={() => { setView('auth'); setOtpError('') }}>{copy.changeEmail}</button>
               <a href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer">{copy.openEmail}</a></div>
             <h2 id="auth-form-heading">{copy.checkEmail}</h2>
@@ -444,7 +446,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, la
             <div className="ns-auth-resend-row">{otpSeconds > 0 ? <p>{copy.resendWait} <strong>{timerMins}:{timerSecs}</strong></p> :
               <button type="button" className="ns-auth-link-btn" disabled={resendingOtp} onClick={() => void handleResendOtp()}>{resendingOtp ? copy.resending : copy.resend}</button>}</div>
             <p className="ns-auth-note">{copy.inboxTip}</p>
-          </>}
+          </div>}
           <nav className="ns-auth-help" aria-label={copy.help}><a href="/help">{copy.help}</a><a href="mailto:nyaysathi.ai@gmail.com">{copy.support}</a></nav>
         </section>
       </main>
