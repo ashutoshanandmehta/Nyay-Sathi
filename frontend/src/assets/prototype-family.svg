@@ -1,0 +1,31 @@
+<svg viewBox="0 0 280 180" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="courtyardBg" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#E7F1EC"/>
+                    <stop offset="100%" stop-color="#F2E2C9"/>
+                  </linearGradient>
+                </defs>
+                <rect width="280" height="180" fill="url(#courtyardBg)"/>
+                <path d="M25 180 V62 C25 28 255 28 255 62 V180 Z" fill="#FFFFFF" opacity="0.45"/>
+                <circle cx="44" cy="126" r="22" fill="#2A7B5F" opacity="0.35"/>
+                <circle cx="238" cy="118" r="25" fill="#2A7B5F" opacity="0.3"/>
+
+                <!-- Woman (Left) -->
+                <circle cx="104" cy="64" r="18" fill="#241916"/>
+                <circle cx="104" cy="67" r="13" fill="#C98860"/>
+                <circle cx="104" cy="62" r="1.7" fill="#A8201A"/>
+                <path d="M99 72 Q104 76 109 72" stroke="#6E2E1E" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+                <path d="M70 176 C74 124 85 96 104 96 C123 96 133 124 137 176 Z" fill="#C44D34"/>
+                <path d="M85 98 L123 176 L135 176 L98 96 Z" fill="#E8A54B" opacity="0.82"/>
+
+                <!-- Man (Right) -->
+                <path d="M158 54 C158 38 192 38 192 54 C192 59 189 63 189 63 L161 63 Z" fill="#1F1714"/>
+                <rect x="161" y="51" width="28" height="29" rx="13" fill="#BD7B52"/>
+                <path d="M169 70 Q175 74 181 70" stroke="#5E2819" stroke-width="2" stroke-linecap="round" fill="none"/>
+                <path d="M137 176 C141 118 154 92 176 92 C198 92 211 118 215 176 Z" fill="#E5DEC9"/>
+                <path d="M176 92 V176" stroke="#C5B99E" stroke-width="1.5"/>
+
+                <!-- Shared Smartphone -->
+                <rect x="128" y="112" width="21" height="33" rx="4" transform="rotate(8 128 112)" fill="#0E4D3B" stroke="#FFFFFF" stroke-width="1.5"/>
+                <rect x="131" y="116" width="15" height="24" rx="2" transform="rotate(8 131 116)" fill="#E3F5EE"/>
+              </svg>

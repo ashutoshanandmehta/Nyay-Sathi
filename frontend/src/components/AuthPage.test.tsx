@@ -90,8 +90,8 @@ describe('AuthPage (Passwordless Gmail OTP + Supabase Auth)', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
-    expect(await screen.findByText('Google Sign-In Unavailable')).toBeInTheDocument()
+    expect(await screen.findByText('Google sign-in is currently unavailable. Use a Gmail code to sign in.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDisabled()
     expect(screen.queryByText(/Supabase/i)).toBeNull()
     expect(signInWithOAuth).not.toHaveBeenCalled()
   })

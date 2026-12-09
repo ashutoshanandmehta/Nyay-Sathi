@@ -273,7 +273,7 @@ export default function App() {
               <div className="ns-auth-loading" role="status" lang={LANGUAGE_TAG[language]}>
                 {ACCOUNT_HELP_COPY[language].loadingAccount}
               </div>
-            ) : <AuthPage supabaseUrl={cfg.url!} supabaseKey={cfg.key!} onAuthenticated={applySession} onOpenPolicy={kind => navigateTo(`/${kind}`)} />
+            ) : <AuthPage supabaseUrl={cfg.url!} supabaseKey={cfg.key!} onAuthenticated={applySession} language={language} onLanguageChange={selectLanguage} onOpenPolicy={kind => navigateTo(`/${kind}`)} />
           )}
         </>
       )}

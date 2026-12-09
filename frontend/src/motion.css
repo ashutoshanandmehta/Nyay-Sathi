@@ -1,0 +1,74 @@
+/* Shared interaction timings: visual feedback never delays the underlying action. */
+:root {
+  --motion-fast: 160ms;
+  --motion-switch: 260ms;
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+#root :is(button, [role='button'], [role='tab'], select, input, textarea, summary, a) {
+  transition-property: background-color, color, border-color, box-shadow, opacity, transform, translate, scale;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--motion-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #root button:enabled:not([aria-disabled='true']):hover { translate: 0 -1px; }
+}
+#root button:enabled:not([aria-disabled='true']):active { translate: 0 1px; scale: .98; }
+
+/* A persistent indicator moves between auth modes without remounting the tabs. */
+#root .ns-auth-switcher {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+#root .ns-auth-switcher::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 5px);
+  border-radius: inherit;
+  background: linear-gradient(135deg, #16604b, var(--emerald-deep));
+  box-shadow: 0 4px 12px -2px #0e4d3b42;
+  transform: translateX(0);
+  transition: transform var(--motion-switch) var(--motion-ease);
+  pointer-events: none;
+}
+#root .ns-auth-switcher[data-mode='signup']::before { transform: translateX(calc(100% + 2px)); }
+#root .ns-auth-switcher button,
+#root .ns-auth-switcher button[aria-pressed='true'] { background: transparent; box-shadow: none; }
+#root .ns-auth-switcher button:hover,
+#root .ns-auth-switcher button:active { translate: none; scale: none; }
+
+/* Solid state fills interpolate smoothly; gradients cannot interpolate between states. */
+#root .ns-prototype-chip { background: #ffffffb8; }
+#root .ns-prototype-chip[aria-pressed='true'] { background: var(--emerald-deep); }
+#root :is(.history-item, .cases-filters button, .settings-tab-btn, .welcome-lang-btn, .sidebar-utility-links a, .utility-nav a) {
+  transition-duration: var(--motion-switch);
+}
+
+@keyframes surface-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ns-auth-view, .settings-tab-body, .utility-main, .ns-prototype-query, .dropdown {
+  animation: surface-enter var(--motion-switch) var(--motion-ease) both;
+}
+
+/* Preserve native disclosure geometry so expanding answers cannot shift scroll targets. */
+@keyframes answer-reveal { from { opacity: 0; } to { opacity: 1; } }
+.utility-faq details[open] > p { animation: answer-reveal var(--motion-switch) var(--motion-ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  #root *, #root *::before, #root *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  #root button:enabled:hover, #root button:enabled:active { translate: none; scale: none; }
+}

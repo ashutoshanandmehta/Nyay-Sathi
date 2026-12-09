@@ -1,0 +1,76 @@
+/* Shared brand tokens and glass utilities from the supplied Nyay Sathi UI kit. */
+:root {
+  --emerald-deep: #0E4D3B;
+  --emerald-mid: #145946;
+  --emerald-sage: #235E4B;
+  --forest-dark: #0F3A2D;
+  --mint-surface: #F4F7F4;
+  --champagne-gold: #D4A359;
+  --text-primary: #0B1F19;
+  --text-muted: #4A635A;
+}
+
+/* Frosted Auth / Modal Container */
+.auth-glass-panel {
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 24px 54px -14px rgba(10, 42, 33, 0.24), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+}
+
+/* Showcase & Sidebar Liquid Glass Card */
+.liquid-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(244, 250, 247, 0.68) 100%);
+  backdrop-filter: blur(20px) saturate(130%);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 32px -10px rgba(14, 77, 59, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+}
+
+/* Satin-Matte Deep Emerald CTA Button */
+.liquid-cta-btn {
+  background: linear-gradient(135deg, #16604B 0%, #145946 55%, #0E4D3B 100%);
+  border: 1px solid rgba(14, 77, 59, 0.9);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -6px rgba(14, 77, 59, 0.32);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.liquid-cta-btn:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 12px 24px -6px rgba(14, 77, 59, 0.38);
+  transform: translateY(-1px);
+}
+
+.liquid-cta-btn:active {
+  transform: translateY(0);
+}
+
+/* Frosted Input Field */
+.liquid-input {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(14, 77, 59, 0.16);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.liquid-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #145946;
+  box-shadow: 0 0 0 3.5px rgba(20, 89, 70, 0.12);
+}
+
+/* Secondary Frosted Button (Google / Utility) */
+.liquid-secondary-btn {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(14, 77, 59, 0.15);
+  box-shadow: 0 4px 12px -4px rgba(14, 77, 59, 0.08);
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.liquid-secondary-btn:hover {
+  background: #ffffff;
+  border-color: rgba(14, 77, 59, 0.28);
+  transform: translateY(-1px);
+}

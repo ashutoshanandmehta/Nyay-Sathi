@@ -4,7 +4,9 @@
 
 .utility-page {
   --utility-border: #dce5df;
-  min-height: 100dvh;
+  /* Chat locks body scrolling; utility routes own their scroll area. */
+  height: 100dvh;
+  overflow-y: auto;
   color: var(--evergreen);
   background:
     radial-gradient(ellipse at 100% 0%, #e6f4f0, transparent 52%),
