@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
+import { CheckboxField, CheckboxButton } from 'react-aria-components/Checkbox'
 import { Check, FileText, PanelRight } from 'lucide-react'
 import { guidanceParts, isGuidanceBlock, isPublishedAnswer, matchesGuidedStep, type GuidedStepRef } from '../../../supabase/functions/nyay-api/guidance'
 import { BLOCK_TYPE_ICONS, GROUNDING_ICONS } from '../icons'
@@ -49,8 +50,10 @@ function PreparationStep({ text, stepRef, action, disabled, onSave, renderMarkdo
     finally { inFlight.current = false; setBusy(false) }
   }
   return <li className={`guidance-step ${action?.status === 'completed' ? 'is-complete' : ''}`}>
-    <input type="checkbox" aria-labelledby={id} checked={action?.status === 'completed'} disabled={busy || disabled}
-      onChange={() => void toggle()} />
+    <CheckboxField className="guidance-check-field" aria-labelledby={id} isSelected={action?.status === 'completed'} isDisabled={busy || disabled}
+      onChange={() => void toggle()}>
+      <CheckboxButton className="guidance-toggle"><span className="guidance-check-mark"><Check size={15} aria-hidden="true"/></span></CheckboxButton>
+    </CheckboxField>
     <div className="guidance-step-content"><div id={id}>{renderMarkdown(text)}</div>
       {busy ? <small role="status">{copy.saving}</small> : action?.status === 'completed' ? <small className="guidance-saved">{copy.saved}</small> : null}
       {error && <p className="guidance-error" role="alert">{copy.saveError}</p>}

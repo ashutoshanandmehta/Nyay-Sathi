@@ -93,7 +93,7 @@ export function updateQuestionLedger(memory:CaseMemoryModel,history:DialogueItem
 const publicConcepts:Array<[RegExp,string]>=[
   [/refund|return|paise.*wapas|paisa.*wapas|रिफंड|पैसे.*वापस/iu,'consumer refund return'],
   [/defect|broken|damag|faulty|kharab|खराब|टूटा/iu,'defective damaged product replacement'],
-  [/order|deliver|seller|ecommerce|e-commerce|amazon|flipkart|मंगाय|डिलीवरी|विक्रेता/iu,'ecommerce seller delivery consumer grievance'],
+  [/order|deliver|seller|e[ -]?commerce|ई[ -]?कॉमर्स|amazon|flipkart|मंगाय|डिलीवरी|विक्रेता/iu,'ecommerce seller delivery consumer grievance'],
   [/fraud|scam|unauthori|dhok|ठगी|धोखा|फ्रॉड/iu,'financial fraud unauthorized payment reporting'],
   [/upi|bank|payment|debit|credit|transaction|bhugtan|भुगतान|बैंक|पैसे/iu,'banking UPI payment transaction grievance'],
   [/insurance|policy|बीमा/iu,'insurance consumer claim grievance'],
@@ -105,6 +105,11 @@ const publicConcepts:Array<[RegExp,string]>=[
   [/complain|grievance|shikayat|शिकायत/iu,'complaint grievance redressal procedure'],
 ]
 export function publicIssueQuery(current:string,priorUsers:Array<{content:string}>,domain:string):string {
+  const conceptsFor=(text:string)=>{
+    const goods=/defect|broken|damag|faulty|kharab|replacement|खराब|टूटा|रिप्लेसमेंट/iu.test(text)
+    const connectivity=/telecom|broadband|internet|recharge|\bsim\b|network|call drop|डेटा|रिचार्ज|नेटवर्क|सिम|ब्रॉडबैंड|इंटरनेट/iu.test(text)
+    return publicConcepts.filter(([pattern,term])=>pattern.test(text)&&(!goods||connectivity||!term.startsWith('telecom '))).map(([,term])=>term)
+  }
   const vocabularyMatches=(text:string)=>{
     const normalized=text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ')
     return PUBLIC_LEGAL_VOCABULARY.map(entry=>({entry,score:Math.max(0,...entry.phrases.map(phrase=>{
@@ -114,11 +119,14 @@ export function publicIssueQuery(current:string,priorUsers:Array<{content:string
   }
   const currentVocabulary=vocabularyMatches(current)
   const selected=currentVocabulary.length?currentVocabulary:vocabularyMatches(priorUsers.slice(-2).map(m=>m.content).join(' '))
-  const currentMatches=publicConcepts.filter(([pattern])=>pattern.test(current)).map(([,term])=>term)
+  const currentMatches=conceptsFor(current)
   const text=currentMatches.length ? current : priorUsers.slice(-2).map(m=>m.content).join(' ')
-  const terms=publicConcepts.filter(([pattern])=>pattern.test(text)).map(([,term])=>term)
+  const terms=conceptsFor(text)
+  if(/e[ -]?commerce|ई[ -]?कॉमर्स/iu.test(text)&&/acknowledg|redress|time.?limit|प्राप्ति|निपटार|समय.?सीमा/iu.test(text))terms.unshift('ecommerce grievance officer complaint acknowledgement redressal time limit')
   if(!terms.length && ['consumer','banking','financial_fraud'].includes(domain)) terms.push(domain.replaceAll('_',' ')+' rights grievance')
-  return [...new Set([...selected.flatMap(({entry})=>[entry.concept,...entry.terms]),...terms])].join(' ').slice(0,900)
+  // Keep specific issue terms ahead of broad vocabulary expansion and within the
+  // same 600-character bound used by SQL, so truncation cannot discard the issue.
+  return [...new Set([...terms,...selected.flatMap(({entry})=>[entry.concept,...entry.terms])])].join(' ').slice(0,600)
 }
 
 export function boundedCaseContext(context:{memory:{memory:CaseMemoryModel;summary:string};recentDialogue?:DialogueItem[];documentStatuses?:Array<{filename:string;status:string;extraction_status:string}>;requestId:string},current:string) {

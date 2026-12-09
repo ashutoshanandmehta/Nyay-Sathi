@@ -3,16 +3,14 @@
 .workspace-conversation[hidden] { display: none; }
 
 .utility-page {
-  --utility-border: #dce5df;
+  --utility-border: var(--line);
   min-height: 100dvh;
   color: var(--evergreen);
-  background:
-    radial-gradient(ellipse at 100% 0%, #e6f4f0, transparent 52%),
-    #faf9f6;
+  background:var(--bg);
 }
 
 .utility-header {
-  background: #faf9f6;
+  background:var(--surface);
   border-bottom: 1px solid var(--utility-border);
 }
 
@@ -61,12 +59,12 @@
   padding: 22px;
   background: var(--surface);
   border: 1px solid var(--utility-border);
-  border-radius: 16px;
-  box-shadow: var(--shadow-1);
+  border-radius:8px;
+  box-shadow:none;
 }
 
 .utility-card h2, .utility-language label { margin: 0 0 8px; font-size: 18px; line-height: 1.35; font-weight: 700; }
-.utility-card p { color: var(--muted); margin: 0 0 12px; line-height: 1.6; font-size: 14px; }
+.utility-card p { color: var(--muted); margin: 0 0 12px; line-height: 1.6; font-size:16px; }
 .utility-card > :last-child { margin-bottom: 0; }
 .utility-icon {
   display: inline-grid;
@@ -285,3 +283,18 @@
   .utility-nav { flex-wrap: wrap; }
   .utility-nav a { min-height: 40px; }
 }
+
+/* Saved cases use a case-file list within the shared service palette. */
+.cases-grid { grid-template-columns:minmax(0,1fr); gap:0; border-top:1px solid var(--line); }
+.cases-card { border:0; border-bottom:1px solid var(--line); border-radius:0; padding:24px 0; background:none; box-shadow:none; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 24px; }
+.cases-card-top { grid-column:1 / -1; justify-content:flex-start; gap:12px; }
+.cases-card-top .utility-icon { display:none; }
+.cases-card h2 { grid-column:1; font-size:21px; font-weight:600; }
+.cases-card>p,.cases-card>.cases-date { grid-column:1; }
+.cases-card-action { grid-column:2; grid-row:2 / span 3; align-self:center; padding:0; margin:0; }
+.cases-card-action .utility-button { border-color:var(--control-border); color:var(--green); padding:10px 16px; font-size:14px; }
+.cases-new { background:var(--green); color:var(--on-primary); border-color:var(--green); }
+.cases-new:hover:not(:disabled) { background:var(--green-2); color:var(--on-primary); }
+.cases-status { padding:0; background:none; border:0; font-size:13px; font-weight:500; color:var(--muted); }
+.cases-status-open,.cases-status-resolved { background:none; color:var(--green); }
+@media(max-width:500px) { .cases-card { grid-template-columns:minmax(0,1fr); gap:9px; } .cases-card-action { grid-column:1; grid-row:auto; justify-self:start; margin-top:7px; } }

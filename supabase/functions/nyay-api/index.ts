@@ -1,4 +1,5 @@
 import { createDocumentHandler } from './document-jobs.ts'
+import { canonicalEdgeRequest } from './edge-entry.ts'
 import { createDocumentPorts } from './document-ports.ts'
 import { explicitIncidentDate,explicitIncidentRegion } from './case-context.ts'
 import { selectDocumentExcerpts } from './document-context.ts'
@@ -1365,5 +1366,6 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
       }
     },
   },handler)
-  Deno.serve(createDocumentHandler(createDocumentPorts(admin,db.authenticate),resumeKey,runtime,resumable))
+  const api = createDocumentHandler(createDocumentPorts(admin,db.authenticate),resumeKey,runtime,resumable)
+  Deno.serve(request => api(canonicalEdgeRequest(request)))
 }

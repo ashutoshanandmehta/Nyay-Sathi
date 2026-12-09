@@ -1,6 +1,9 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useRef, useState } from 'react'
-import authHeroImg from '../assets/auth-hero.jpg'
+import { AlertCircle, Check, FileText, FolderOpen, LoaderCircle, Mail, MessageSquare, Scale } from 'lucide-react'
+import { AUTH_COPY } from '../auth-copy'
+import { LANGUAGE_TAG } from '../language'
+import type { Language } from '../types'
 import { getSupabaseClient } from '../supabase-session'
 import { getLocalizedError, getSafeErrorMessage } from '../errors'
 import './AuthPage.css'
@@ -16,44 +19,9 @@ interface AuthPageProps {
   supabaseUrl: string
   supabaseKey: string
   onAuthenticated: (session: Session) => void
+  language?: Language
+  onLanguageChange?: (language: Language) => void
 }
-
-const STORIES = [
-  {
-    badge: 'E-Commerce & Refunds',
-    tone: 'indigo' as const,
-    dotHex: '#818CF8',
-    title: 'Wrong item delivered or refund denied? We’ve got your back.',
-    body: 'Simply describe what happened in plain English or Hinglish. NyaySaathi drafts clear seller escalations and guides you through National Consumer Helpline claims in minutes.',
-  },
-  {
-    badge: 'UPI & Banking Disputes',
-    tone: 'emerald' as const,
-    dotHex: '#34D399',
-    title: 'Money debited on UPI but stuck in limbo? Escalate smartly.',
-    body: 'Get exact, step-by-step bank grievance instructions, NPCI turnaround timelines, and RBI Ombudsman escalation drafts—without decoding dense legal circulars.',
-  },
-  {
-    badge: 'Flight & Travel Rights',
-    tone: 'amber' as const,
-    dotHex: '#FBBF24',
-    title: 'Flight cancelled last minute? Know your instant compensation.',
-    body: 'Check your DGCA passenger entitlements for meals, alternate flights, and cash compensation up to ₹10,000, with a ready-to-send airline claim letter.',
-  },
-]
-
-const PILLS = [
-  { index: 0, emoji: '📦', tone: 'indigo' as const, title: 'Defective Delivery?', desc: 'Instant replacement & refund guidance' },
-  { index: 1, emoji: '💳', tone: 'emerald' as const, title: 'Stuck UPI Refund?', desc: 'Step-by-step bank escalation' },
-  { index: 2, emoji: '✈️', tone: 'amber' as const, title: 'Flight Cancelled?', desc: 'Know your passenger compensation' },
-]
-
-const TOPICS = [
-  { id: 'ecommerce', emoji: '📦', label: 'E-Commerce & Refunds', slide: 0 },
-  { id: 'upi', emoji: '💳', label: 'UPI & Banking', slide: 1 },
-  { id: 'travel', emoji: '✈️', label: 'Flight & Travel', slide: 2 },
-  { id: 'telecom', emoji: '📶', label: 'Telecom & Broadband', slide: 0 },
-]
 
 function isValidGmail(email: string): boolean {
   return /^[a-zA-Z0-9._%+-]+@(gmail\.com|googlemail\.com)$/i.test(email.trim())
@@ -68,18 +36,6 @@ function formatIndianMobile(digits: string): string {
   return clean.length > 5 ? `${clean.slice(0, 5)} ${clean.slice(5)}` : clean
 }
 
-function GmailIcon({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="#4285F4" d="M2 6.5v11A2.5 2.5 0 0 0 4.5 20H6V9.7L2 6.5Z" />
-      <path fill="#34A853" d="M18 9.7V20h1.5a2.5 2.5 0 0 0 2.5-2.5v-11L18 9.7Z" />
-      <path fill="#FBBC05" d="M18 4v5.7l4-3.2V6a2 2 0 0 0-3.2-1.6L18 4Z" />
-      <path fill="#EA4335" d="M6 9.7V4l6 4.5L18 4v5.7l-6 4.5-6-4.5Z" />
-      <path fill="#C5221F" d="M2 6v.5l4 3.2V4l-.8-.6A2 2 0 0 0 2 6Z" />
-    </svg>
-  )
-}
-
 function GoogleIcon() {
   return (
     <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true">
@@ -91,18 +47,12 @@ function GoogleIcon() {
   )
 }
 
-function ErrorBadge({ message }: { message: string }) {
-  return (
-    <p className="ns-auth-error" role="alert">
-      <svg width={14} height={14} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM8 4.75a.75.75 0 0 1 .75.75v3a.75.75 0 0 1-1.5 0v-3A.75.75 0 0 1 8 4.75Zm0 6.75a.85.85 0 1 1 0-1.7.85.85 0 0 1 0 1.7Z" />
-      </svg>
-      <span>{message}</span>
-    </p>
-  )
+function ErrorBadge({ message, id }: { message: string; id?: string }) {
+  return <p id={id} className="ns-auth-error" role="alert"><AlertCircle size={17} aria-hidden="true"/><span>{message}</span></p>
 }
 
-export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: AuthPageProps) {
+export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, language = 'en', onLanguageChange }: AuthPageProps) {
+  const copy = AUTH_COPY[language]
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [view, setView] = useState<'auth' | 'otp'>('auth')
 
@@ -121,6 +71,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
   // Async states
   const [sendingOtp, setSendingOtp] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
+  const [googleStatus, setGoogleStatus] = useState<'checking' | 'enabled' | 'disabled' | 'unknown'>('checking')
   const [otpEmail, setOtpEmail] = useState('')
   const [otpLength, setOtpLength] = useState<6 | 8>(6)
   const [otpDigits, setOtpDigits] = useState<string[]>(Array(6).fill(''))
@@ -128,10 +79,6 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
   const [verifyingOtp, setVerifyingOtp] = useState(false)
   const [otpVerified, setOtpVerified] = useState(false)
   const [resendingOtp, setResendingOtp] = useState(false)
-
-  // Right showcase carousel
-  const [activeSlide, setActiveSlide] = useState(0)
-  const [carouselPaused, setCarouselPaused] = useState(false)
 
   // Toasts
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -146,14 +93,16 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
     }, 4200)
   }
 
-  // Auto-cycle editorial carousel
   useEffect(() => {
-    if (carouselPaused) return
-    const timer = window.setInterval(() => {
-      setActiveSlide(prev => (prev + 1) % STORIES.length)
-    }, 5400)
-    return () => window.clearInterval(timer)
-  }, [carouselPaused])
+    const controller = new AbortController()
+    void fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey }, signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('Provider settings unavailable')
+        const settings = await response.json() as { external?: { google?: boolean } }
+        if (!controller.signal.aborted) setGoogleStatus(settings.external?.google ? 'enabled' : 'disabled')
+      }).catch(() => { if (!controller.signal.aborted) setGoogleStatus('unknown') })
+    return () => controller.abort()
+  }, [supabaseUrl, supabaseKey])
 
   // OTP countdown timer
   useEffect(() => {
@@ -165,14 +114,12 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
   }, [view, otpSeconds])
 
   const trimmedGmail = gmail.trim()
-  const gmailReady = isValidGmail(trimmedGmail)
   const gmailSuggestion =
     trimmedGmail && !trimmedGmail.includes('@') && /^[a-zA-Z0-9._%+-]+$/.test(trimmedGmail)
       ? `${trimmedGmail}@gmail.com`
       : ''
 
   const mobileDigits = stripDigits(mobile)
-  const mobileReady = mobileDigits.length === 10 && /^[6-9]/.test(mobileDigits)
 
   function validateForm(): boolean {
     let ok = true
@@ -237,7 +184,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
 
     const { error } = await sb.auth.signInWithOtp({ email: targetEmail, options })
     if (error) {
-      const msg = getSafeErrorMessage(error, 'en', 'auth_otp_failed')
+      const msg = getSafeErrorMessage(error, language, 'auth_otp_failed')
       if (isResend) setOtpError(msg)
       else setGmailError(msg)
       pushToast('Could not send OTP', msg, 'error')
@@ -298,7 +245,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
     })
     if (error) {
       setGoogleLoading(false)
-      pushToast('Google Sign-In Failed', getSafeErrorMessage(error, 'en', 'auth_google_failed'), 'error')
+      pushToast('Google Sign-In Failed', getSafeErrorMessage(error, language, 'auth_google_failed'), 'error')
     }
   }
 
@@ -321,7 +268,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
 
     setVerifyingOtp(false)
     if (error || !data?.session) {
-      const msg = getSafeErrorMessage(error, 'en', 'auth_verify_failed')
+      const msg = getSafeErrorMessage(error, language, 'auth_verify_failed')
       setOtpError(msg)
       pushToast('Verification Failed', msg, 'error')
       return
@@ -405,572 +352,107 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
     window.setTimeout(() => otpRefs.current[0]?.focus(), 30)
   }
 
-  function toggleTopic(topicId: string, slideIdx: number) {
-    setSelectedTopics(prev => {
-      if (prev.includes(topicId)) return prev.filter(id => id !== topicId)
-      setActiveSlide(slideIdx)
-      return [...prev, topicId]
-    })
+  function toggleTopic(topicId: string) {
+    setSelectedTopics(prev => prev.includes(topicId) ? prev.filter(id => id !== topicId) : [...prev, topicId])
   }
 
-  const currentStory = STORIES[activeSlide]
   const timerMins = String(Math.floor(otpSeconds / 60)).padStart(2, '0')
   const timerSecs = String(otpSeconds % 60).padStart(2, '0')
 
   return (
-    <div className="ns-auth-root">
-      {/* Toast Notifications */}
+    <div className="ns-auth-root" lang={LANGUAGE_TAG[language]}>
+      <header className="ns-auth-header">
+        <a className="ns-auth-brand" href="/"><Scale size={25} aria-hidden="true"/><span>Nyay Saathi</span></a>
+        {onLanguageChange && <label className="ns-auth-language"><span>{copy.language}</span>
+          <select aria-label={copy.language} value={language} onChange={e => onLanguageChange(e.target.value as Language)}>
+            <option value="hi">हिन्दी</option><option value="en">English</option><option value="hinglish">Hinglish</option>
+          </select>
+        </label>}
+      </header>
       <div className="ns-auth-toasts" aria-live="polite">
-        {toasts.map(t => (
-          <div key={t.id} className={`ns-auth-toast ${t.type}`}>
-            <div className={`ns-auth-toast-icon ${t.type}`}>
-              <svg width={16} height={16} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                {t.type === 'success' ? (
-                  <path d="M5 10.5l3.2 3.2L15 6.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                ) : t.type === 'error' ? (
-                  <path d="M10 6v4.5M10 13.75h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                ) : (
-                  <>
-                    <circle cx="10" cy="6.5" r="1" fill="currentColor" />
-                    <path d="M10 9.5v4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                  </>
-                )}
-              </svg>
-            </div>
-            <div>
-              <p className="ns-auth-toast-title">{t.title}</p>
-              <p className="ns-auth-toast-msg">{t.message}</p>
-            </div>
-          </div>
-        ))}
+        {toasts.map(t => <div key={t.id} className={`ns-auth-toast ${t.type}`}>
+          <strong>{t.title}</strong><p>{t.message}</p>
+        </div>)}
       </div>
-
-      {/* LEFT PANEL (~45% Desktop): Crisp Light-Mode Auth Card */}
-      <section className="ns-auth-left">
-        <div className="ns-auth-top-wash" aria-hidden="true" />
-        <div className="ns-auth-center">
-          <div className="ns-auth-container">
-            {/* Brand Header */}
-            <header className="ns-auth-header">
-              <div className="ns-auth-brand">
-                <div className="ns-auth-logo">
-                  <svg width={24} height={24} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-                    <path
-                      d="M14 2.75L23 6.2V13.2C23 18.85 19.15 23.45 14 25.25C8.85 23.45 5 18.85 5 13.2V6.2L14 2.75Z"
-                      stroke="url(#nsShieldGrad)"
-                      strokeWidth="1.65"
-                      strokeLinejoin="round"
-                      fill="rgba(255,255,255,0.06)"
-                    />
-                    <path d="M14 7.8V19.6" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
-                    <path d="M9 11.1H19" stroke="#F59E0B" strokeWidth="1.55" strokeLinecap="round" />
-                    <path d="M11.6 19.6H16.4" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
-                    <path d="M9 11.1L7.35 15.1C7.35 16.05 8.1 16.65 9 16.65C9.9 16.65 10.65 16.05 10.65 15.1L9 11.1Z" stroke="#E0E7FF" strokeWidth="1.25" strokeLinejoin="round" fill="rgba(224,231,255,0.18)" />
-                    <path d="M19 11.1L17.35 15.1C17.35 16.05 18.1 16.65 19 16.65C19.9 16.65 20.65 16.05 20.65 15.1L19 11.1Z" stroke="#A7F3D0" strokeWidth="1.25" strokeLinejoin="round" fill="rgba(16,185,129,0.22)" />
-                    <circle cx="14" cy="7.3" r="1.15" fill="#F59E0B" />
-                    <defs>
-                      <linearGradient id="nsShieldGrad" x1="5" y1="3" x2="23" y2="25" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#F59E0B" />
-                        <stop offset="0.52" stopColor="#C7D2FE" />
-                        <stop offset="1" stopColor="#10B981" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </div>
-                <div>
-                  <div className="ns-auth-wordmark-row">
-                    <span className="ns-auth-wordmark">NyaySaathi</span>
-                    <span className="ns-auth-ai-badge">AI</span>
-                  </div>
-                  <p className="ns-auth-subtitle">Consumer Rights Assistant</p>
-                </div>
+      <main className="ns-auth-layout">
+        <section className="ns-auth-intro" aria-labelledby="auth-service-heading">
+          <p className="ns-auth-eyebrow">{copy.service}</p>
+          <h1 id="auth-service-heading">{copy.title}</h1><p className="ns-auth-lead">{copy.intro}</p>
+          <ol className="ns-auth-service-steps">
+            {[{ icon:MessageSquare, title:copy.explain, description:copy.explainDetail }, { icon:FolderOpen, title:copy.prepare, description:copy.prepareDetail }, { icon:FileText, title:copy.review, description:copy.reviewDetail }].map(({ icon:StepIcon, title, description }) => {
+              return <li key={title}><StepIcon size={21} aria-hidden="true"/><div><h2>{title}</h2><p>{description}</p></div></li>
+            })}
+          </ol>
+          <p className="ns-auth-disclosure">{copy.disclosure}</p>
+        </section>
+        <section className="ns-auth-card" aria-labelledby="auth-form-heading">
+          {view === 'auth' ? <>
+            <div className="ns-auth-switcher" role="group" aria-label="Authentication mode">
+              <button type="button" aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setNameError(''); setMobileError('') }}>{copy.login}</button>
+              <button type="button" aria-pressed={mode === 'signup'} onClick={() => setMode('signup')}>{copy.signup}</button>
+            </div>
+            <h2 id="auth-form-heading">{mode === 'signup' ? copy.create : copy.welcome}</h2>
+            <p className="ns-auth-subcopy">{mode === 'signup' ? copy.signupHelp : copy.loginHelp}</p>
+            <form className="ns-auth-form" onSubmit={handleAuthSubmit} noValidate>
+              {mode === 'signup' && <div className="ns-auth-field">
+                <label htmlFor="ns-input-name">{copy.name}</label>
+                <input id="ns-input-name" value={fullName} autoComplete="name" maxLength={100} aria-invalid={!!nameError} aria-describedby={nameError ? 'auth-name-error' : undefined} onChange={e => { setFullName(e.target.value); setNameError('') }}/>
+                {nameError && <ErrorBadge id="auth-name-error" message={nameError}/>}
+              </div>}
+              <div className="ns-auth-field">
+                <label htmlFor="ns-input-gmail">{copy.email}</label>
+                <input id="ns-input-gmail" type="email" value={gmail} autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false}
+                  aria-invalid={!!gmailError} aria-describedby={gmailError ? 'auth-email-error' : undefined} onChange={e => { setGmail(e.target.value); setGmailError('') }}/>
+                {gmailSuggestion && <button type="button" className="ns-auth-link-btn" onClick={() => { setGmail(gmailSuggestion); setGmailError('') }}>+ {gmailSuggestion}</button>}
+                {gmailError && <ErrorBadge id="auth-email-error" message={gmailError}/>}
               </div>
-              <span className="ns-auth-edition-pill">
-                <span className="ns-auth-dot-emerald" />
-                India Edition
-              </span>
-            </header>
-
-            {/* Auth Card */}
-            <div className="ns-auth-card">
-              {view === 'auth' ? (
-                <div key="view-auth" className="ns-auth-view-enter">
-                  {/* Sliding Mode Switcher */}
-                  <div className="ns-auth-switcher" role="tablist" aria-label="Authentication mode">
-                    <div
-                      className="ns-auth-switcher-thumb"
-                      style={{ transform: mode === 'signup' ? 'translateX(100%)' : 'translateX(0%)' }}
-                    />
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={mode === 'login'}
-                      className={`ns-auth-switcher-btn ${mode === 'login' ? 'is-active' : ''}`}
-                      onClick={() => { setMode('login'); setNameError(''); setMobileError('') }}
-                    >
-                      Log in
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={mode === 'signup'}
-                      className={`ns-auth-switcher-btn ${mode === 'signup' ? 'is-active' : ''}`}
-                      onClick={() => setMode('signup')}
-                    >
-                      Sign up
-                    </button>
-                  </div>
-
-                  {/* Dynamic Heading */}
-                  <div>
-                    <div className="ns-auth-eyebrow">
-                      <svg width={14} height={14} viewBox="0 0 24 24" aria-hidden="true">
-                        <path fill="#EA4335" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2Zm0 4-8 5-8-5V6l8 5 8-5v2Z" />
-                      </svg>
-                      <span>Passwordless Gmail OTP</span>
-                    </div>
-                    <h1 className="ns-auth-heading">
-                      {mode === 'signup' ? 'Create your free account' : 'Welcome back'}
-                    </h1>
-                    <p className="ns-auth-subcopy">
-                      {mode === 'signup'
-                        ? 'Verify your Gmail with a one-time code—no password to remember.'
-                        : 'Enter your Gmail address and we’ll send a one-time code to sign you in.'}
-                    </p>
-                  </div>
-
-                  {/* Form */}
-                  <form className="ns-auth-form" onSubmit={handleAuthSubmit} noValidate>
-                    {/* Full Name (Sign up mode) */}
-                    <div className={`ns-auth-collapsible ${mode === 'signup' ? 'is-open' : ''}`}>
-                      <div>
-                        <label htmlFor="ns-input-name" className="ns-auth-label" style={{ marginBottom: 6 }}>
-                          Full Name
-                        </label>
-                        <div className={`ns-auth-input-shell ${nameError ? 'has-error' : ''}`}>
-                          <span className="ns-auth-input-icon" aria-hidden="true">
-                            <svg width={17} height={17} viewBox="0 0 20 20" fill="none">
-                              <path d="M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="currentColor" strokeWidth="1.5" />
-                              <path d="M3.75 16.75a6.25 6.25 0 0 1 12.5 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                            </svg>
-                          </span>
-                          <input
-                            id="ns-input-name"
-                            type="text"
-                            autoComplete="name"
-                            placeholder="e.g. Aarav Sharma"
-                            value={fullName}
-                            onChange={e => { setFullName(e.target.value); if (nameError) setNameError('') }}
-                            className="ns-auth-input"
-                          />
-                        </div>
-                        {nameError && <ErrorBadge message={nameError} />}
-                      </div>
-                    </div>
-
-                    {/* Gmail Address */}
-                    <div>
-                      <div className="ns-auth-label-row">
-                        <label htmlFor="ns-input-gmail" className="ns-auth-label">Gmail Address</label>
-                        {gmailSuggestion && (
-                          <button
-                            type="button"
-                            className="ns-auth-quick-pill"
-                            onClick={() => { setGmail(gmailSuggestion); setGmailError('') }}
-                          >
-                            + {gmailSuggestion}
-                          </button>
-                        )}
-                      </div>
-                      <div className={`ns-auth-input-shell ${gmailError ? 'has-error' : ''}`}>
-                        <span className="ns-auth-input-icon" aria-hidden="true">
-                          <GmailIcon size={18} />
-                        </span>
-                        <input
-                          id="ns-input-gmail"
-                          type="email"
-                          inputMode="email"
-                          autoComplete="email"
-                          placeholder="yourname@gmail.com"
-                          value={gmail}
-                          onChange={e => { setGmail(e.target.value); if (gmailError) setGmailError('') }}
-                          className="ns-auth-input"
-                        />
-                        {gmailReady && (
-                          <span className="ns-auth-valid-icon" aria-hidden="true">
-                            <svg width={16} height={16} viewBox="0 0 20 20" fill="currentColor">
-                              <path fillRule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clipRule="evenodd" />
-                            </svg>
-                          </span>
-                        )}
-                      </div>
-                      {gmailError && <ErrorBadge message={gmailError} />}
-                    </div>
-
-                    {/* Optional Indian Mobile Number (Sign up mode) */}
-                    <div className={`ns-auth-collapsible ${mode === 'signup' ? 'is-open' : ''}`}>
-                      <div>
-                        <div className="ns-auth-label-row">
-                          <label htmlFor="ns-input-mobile" className="ns-auth-label">
-                            Indian Mobile Number <span className="ns-auth-optional">(Optional)</span>
-                          </label>
-                          {mobileDigits && (
-                            <span className={`ns-auth-hint ${mobileReady ? 'is-ready' : 'is-counting'}`}>
-                              {mobileReady ? 'Indian mobile ready' : `${mobileDigits.length}/10 digits`}
-                            </span>
-                          )}
-                        </div>
-                        <div className={`ns-auth-input-shell ${mobileError ? 'has-error' : ''}`}>
-                          <div className="ns-auth-prefix" aria-hidden="true">
-                            <span>🇮🇳</span>
-                            <span>+91</span>
-                          </div>
-                          <input
-                            id="ns-input-mobile"
-                            type="tel"
-                            inputMode="numeric"
-                            autoComplete="tel-national"
-                            placeholder="98765 43210"
-                            value={mobile}
-                            onChange={e => {
-                              setMobile(formatIndianMobile(stripDigits(e.target.value)))
-                              if (mobileError) setMobileError('')
-                            }}
-                            className="ns-auth-input"
-                          />
-                          {mobileReady && (
-                            <span className="ns-auth-valid-icon" aria-hidden="true">
-                              <svg width={16} height={16} viewBox="0 0 20 20" fill="currentColor">
-                                <path fillRule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clipRule="evenodd" />
-                              </svg>
-                            </span>
-                          )}
-                        </div>
-                        {mobileError && <ErrorBadge message={mobileError} />}
-                      </div>
-                    </div>
-
-                    {/* Quick Onboarding Preview (Sign up mode) */}
-                    <div className={`ns-auth-collapsible ${mode === 'signup' ? 'is-open' : ''}`}>
-                      <div>
-                        <div className="ns-auth-label-row">
-                          <span className="ns-auth-label" style={{ fontSize: 12.5 }}>What do you need help with first?</span>
-                          <span style={{ fontSize: 11, color: '#A1A1AA' }}>Optional</span>
-                        </div>
-                        <div className="ns-auth-chips" role="group" aria-label="Primary consumer concern">
-                          {TOPICS.map(t => (
-                            <button
-                              key={t.id}
-                              type="button"
-                              className={`ns-auth-chip ${selectedTopics.includes(t.id) ? 'is-selected' : ''}`}
-                              onClick={() => toggleTopic(t.id, t.slide)}
-                            >
-                              <span>{t.emoji}</span>
-                              <span className="ns-auth-chip-label">{t.label}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Primary Gradient CTA */}
-                    <button type="submit" className="ns-auth-cta" disabled={sendingOtp}>
-                      {sendingOtp ? (
-                        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" className="ns-auth-spin" aria-hidden="true">
-                          <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeOpacity="0.28" strokeWidth="2.8" />
-                          <path d="M21.5 12A9.5 9.5 0 0 0 12 2.5" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
-                        </svg>
-                      ) : (
-                        <svg width={16} height={16} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                          <rect x="2.5" y="4.25" width="15" height="11.5" rx="2.25" stroke="currentColor" strokeWidth="1.65" />
-                          <path d="M3.5 5.75L10 10.5L16.5 5.75" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
-                      <span>
-                        {sendingOtp
-                          ? 'Sending OTP to Gmail...'
-                          : mode === 'signup'
-                            ? 'Create account with Gmail OTP'
-                            : 'Send OTP to Gmail'}
-                      </span>
-                    </button>
-                  </form>
-
-                  {/* Divider */}
-                  <div className="ns-auth-divider">
-                    <span>or continue with</span>
-                  </div>
-
-                  {/* Continue with Google */}
-                  <button
-                    type="button"
-                    className="ns-auth-google-btn"
-                    disabled={googleLoading}
-                    onClick={handleGoogleSignIn}
-                  >
-                    <GoogleIcon />
-                    <span>{googleLoading ? 'Connecting to Google...' : 'Continue with Google'}</span>
-                  </button>
-
-                  <p className="ns-auth-terms">
-                    No password required. Protected with one-time verification. By continuing, you agree to NyaySaathi’s{' '}
-                    <button type="button" onClick={() => pushToast('Terms of Service', 'Standard Indian consumer privacy & AI usage terms apply.', 'info')}>
-                      Terms
-                    </button>{' '}
-                    &amp;{' '}
-                    <button type="button" onClick={() => pushToast('Privacy Policy', 'Your complaints stay private and are never sold to third parties.', 'info')}>
-                      Privacy Policy
-                    </button>
-                    .
-                  </p>
+              {mode === 'signup' && <>
+                <div className="ns-auth-field"><label htmlFor="ns-input-mobile">{copy.mobile} <span>({copy.optional})</span></label>
+                  <div className="ns-auth-phone"><span>+91</span><input id="ns-input-mobile" type="tel" value={formatIndianMobile(mobileDigits)} autoComplete="tel-national"
+                    aria-invalid={!!mobileError} aria-describedby={mobileError ? 'auth-mobile-error' : undefined} onChange={e => { setMobile(stripDigits(e.target.value).slice(0,10)); setMobileError('') }}/></div>
+                  {mobileError && <ErrorBadge id="auth-mobile-error" message={mobileError}/>}
                 </div>
-              ) : (
-                /* VIEW 2: REAL GMAIL OTP VERIFICATION */
-                <div key="view-otp" className="ns-auth-view-enter" aria-live="polite">
-                  <div className="ns-auth-otp-top">
-                    <button
-                      type="button"
-                      className="ns-auth-back-btn"
-                      onClick={() => { setView('auth'); setOtpError('') }}
-                    >
-                      <svg width={16} height={16} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                        <path d="M12.5 5L7.5 10L12.5 15" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      Change Gmail
-                    </button>
-                    <a
-                      href="https://mail.google.com/mail/u/0/#inbox"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="ns-auth-gmail-link"
-                    >
-                      <span>Open Gmail</span>
-                      <svg width={13} height={13} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <path d="M6.5 3.5H4a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 4 13.5h7a1.5 1.5 0 0 0 1.5-1.5V9.5M9.5 2.5h4v4M13.5 2.5 7 9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </a>
-                  </div>
-
-                  <div className="ns-auth-gmail-badge">
-                    <GmailIcon size={22} />
-                  </div>
-
-                  <h2 className="ns-auth-heading">Check your Gmail inbox</h2>
-                  <p className="ns-auth-subcopy">
-                    Enter the one-time verification code sent to{' '}
-                    <strong style={{ color: '#27272A', wordBreak: 'break-all' }}>{otpEmail}</strong>.
-                  </p>
-
-                  <form
-                    style={{ marginTop: 20 }}
-                    onSubmit={e => { e.preventDefault(); void verifyOtp() }}
-                    noValidate
-                  >
-                    <div className="ns-auth-label-row">
-                      <span className="ns-auth-label" style={{ fontSize: 12.5 }}>Gmail OTP code</span>
-                      <button type="button" className="ns-auth-link-btn" onClick={toggleOtpLength}>
-                        {otpLength === 8 ? 'Switch to 6-digit code' : 'Got an 8-digit code?'}
-                      </button>
-                    </div>
-
-                    <div className={`ns-auth-otp-grid len-${otpLength}`}>
-                      {otpDigits.map((val, i) => (
-                        <input
-                          key={`${otpLength}-${i}`}
-                          ref={el => { otpRefs.current[i] = el }}
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={1}
-                          autoComplete={i === 0 ? 'one-time-code' : undefined}
-                          aria-label={`OTP digit ${i + 1}`}
-                          value={val}
-                          onChange={e => handleOtpChange(i, e.target.value)}
-                          onKeyDown={e => handleOtpKeyDown(i, e)}
-                          onPaste={handleOtpPaste}
-                          className={`ns-auth-otp-box ${val ? 'is-filled' : ''} ${otpVerified ? 'is-verified' : ''} ${otpError ? 'has-error' : ''}`}
-                        />
-                      ))}
-                    </div>
-
-                    {otpError && <ErrorBadge message={otpError} />}
-
-                    <button
-                      type="submit"
-                      className={`ns-auth-cta ${otpVerified ? 'is-success' : ''}`}
-                      style={{ marginTop: 20 }}
-                      disabled={verifyingOtp || otpVerified}
-                    >
-                      {verifyingOtp && (
-                        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" className="ns-auth-spin" aria-hidden="true">
-                          <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeOpacity="0.28" strokeWidth="2.8" />
-                          <path d="M21.5 12A9.5 9.5 0 0 0 12 2.5" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
-                        </svg>
-                      )}
-                      {otpVerified && (
-                        <svg width={16} height={16} viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                          <path d="M4.5 10.5L8.25 14.25L15.75 6.25" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
-                      <span>{otpVerified ? 'Verified! Opening NyaySaathi...' : verifyingOtp ? 'Verifying Gmail OTP...' : 'Verify Gmail OTP'}</span>
-                    </button>
-                  </form>
-
-                  <div className="ns-auth-resend-row">
-                    {otpSeconds > 0 ? (
-                      <span>
-                        Didn’t get the email? Resend in{' '}
-                        <strong style={{ color: '#27272A', fontVariantNumeric: 'tabular-nums' }}>
-                          {timerMins}:{timerSecs}
-                        </strong>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="ns-auth-resend-btn"
-                        disabled={resendingOtp}
-                        onClick={handleResendOtp}
-                      >
-                        {resendingOtp ? 'Sending...' : 'Resend OTP to Gmail'}
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="ns-auth-inbox-tip">
-                    Check <strong>Spam</strong> or <strong>Updates</strong> if it doesn’t appear in Primary. You can paste the full code directly into the first box.
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <footer className="ns-auth-left-footer">
-          Need help?{' '}
-          <a
-            href="mailto:nyaysathi.ai@gmail.com"
-            onClick={() => pushToast('Consumer Support', 'Reach us at nyaysathi.ai@gmail.com — average reply under 10 mins.', 'info')}
-          >
-            nyaysathi.ai@gmail.com
-          </a>
-        </footer>
-      </section>
-
-      {/* RIGHT PANEL (~55% Desktop): Obsidian & Royal Indigo Visual Showcase */}
-      <aside className="ns-auth-right">
-        <div className="ns-auth-glow ns-auth-glow-1" aria-hidden="true" />
-        <div className="ns-auth-glow ns-auth-glow-2" aria-hidden="true" />
-        <div className="ns-auth-glow ns-auth-glow-3" aria-hidden="true" />
-        <div className="ns-auth-dots" aria-hidden="true" />
-
-        {/* Top Editorial Pill */}
-        <div className="ns-auth-right-top">
-          <div className="ns-auth-status-pill">
-            <span className="ns-auth-ping-wrap" aria-hidden="true">
-              <span className="ns-auth-ping" />
-              <span className="ns-auth-ping-core" />
-            </span>
-            <span>Your AI guide for everyday consumer rights</span>
-          </div>
-          <div className="ns-auth-tricolor">
-            <span style={{ width: 6, height: 6, borderRadius: 999, background: '#FBBF24' }} />
-            <span style={{ width: 6, height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.82)' }} />
-            <span style={{ width: 6, height: 6, borderRadius: 999, background: '#34D399' }} />
-            <span style={{ marginLeft: 4 }}>24×7 Guidance</span>
-          </div>
-        </div>
-
-        {/* Center Hero Stage */}
-        <div className="ns-auth-stage-wrap">
-          <div className="ns-auth-stage">
-            <div className="ns-auth-halo" aria-hidden="true" />
-            <div className="ns-auth-artwork-wrap">
-              <img
-                src={authHeroImg}
-                alt="NyaySaathi AI 3D guide helping Indian citizens with e-commerce delivery, UPI payments, flight rights, and scales of justice"
-                className="ns-auth-artwork-img"
-                draggable={false}
-              />
-            </div>
-
-            {PILLS.map(p => (
-              <button
-                key={p.index}
-                type="button"
-                className={`ns-auth-pill ns-auth-pill-desktop ns-auth-pill-pos-${p.index} ${activeSlide === p.index ? 'is-highlighted' : ''}`}
-                onClick={() => setActiveSlide(p.index)}
-                onMouseEnter={() => setCarouselPaused(true)}
-                onMouseLeave={() => setCarouselPaused(false)}
-              >
-                <span className={`ns-auth-pill-icon ${p.tone}`}>{p.emoji}</span>
-                <div>
-                  <p className="ns-auth-pill-title">{p.title}</p>
-                  <p className="ns-auth-pill-desc">{p.desc}</p>
-                </div>
+                <fieldset className="ns-auth-topics"><legend>{copy.topics} <span>({copy.optional})</span></legend>
+                  {([['ecommerce','consumer'], ['upi','banking'], ['travel','travel'], ['telecom','telecom']] as const).map(([id, topic]) => <button type="button" key={id} aria-pressed={selectedTopics.includes(id)} onClick={() => toggleTopic(id)}>{copy[topic]}</button>)}
+                </fieldset>
+              </>}
+              <button type="submit" className="ns-auth-cta" disabled={sendingOtp}>
+                {sendingOtp ? <LoaderCircle size={18} className="ns-auth-spin" aria-hidden="true"/> : <Mail size={18} aria-hidden="true"/>}
+                {sendingOtp ? copy.sending : mode === 'signup' ? copy.createSend : copy.send}
               </button>
-            ))}
-          </div>
-
-          {/* Mobile Stacked Pills */}
-          <div className="ns-auth-pills-mobile">
-            {PILLS.map(p => (
-              <button
-                key={p.index}
-                type="button"
-                className={`ns-auth-pill ns-auth-pill-mobile ${activeSlide === p.index ? 'is-highlighted' : ''}`}
-                onClick={() => setActiveSlide(p.index)}
-              >
-                <span className={`ns-auth-pill-icon ${p.tone}`}>{p.emoji}</span>
-                <div>
-                  <p className="ns-auth-pill-title">{p.title}</p>
-                  <p className="ns-auth-pill-desc">{p.desc}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Bottom Editorial Story Carousel + Trust Footer */}
-        <div className="ns-auth-bottom">
-          <div
-            className="ns-auth-carousel"
-            onMouseEnter={() => setCarouselPaused(true)}
-            onMouseLeave={() => setCarouselPaused(false)}
-          >
-            <div className="ns-auth-carousel-top">
-              <span className={`ns-auth-story-badge ${currentStory.tone}`}>
-                <span style={{ width: 6, height: 6, borderRadius: 999, background: currentStory.dotHex }} />
-                {currentStory.badge}
-              </span>
-              <div className="ns-auth-story-dots" role="tablist" aria-label="Consumer stories">
-                {STORIES.map((s, idx) => (
-                  <button
-                    key={s.badge}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeSlide === idx}
-                    aria-label={`Story ${idx + 1}: ${s.badge}`}
-                    className={`ns-auth-dot ${activeSlide === idx ? 'is-active' : ''}`}
-                    onClick={() => setActiveSlide(idx)}
-                  />
-                ))}
+            </form>
+            <div className="ns-auth-divider"><span>{copy.or}</span></div>
+            <button type="button" className="ns-auth-google-btn" disabled={googleLoading || googleStatus === 'checking' || googleStatus === 'disabled'}
+              aria-describedby={googleStatus === 'disabled' ? 'google-provider-status' : undefined} onClick={() => void handleGoogleSignIn()}>
+              <GoogleIcon/><span>{googleLoading ? copy.connecting : copy.google}</span>
+            </button>
+            {googleStatus === 'disabled' && <p id="google-provider-status" className="ns-auth-note">{copy.googleUnavailable}</p>}
+            <p className="ns-auth-note">{copy.secure}</p>
+          </> : <>
+            <div className="ns-auth-otp-top"><button type="button" className="ns-auth-link-btn" onClick={() => { setView('auth'); setOtpError('') }}>{copy.changeEmail}</button>
+              <a href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer">{copy.openEmail}</a></div>
+            <h2 id="auth-form-heading">{copy.checkEmail}</h2>
+            <p className="ns-auth-subcopy">{copy.codeHelp} <strong>{otpEmail}</strong></p>
+            <form className="ns-auth-form" onSubmit={e => { e.preventDefault(); void verifyOtp() }} noValidate>
+              <div className="ns-auth-label-row"><span>{copy.code}</span><button type="button" className="ns-auth-link-btn" onClick={toggleOtpLength}>{otpLength === 8 ? copy.six : copy.eight}</button></div>
+              <div className={`ns-auth-otp-grid len-${otpLength}`}>
+                {otpDigits.map((val, i) => <input key={`${otpLength}-${i}`} ref={el => { otpRefs.current[i] = el }} type="text" inputMode="numeric" maxLength={1}
+                  autoComplete={i === 0 ? 'one-time-code' : undefined} aria-label={`${copy.digit} ${i + 1}`} aria-invalid={!!otpError} aria-describedby={otpError ? 'auth-otp-error' : undefined}
+                  value={val} disabled={verifyingOtp || otpVerified} onChange={e => handleOtpChange(i, e.target.value)} onKeyDown={e => handleOtpKeyDown(i, e)} onPaste={handleOtpPaste}/>) }
               </div>
-            </div>
-            <div key={activeSlide} className="ns-auth-story-body">
-              <h3 className="ns-auth-story-title">{currentStory.title}</h3>
-              <p className="ns-auth-story-text">{currentStory.body}</p>
-            </div>
-          </div>
-
-          <div className="ns-auth-trust-footer">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 6, height: 6, borderRadius: 999, background: '#FBBF24' }} />
-              Built for Indian Consumers
-            </span>
-            <span className="ns-auth-trust-sep" aria-hidden="true">•</span>
-            <span>Simple, Fast &amp; Free to Start</span>
-          </div>
-        </div>
-      </aside>
+              {otpError && <ErrorBadge id="auth-otp-error" message={otpError}/>}
+              <button type="submit" className="ns-auth-cta" disabled={verifyingOtp || otpVerified}>
+                {verifyingOtp && <LoaderCircle className="ns-auth-spin" size={18} aria-hidden="true"/>}{otpVerified && <Check size={18} aria-hidden="true"/>}
+                {otpVerified ? copy.verified : verifyingOtp ? copy.verifying : copy.verify}
+              </button>
+            </form>
+            <div className="ns-auth-resend-row">{otpSeconds > 0 ? <p>{copy.resendWait} <strong>{timerMins}:{timerSecs}</strong></p> :
+              <button type="button" className="ns-auth-link-btn" disabled={resendingOtp} onClick={() => void handleResendOtp()}>{resendingOtp ? copy.resending : copy.resend}</button>}</div>
+            <p className="ns-auth-note">{copy.inboxTip}</p>
+          </>}
+          <nav className="ns-auth-help" aria-label={copy.help}><a href="/help">{copy.help}</a><a href="mailto:nyaysathi.ai@gmail.com">{copy.support}</a></nav>
+        </section>
+      </main>
     </div>
   )
 }

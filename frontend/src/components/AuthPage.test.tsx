@@ -72,7 +72,7 @@ describe('AuthPage (Passwordless Gmail OTP + Supabase Auth)', () => {
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledWith(fakeSession), { timeout: 1500 })
   })
 
-  it('shows a helpful notice instead of redirecting when Google OAuth is disabled in Supabase', async () => {
+  it('disables Google sign-in and explains the Gmail fallback when the provider is unavailable', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(new Response(JSON.stringify({ external: { google: false } }), { status: 200 })),
@@ -90,8 +90,8 @@ describe('AuthPage (Passwordless Gmail OTP + Supabase Auth)', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
-    expect(await screen.findByText('Google Sign-In Unavailable')).toBeInTheDocument()
+    expect(await screen.findByText('Google sign-in is currently unavailable. Use a Gmail code to sign in.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDisabled()
     expect(screen.queryByText(/Supabase/i)).toBeNull()
     expect(signInWithOAuth).not.toHaveBeenCalled()
   })

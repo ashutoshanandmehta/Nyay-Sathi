@@ -37,11 +37,16 @@ export type RetrievalDateBasis = 'confirmed_incident' | 'general_current_law' | 
 export function retrievalDateBasis(message: string, incidentDate: string | null): RetrievalDateBasis {
   if (incidentDate) return 'confirmed_incident'
   const query = message.normalize('NFKC').toLowerCase()
+  // A statute's title year is not an incident date. Only remove years directly
+  // attached to a named law; other years and first-person/history cues stay gated.
+  const temporalQuery=query.replace(/\b(act|rules?|regulations?|code|sanhita)\s*,?\s*(?:19|20)\d{2}\b/gu,'$1')
+    .replace(/(अधिनियम|नियम|संहिता)\s*,?\s*(?:19|20)\d{2}\b/gu,'$1')
   // Default to requiring a confirmed date. A first-person or historical query is not
   // promoted to current law simply because it contains a question about rules.
   const caseSpecific = /\b(my|mine|i|me|we|our|yesterday|last|ago|before|previous|happened|mera|meri|mere|maine|mujhe|humara|hamara|kal|pichle|hua|hui|gaye|gaya)\b|(?:मेरा|मेरी|मेरे|मैंने|मुझे|हमारा|हमारे|पिछले|कल|हुआ|हुई)|\b(?:19|20)\d{2}\b/u
   const general = /\b(?:what (?:are|is) (?:the |current )?(?:rules?|law|procedure|legal|rights?|time limit)|generally|current (?:law|rules?)|kya (?:niyam|kanoon)|aaj ke niyam)\b|(?:क्या नियम|क्या कानून|सामान्यतः|वर्तमान नियम|मौजूदा कानून)/u
-  return !caseSpecific.test(query) && general.test(query) ? 'general_current_law' : 'incident_date_required'
+  const statutoryQuestion=/\bwhat (?:do|does)\b.{0,180}\b(?:act|rules?|regulations?|code|sanhita)\b.{0,80}\b(?:say|provide|require|mean|allow)\b|(?:अधिनियम|नियम|संहिता).{0,100}(?:क्या कहते|क्या कहता|क्या कहती|क्या प्रावधान)|\b(?:act|rules?|code)\b.{0,100}\bkya (?:kehte|kehta|kehti)\b/u
+  return !caseSpecific.test(temporalQuery) && (general.test(temporalQuery)||statutoryQuestion.test(temporalQuery)) ? 'general_current_law' : 'incident_date_required'
 }
 
 export function applicablePassages(results: RetrievalResult, request: RetrievalRequest): RetrievedPassage[] {

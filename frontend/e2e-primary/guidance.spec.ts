@@ -54,7 +54,15 @@ test('refund preparation survives reload, keeps receipts separate and offers an 
   const savedStep = page.getByRole('checkbox', { name: 'Save the order confirmation.', exact: true })
   await expect(savedStep).toBeVisible()
   await expect(page.getByText('Ticks record what you report.', { exact: false })).toHaveCount(2)
-  await savedStep.check()
+  // React Aria keeps the native input visually hidden inside a visible label.
+  // Exercise the actual pointer target, undo, then the keyboard interaction.
+  const stepTarget = savedStep.locator('xpath=ancestor::label')
+  await stepTarget.click()
+  await expect(savedStep).toBeChecked()
+  await stepTarget.click()
+  await expect(savedStep).not.toBeChecked()
+  await savedStep.focus()
+  await page.keyboard.press('Space')
   await expect(savedStep).toBeChecked()
   await page.reload()
   await expect(page.getByRole('checkbox', { name: 'Save the order confirmation.', exact: true })).toBeChecked()

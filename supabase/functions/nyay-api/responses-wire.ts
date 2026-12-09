@@ -24,7 +24,7 @@ export function validate(value:unknown, schema:Schema, path='output'): void {
   } else if(schema.type && typeof value!==schema.type) throw new Error(`${path}: expected ${schema.type}`)
   if(typeof value==='string'&&schema.maxLength!==undefined&&value.length>schema.maxLength)throw new Error(`${path}: oversized string`)
 }
-export type WireResponse = {id?:string; metadata?:Record<string,string>; status?:string; output?:Array<Record<string,unknown>>; usage?:import('./runtime-config').TokenUsage}
+export type WireResponse = {id?:string; metadata?:Record<string,string>; status?:string; output?:Array<Record<string,unknown>>; usage?:import('./runtime-config.ts').TokenUsage}
 export function completed(data:WireResponse): Array<Record<string,unknown>> {
   if(data.status!=='completed' || !Array.isArray(data.output)) throw new Error(`Provider response not completed: ${data.status}`)
   for(const item of data.output) {
