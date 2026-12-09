@@ -214,18 +214,19 @@ export const api = {
         ? { user_location: userLocation }
         : {}),
     }
-    if (backendConfig().mode === 'supabase') {
-      await call(`/api/conversations/${id}/turns`,{
-        method:'POST',body:JSON.stringify(turnBody),
-      })
-      return followTurn(id, requestId, progress, afterSeq)
-    }
     const query = afterSeq > 0 ? `?after_seq=${afterSeq}` : ''
     const response = await apiFetch(`/api/conversations/${id}/turns/stream${query}`, {method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(csrf()),...(afterSeq > 0 ? {'Last-Event-ID': String(afterSeq)} : {})},body:JSON.stringify(turnBody)})
+    if (backendConfig().mode === 'supabase') {
+      const contentType = response.headers.get('content-type') || ''
+      if (response.status === 202 || contentType.includes('application/json')) {
+        if (!response.ok) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
+        return followTurn(id, requestId, progress, afterSeq)
+      }
+    }
     if(!response.ok || !response.body) throw new Error('Could not start this turn. Please retry.')
     const reader=response.body.getReader(), decoder=new TextDecoder();let buffer='',completed=false,lastSeq=afterSeq,activeExecId:string|null=null;const seenRevisions=new Set<string>()
     while(true){const {done,value}=await reader.read();buffer+=decoder.decode(value,{stream:!done});let index:number
-      while((index=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,index);buffer=buffer.slice(index+2);const event=frame.split('\n').find(l=>l.startsWith('event: '))?.slice(7);const idLine=frame.split('\n').find(l=>l.startsWith('id: '))?.slice(4);const data=frame.split('\n').filter(l=>l.startsWith('data: ')).map(l=>l.slice(6)).join('\n');if(!data)continue;const payload=JSON.parse(data);if(payload.publication_status==='superseded'||payload.publication_status==='withheld')continue;if(typeof payload.execution_id==='string'&&payload.execution_id){if(activeExecId&&activeExecId!==payload.execution_id){seenRevisions.clear()}activeExecId=payload.execution_id}const seq=typeof payload.seq==='number'?payload.seq:(idLine?Number(idLine):undefined);if(typeof seq==='number'&&!Number.isNaN(seq)){if(seq<=lastSeq)continue;lastSeq=seq}if(event==='progress'){const clean=sanitizeProgressPayload(payload);progress({stage:clean.stage||'researching',...clean,request_id:requestId})}if(event==='safety'&&payload.type==='safety'&&typeof payload.content_id==='string'&&typeof payload.text==='string'&&payload.text.length<=5000)progress({...payload,stage:'safety',request_id:requestId});if(event==='answer_block'&&payload.block&&typeof payload.block.block_id==='string'&&typeof payload.block.content==='string'){const revKey=`${payload.execution_id||requestId}:${payload.block.block_id}:${payload.block_revision||1}`;if(!seenRevisions.has(revKey)){seenRevisions.add(revKey);progress({...payload,type:'answer_block',stage:'answer_block',request_id:requestId})}}if(event==='result')completed=true;if(event==='error')throw new SafeAppError('turn_failed')}
+      while((index=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,index);buffer=buffer.slice(index+2);const event=frame.split('\n').find(l=>l.startsWith('event: '))?.slice(7);const idLine=frame.split('\n').find(l=>l.startsWith('id: '))?.slice(4);const data=frame.split('\n').filter(l=>l.startsWith('data: ')).map(l=>l.slice(6)).join('\n');if(!data)continue;const payload=JSON.parse(data);if(payload.publication_status==='superseded'||payload.publication_status==='withheld')continue;if(typeof payload.execution_id==='string'&&payload.execution_id){if(activeExecId&&activeExecId!==payload.execution_id){seenRevisions.clear()}activeExecId=payload.execution_id}const seq=typeof payload.seq==='number'?payload.seq:(idLine?Number(idLine):undefined);if(typeof seq==='number'&&!Number.isNaN(seq)){if(seq<=lastSeq)continue;lastSeq=seq}if(event==='delta'&&typeof payload.delta==='string'){progress({stage:'delta',type:'delta',delta:payload.delta,request_id:requestId})}if(event==='sources'&&Array.isArray(payload.sources)){progress({stage:'sources',type:'sources',rich_sources:payload.sources,request_id:requestId})}if(event==='progress'){const clean=sanitizeProgressPayload(payload);progress({stage:clean.stage||'researching',...clean,request_id:requestId})}if(event==='safety'&&payload.type==='safety'&&typeof payload.content_id==='string'&&typeof payload.text==='string'&&payload.text.length<=5000)progress({...payload,stage:'safety',request_id:requestId});if(event==='answer_block'&&payload.block&&typeof payload.block.block_id==='string'&&typeof payload.block.content==='string'){const revKey=`${payload.execution_id||requestId}:${payload.block.block_id}:${payload.block_revision||1}`;if(!seenRevisions.has(revKey)){seenRevisions.add(revKey);progress({...payload,type:'answer_block',stage:'answer_block',request_id:requestId})}}if(event==='result')completed=true;if(event==='error')throw new SafeAppError('turn_failed')}
       if(done)break
     }
     if(!completed)throw new Error('Connection interrupted. Your message may still be processing; retry safely.')

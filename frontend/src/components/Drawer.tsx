@@ -44,7 +44,7 @@ export function Sources({sources,focus}:{sources:Source[];focus?:number}){
       <b>{s.locator}</b>
       <blockquote>{s.text}</blockquote>
       <p className="limitation">{s.limitations}</p>
-      <small>Retrieved {s.retrieved_at}{s.effective_date?` · Effective ${s.effective_date}`:''}{s.origin==='web'&&!s.effective_date?' · Effective date unknown':''}</small>
+      <small>Retrieved {(() => { const d = new Date(s.retrieved_at); return Number.isNaN(d.getTime()) ? s.retrieved_at : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) })()}{s.effective_date?` · Effective ${s.effective_date}`:''}{s.origin==='web'&&!s.effective_date?' · Effective date unknown':''}</small>
       <a href={s.canonical_url} target="_blank" rel="noreferrer">{isSiteRoot(s.canonical_url)?'Website home page (exact document not linked)':'Open source page'} <ExternalLink size={14}/></a>
     </section>
   })}</div>

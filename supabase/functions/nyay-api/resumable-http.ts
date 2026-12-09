@@ -5,6 +5,7 @@ import { runOneTurnStep, type TurnInput, type TurnWork, type TurnWorkStore, type
 import type { RetrieveEvidence } from './retrieval-port.ts'
 import { DEFAULT_RUNTIME, runReserve, runtimeConfig, type RuntimeConfig } from './runtime-config.ts'
 import { operationalLog } from './observability.ts'
+import { handleFastStreamTurn, type FastStreamDeps } from './fast-stream-turn.ts'
 
 type Rpc = <T>(name:string,args?:Record<string,unknown>)=>Promise<T>
 interface VisibleTurn {execution_id:string; status:string; result?:unknown; error_detail?:unknown}
@@ -23,6 +24,7 @@ interface Dependencies {
   webhookSecret:string
   runtime?:RuntimeConfig
   autoTitle?:(owner:string, chat:string, content:string)=>Promise<void>
+  fastStream?:Omit<FastStreamDeps, 'apiKey' | 'runtime'>
 }
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const requestId=/^[A-Za-z0-9_-]{1,100}$/
@@ -143,6 +145,21 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
           language:body.language,
           attachment_ids:[...new Set<string>(body.attachment_ids)].sort(),
           ...(hasValidLoc ? { user_location: userLocation } : {}),
+        }
+        if (action === 'stream' && deps.fastStream) {
+          return await handleFastStreamTurn(
+            { ...deps.fastStream, apiKey: deps.key, runtime },
+            {
+              ownerId: owner.id,
+              chatId: chat,
+              requestId: body.request_id,
+              content: payload.content,
+              language: payload.language,
+              attachmentIds: payload.attachment_ids,
+              userLocation: payload.user_location || null,
+            },
+            cors.headers,
+          )
         }
         // Freeze model settings and reserve bounded Standard-priced work. Terminal
         // settlement releases unused budget; ambiguous calls retain a per-call reserve.

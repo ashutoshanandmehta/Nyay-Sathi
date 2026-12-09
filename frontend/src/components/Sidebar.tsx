@@ -1,20 +1,17 @@
 import {
   Briefcase,
   CircleHelp,
-  MessageSquare,
   MoreHorizontal,
   Pencil,
   Plus,
-  Scale,
-  Settings,
   Trash2,
   UserRound,
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEventHandler } from 'react'
 import { getTopicMeta } from '../icons'
-import type { Conversation, Language, StreamEvent } from '../types'
-import AgentFlowWidget from './AgentFlowWidget'
+import type { Conversation, Language } from '../types'
+import { NyayLogoMark } from './NyayArt'
 
 export default function Sidebar({
   open,
@@ -23,14 +20,8 @@ export default function Sidebar({
   onNew,
   onSelect,
   onClose,
-  onKnowledge,
-  onWorkflow,
   onRename,
   onDelete,
-  onDevspace,
-  onSettings,
-  isStreaming = false,
-  streamEvents = [],
   language = 'en',
   utilityLinks,
 }: {
@@ -40,14 +31,8 @@ export default function Sidebar({
   onNew: () => void
   onSelect: (id: string) => void
   onClose: () => void
-  onKnowledge: () => void
-  onWorkflow: () => void
   onRename?: (id: string, title: string) => void | Promise<void>
   onDelete?: (id: string) => void | Promise<void>
-  onDevspace?: () => void
-  onSettings?: (tab?: 'key' | 'knowledge' | 'workflow' | 'devspace') => void
-  isStreaming?: boolean
-  streamEvents?: StreamEvent[]
   language?: Language
   utilityLinks?: {
     languageTag: string
@@ -58,10 +43,9 @@ export default function Sidebar({
     onNavigate: MouseEventHandler<HTMLAnchorElement>
   }
 }) {
-  const [menuFor, setMenuFor] = useState<string | null>(null),
-    [editing, setEditing] = useState<string | null>(null),
-    [draft, setDraft] = useState('')
-  // Guards against the blur that follows Enter/Escape saving a second time.
+  const [menuFor, setMenuFor] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
   const editingRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -95,33 +79,42 @@ export default function Sidebar({
     if (save && title && title !== items.find(c => c.id === id)?.title) void onRename?.(id, title)
   }
 
-  const handleOpenSettings = () => {
-    if (onSettings) {
-      onSettings('key')
-    } else {
-      onKnowledge()
-    }
-  }
+  const newChatLabel = language === 'hi' ? 'नया सवाल पूछें' : language === 'hinglish' ? 'Naya sawaal' : 'New chat'
+  const casesHeading = language === 'hi' ? 'आपके केस' : language === 'hinglish' ? 'Aapke cases' : 'Your cases'
 
   return (
-    <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="Conversation history">
+    <aside className={`sidebar ns-glass-sidebar ${open ? 'open' : ''}`} aria-label="Conversation history">
       <div className="brand">
-        <span>
-          <Scale size={22} color="var(--jade)" aria-hidden="true" />
-          <b className="brand-text">Nyay Saathi</b>
+        <span className="brand-lockup">
+          <NyayLogoMark size={30} />
+          <span className="brand-copy">
+            <b className="brand-text">Nyay Saathi</b>
+            <small className="brand-sub">Legal Guide · India</small>
+          </span>
         </span>
         <button className="mobile-close" onClick={onClose} aria-label="Close sidebar">
-          <X />
+          <X size={20} />
         </button>
       </div>
-      <button className="new-chat" onClick={onNew}>
-        <Plus size={18} /> New chat
-      </button>
-      {utilityLinks && <a className="sidebar-cases-link" href="/cases" lang={utilityLinks.languageTag} onClick={utilityLinks.onNavigate}>
-        <Briefcase size={17} aria-hidden="true" /> {utilityLinks.cases}
-      </a>}
 
-      <div className="history-label">Your cases</div>
+      <button className="new-chat" onClick={onNew}>
+        <Plus size={18} aria-hidden="true" />
+        <span>{newChatLabel}</span>
+      </button>
+
+      {utilityLinks && (
+        <a
+          className="sidebar-cases-link"
+          href="/cases"
+          lang={utilityLinks.languageTag}
+          onClick={utilityLinks.onNavigate}
+        >
+          <Briefcase size={16} aria-hidden="true" />
+          <span>{utilityLinks.cases}</span>
+        </a>
+      )}
+
+      <div className="history-label">{casesHeading}</div>
       <nav>
         {items.map(c => {
           const topicMeta = getTopicMeta(c.domain || c.title)
@@ -130,7 +123,7 @@ export default function Sidebar({
             <div key={c.id} className={`history-item-row ${menuFor === c.id ? 'menu-open' : ''}`}>
               {editing === c.id ? (
                 <div className="history-item active editing">
-                  <TopicIcon size={16} aria-hidden="true" style={{ color: 'var(--jade)' }} />
+                  <TopicIcon size={16} aria-hidden="true" style={{ color: 'var(--primary)' }} />
                   <input
                     aria-label="Chat title"
                     value={draft}
@@ -155,7 +148,6 @@ export default function Sidebar({
                     size={16}
                     aria-hidden="true"
                     className="case-topic-icon"
-                    style={{ color: active === c.id ? 'var(--jade)' : 'var(--muted)' }}
                   />
                   <span>
                     <b>{c.title}</b>
@@ -203,43 +195,25 @@ export default function Sidebar({
         })}
       </nav>
 
-      {/* Live Synchronized Agent Flow Animation in Vacated Vertical Space */}
-      <AgentFlowWidget
-        isStreaming={isStreaming}
-        events={streamEvents}
-        language={language}
-        onOpenWorkflow={onWorkflow}
-      />
-
-      {/* Full-width Settings Button & Quick Access Links */}
-      <div className="sidebar-footer">
-        {utilityLinks && (
-          <div className="sidebar-utility-links" role="navigation" aria-label={utilityLinks.label} lang={utilityLinks.languageTag}>
-            <a href="/account" onClick={utilityLinks.onNavigate}><UserRound size={16} aria-hidden="true" /> {utilityLinks.account}</a>
-            <a href="/help" onClick={utilityLinks.onNavigate}><CircleHelp size={16} aria-hidden="true" /> {utilityLinks.help}</a>
+      {utilityLinks && (
+        <div className="sidebar-footer">
+          <div
+            className="sidebar-utility-links"
+            role="navigation"
+            aria-label={utilityLinks.label}
+            lang={utilityLinks.languageTag}
+          >
+            <a href="/account" onClick={utilityLinks.onNavigate}>
+              <UserRound size={16} aria-hidden="true" />
+              <span>{utilityLinks.account}</span>
+            </a>
+            <a href="/help" onClick={utilityLinks.onNavigate}>
+              <CircleHelp size={16} aria-hidden="true" />
+              <span>{utilityLinks.help}</span>
+            </a>
           </div>
-        )}
-        <button
-          className="sidebar-settings-button"
-          onClick={handleOpenSettings}
-          aria-label="Settings"
-          title="Open Settings"
-        >
-          <Settings size={16} />
-          <span>Settings</span>
-        </button>
-        <div className="sidebar-quick-links" aria-label="Legal resources">
-          <button type="button" className="sidebar-quick-link" onClick={onKnowledge} title="Open Legal Library">
-            Legal Library
-          </button>
-          <span className="sidebar-quick-sep" aria-hidden="true">·</span>
-          <button type="button" className="sidebar-quick-link" onClick={onWorkflow} title="How NyaySaathi works">
-            How It Works
-          </button>
         </div>
-      </div>
-
-      <div className="sidebar-note">Chats stay available in this browser. Export anything you want to keep.</div>
+      )}
     </aside>
   )
 }

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, ChevronRight, Mic, Paperclip, X } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, Mic, Paperclip, X } from 'lucide-react'
 import { api } from '../api'
 import { CHAT_COPY, LANGUAGE_TAG, STARTER_CARDS, WELCOME_CONTENT } from '../language'
 import type { Language } from '../types'
 import { prewarm, startLiveTranscription, type LiveRecording, type VoiceState } from '../voice'
+import { TopicIllustration } from './NyayArt'
 import './voice.css'
 
 // A hold shorter than this is treated as an accidental tap: nothing starts, nothing is spent.
@@ -183,23 +184,20 @@ export default function Composer({disabled, initial='', initialAttachments=[], c
     })
   }
   const micButton = (
-      <button type="button" className={`icon-button mic-button ${voice}`} disabled={disabled||voice==='finishing'}
+      <button type="button" className={`icon-button mic-button ${voice} ${welcome ? 'welcome-mic-pill' : ''}`} disabled={disabled||voice==='finishing'}
         aria-label={copy.micLabel} title={copy.micLabel}
         style={{['--level' as string]:level}}
         onPointerEnter={()=>{void prewarm()}}
         onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture?.(e.pointerId);press()}}
         onPointerUp={release} onPointerCancel={release}
         onContextMenu={e=>e.preventDefault()} onKeyDown={e=>{if(e.key==='Enter'&&!e.repeat){e.preventDefault();press()}}}
-        onKeyUp={e=>{if(e.key==='Enter'){e.preventDefault();release()}}}><Mic size={welcome?36:20}/></button>
+        onKeyUp={e=>{if(e.key==='Enter'){e.preventDefault();release()}}}>
+        <Mic size={19} aria-hidden="true" />
+        {welcome && <span className="mic-pill-label">{language === 'hi' ? 'बोलें' : language === 'hinglish' ? 'Bolein' : 'Speak'}</span>}
+      </button>
   )
   const feedback = status && <div className={`composer-status ${error && !busy && !uploading ? 'error' : ''}`} role="status">{status}</div>
   return <div className={`composer-wrap ${welcome?'welcome-composer':''}`} lang={LANGUAGE_TAG[language]}>
-    {welcome && <div className="welcome-voice">
-      {micButton}
-      <h2>{currentContent.voiceHeading}</h2>
-      <p>{copy.micHelper}</p>
-      {feedback}
-    </div>}
     {attachments.length>0&&<div className="attachment-row">{attachments.map(a=><span className={`chip ${a.qualityStatus==='blurry_or_cropped'||a.qualityStatus==='unreadable'?'chip-warn':''}`} key={a.id}>
       {a.name} · {a.status==='complete'||a.status==='vision_complete'?'Ready':a.status.replaceAll('_',' ')}
       {a.docType&&a.docType!=='other'&&<span className="chip-type">{a.docType.replaceAll('_',' ')}</span>}
@@ -208,32 +206,45 @@ export default function Composer({disabled, initial='', initialAttachments=[], c
     </span>)}</div>}
     {busy && (live.final || live.partial) && <div className="voice-live" aria-live="polite">{live.final}{live.partial && <em> {live.partial}</em>}</div>}
     <div
-      className={`composer ${busy?'recording':''} ${dragging?'dragging':''}`}
+      className={`composer ns-glass-composer ${busy?'recording':''} ${dragging?'dragging':''}`}
       onDragOver={e=>{e.preventDefault();if(!disabled&&!uploading)setDragging(true)}}
       onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setDragging(false)}}
       onDrop={handleDrop}
     >
       <label className="icon-button attachment-control" title={copy.attach}>
-        <Paperclip size={20} aria-hidden="true" />
+        <Paperclip size={19} aria-hidden="true" />
         <input className="attachment-input" type="file" multiple aria-label={copy.attach} disabled={disabled||uploading} accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.txt" onChange={e=>{void uploadFiles(e.target.files);e.target.value=''}}/>
       </label>
       <textarea ref={input} value={text} disabled={disabled} placeholder={currentContent.placeholder} aria-label={copy.message} rows={1}
         onFocus={()=>{void prewarm()}}
         onPaste={handlePaste}
         onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit()}}}/>
-      {!welcome&&micButton}
+      {micButton}
       <button type="button" className="send" disabled={!canSend} aria-label={copy.send} onClick={submit}><ArrowUp size={19}/></button>
     </div>
-    {!welcome && feedback}
+    {feedback}
     {welcome && <section className="common-problems" aria-labelledby="common-problems-title">
-      <h2 id="common-problems-title">{currentContent.problemTitle}</h2>
-      <p>{currentContent.problemSub}</p>
-      <div className="starters">
-        {STARTER_CARDS.map(({ icon: Icon, text: prompt }) => (
-          <button key={prompt.en} type="button" disabled={disabled || uploading || busy} onClick={() => useStarter(prompt[language])}>
-            <Icon className="starter-icon" aria-hidden="true" />
-            <span className="starter-title">{prompt[language]}</span>
-            <ChevronRight className="starter-chevron" aria-hidden="true" />
+      <div className="bento-section-head">
+        <h2 id="common-problems-title">{currentContent.problemTitle}</h2>
+        <span className="bento-section-sub">{currentContent.problemSub}</span>
+      </div>
+      <div className="starters bento-grid">
+        {STARTER_CARDS.map(({ art, title, hint, text: prompt }) => (
+          <button
+            key={prompt.en}
+            type="button"
+            className="bento-card"
+            disabled={disabled || uploading || busy}
+            onClick={() => useStarter(prompt[language])}
+          >
+            <div className="bento-card-top">
+              <TopicIllustration kind={art} size={42} />
+              <ArrowUpRight size={16} className="bento-arrow" aria-hidden="true" />
+            </div>
+            <div className="bento-card-copy">
+              <strong className="starter-title">{title[language]}</strong>
+              <span className="bento-card-hint">{hint[language]}</span>
+            </div>
           </button>
         ))}
       </div>

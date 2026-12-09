@@ -1204,6 +1204,66 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
     runtime,
     retrieve,
     authenticate:db.authenticate,
+    fastStream: {
+      db,
+      retrieve,
+      inferLocation: inferLocationFromQueryText,
+      async lookupAuthorities(query, location, region) {
+        const authCategory = inferAuthorityCategoryFromText(query)
+        const authRows = (await admin.rpc('legal_lookup_authorities', {
+          p_category: authCategory,
+          p_state: location?.state || region || null,
+          p_district: location?.district || location?.city || null,
+          p_limit: 4,
+        }).then(r => (r.error ? [] : (r.data || []))).catch(() => [])) as Array<Record<string, unknown>>
+        return authRows
+          .filter(a => typeof a.official_url === 'string' && String(a.official_url).startsWith('https://'))
+          .map(a => {
+            const phones = Array.isArray(a.phone_numbers) && a.phone_numbers.length
+              ? `Helpline: ${(a.phone_numbers as string[]).join(', ')}. `
+              : ''
+            const svcs = Array.isArray(a.services) && a.services.length
+              ? `Services: ${(a.services as string[]).join('; ')}. `
+              : ''
+            const offline = a.offline_channel ? `Offline channel: ${String(a.offline_channel)}. ` : ''
+            return {
+              passageId: String(a.authority_id),
+              documentId: 'verified-legal-authorities-v2',
+              title: String(a.name || 'Verified Official Authority'),
+              text: `${phones}${svcs}${offline}Official portal: ${String(a.official_url)}. Jurisdiction: ${String(a.jurisdiction || a.state || 'India')}.`.slice(0, 2800),
+              locator: String(a.district ? `${a.state} — ${a.district}` : (a.state || 'India')),
+              officialUrl: String(a.official_url),
+              authority: String(a.name || 'Official Authority'),
+              region: String(a.state || 'India'),
+              validFrom: '2026-01-01',
+              validUntil: null,
+              dateIndependent: true,
+              version: 'v2.0',
+              acquiredAt: String(a.last_verified_at || new Date().toISOString()),
+              reviewState: 'approved' as const,
+              limitations: ['Verified official portal/helpline; confirm local police station/court jurisdiction based on where the incident occurred.'],
+              relatedPassageIds: [],
+            }
+          })
+      },
+      async autoTitle(owner, chat, content) {
+        const { data } = await admin
+          .from('nyay_conversations')
+          .select('title')
+          .eq('id', chat)
+          .eq('owner_id', owner)
+          .maybeSingle()
+        const currentTitle = String(data?.title || '')
+        if (DEFAULT_CASE_TITLES.has(currentTitle.trim().toLowerCase())) {
+          const derived = deriveCaseTitleFromQuery(content)
+          await admin
+            .from('nyay_conversations')
+            .update({ title: derived, updated_at: new Date().toISOString() })
+            .eq('id', chat)
+            .eq('owner_id', owner)
+        }
+      },
+    },
     async autoTitle(owner, chat, content) {
       const { data } = await admin
         .from('nyay_conversations')

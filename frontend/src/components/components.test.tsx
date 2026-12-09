@@ -12,12 +12,12 @@ import SettingsPanel from './SettingsPanel'
 import Sidebar from './Sidebar'
 
 describe('chat interface',()=>{
-  it('keeps partial assistance readable and allows speech only for approved content',()=>{
+  it('keeps partial assistance readable and allows speech on assistant replies',()=>{
     const speech=vi.fn();render(<MessageView message={{id:'partial',role:'assistant',content:'Here is your factual draft.',created_at:'',status:'complete',metadata:{publication_status:'partial',verification:{passed:false,publication_safe:true}}}} onSources={()=>{}} onSpeech={speech}/>);
-    expect(screen.getByText('Here is your factual draft.')).toBeInTheDocument();expect(screen.getByRole('note')).toHaveTextContent('Some help is ready');fireEvent.click(screen.getByText('Listen'));expect(speech).toHaveBeenCalledOnce()
+    expect(screen.getByText('Here is your factual draft.')).toBeInTheDocument();fireEvent.click(screen.getByText('Listen'));expect(speech).toHaveBeenCalledOnce()
   })
   it('distinguishes unverified public research and unknown effective dates',()=>{render(<Sources sources={[{source_id:'w',passage_id:'wp',title:'Public procedure candidate',locator:'Public webpage',text:'Supporting excerpt',canonical_url:'https://example.edu/',retrieved_at:'2026-11-06',limitations:'Current applicability requires review',origin:'web',verification_status:'unverified_public_source',effective_date:null}]}/>);expect(screen.getByText('Public source · authority not verified')).toBeInTheDocument();expect(screen.getByText('Current applicability requires review')).toBeInTheDocument();expect(screen.getByText(/Effective date unknown/)).toBeInTheDocument();expect(screen.queryByText('Official website · web research')).toBeNull()})
-  it('keeps New chat visible and exposes user-friendly resource links without internal traces',()=>{const onNew=vi.fn(),onSelect=vi.fn(),onKnowledge=vi.fn(),onWorkflow=vi.fn();render(<Sidebar open items={[{id:'1',title:'Refund case',language:'en',created_at:'',updated_at:''}]} active="1" onNew={onNew} onSelect={onSelect} onClose={()=>{}} onKnowledge={onKnowledge} onWorkflow={onWorkflow} isStreaming={true} streamEvents={[{stage:'researching'}]}/>);fireEvent.click(screen.getByText('New chat'));expect(onNew).toHaveBeenCalled();fireEvent.click(screen.getByText('Refund case'));expect(onSelect).toHaveBeenCalledWith('1');const settingsBtn=screen.getByRole('button',{name:'Settings'});expect(settingsBtn).toBeInTheDocument();fireEvent.click(settingsBtn);expect(onKnowledge).toHaveBeenCalled();const howItWorksBtn=screen.getByRole('button',{name:'How It Works'});expect(howItWorksBtn).toBeInTheDocument();fireEvent.click(howItWorksBtn);expect(onWorkflow).toHaveBeenCalled();expect(screen.queryByText(/Trace/)).toBeNull()})
+  it('keeps New chat visible and hides Settings, Agent Flow, Legal Library, and How It Works',()=>{const onNew=vi.fn(),onSelect=vi.fn();render(<Sidebar open items={[{id:'1',title:'Refund case',language:'en',created_at:'',updated_at:''}]} active="1" onNew={onNew} onSelect={onSelect} onClose={()=>{}}/>);fireEvent.click(screen.getByText('New chat'));expect(onNew).toHaveBeenCalled();fireEvent.click(screen.getByText('Refund case'));expect(onSelect).toHaveBeenCalledWith('1');expect(screen.queryByRole('button',{name:'Settings'})).toBeNull();expect(screen.queryByRole('button',{name:'How It Works'})).toBeNull();expect(screen.queryByRole('button',{name:'Legal Library'})).toBeNull();expect(screen.queryByText('Guiding you')).toBeNull();expect(screen.queryByText(/Trace/)).toBeNull()})
   it('clears immediately and restores a failed draft',async()=>{let finish!:(ok:boolean)=>void;const send=vi.fn(()=>new Promise<boolean>(resolve=>{finish=resolve}));render(<Composer disabled={false} onSend={send} onUpload={()=>{}}/>);const input=screen.getByLabelText('Message');fireEvent.change(input,{target:{value:'My refund is late'}});fireEvent.keyDown(input,{key:'Enter',shiftKey:false});expect(send).toHaveBeenCalledWith('My refund is late');expect(input).toHaveValue('');await act(async()=>finish(false));await waitFor(()=>expect(input).toHaveValue('My refund is late'))})
   it('renders markdown without unsafe raw HTML',()=>{render(<MessageView message={{id:'m',role:'assistant',content:'**Safe** <script>alert(1)</script>',created_at:'',status:'complete',metadata:{}}} onSources={()=>{}}/>);expect(screen.getByText('Safe')).toBeInTheDocument();expect(document.querySelector('script')).toBeNull()})
   it('opens inspectable official source content',()=>{render(<Sources sources={[{source_id:'s',passage_id:'p',title:'Consumer Protection Act 2019',locator:'Section 69',text:'Two years',canonical_url:'https://www.indiacode.nic.in/',retrieved_at:'2026-11-05',limitations:'Check applicability'}]}/>);expect(screen.getByText('Section 69')).toBeInTheDocument();expect(screen.getByText('Check applicability')).toBeInTheDocument()})
@@ -260,7 +260,7 @@ describe('sidebar case actions',()=>{
   it('renames a case inline and deletes from its menu',async()=>{
     cleanup();vi.restoreAllMocks()
     const onRename=vi.fn(),onDelete=vi.fn()
-    render(<Sidebar open items={[conv('1','Refund case')]} active="1" onNew={()=>{}} onSelect={()=>{}} onClose={()=>{}} onKnowledge={()=>{}} onWorkflow={()=>{}} onRename={onRename} onDelete={onDelete}/>)
+    render(<Sidebar open items={[conv('1','Refund case')]} active="1" onNew={()=>{}} onSelect={()=>{}} onClose={()=>{}} onRename={onRename} onDelete={onDelete}/>)
     fireEvent.click(screen.getByLabelText('Chat actions for Refund case'))
     expect(screen.getByRole('menuitem',{name:/Delete/})).toBeInTheDocument()
     fireEvent.click(screen.getByRole('menuitem',{name:/Rename/}))
@@ -280,14 +280,11 @@ describe('sidebar case actions',()=>{
     expect(onDelete).toHaveBeenCalledWith('1')
   })
 
-  it('clubs tools into bottom-left Settings and opens on Your key by default',()=>{
+  it('keeps sidebar clean without Settings button or Agent Flow widget',()=>{
     cleanup()
-    const onSettings=vi.fn()
-    render(<Sidebar open items={[]} onNew={()=>{}} onSelect={()=>{}} onClose={()=>{}} onKnowledge={()=>{}} onWorkflow={()=>{}} onSettings={onSettings}/>)
-    const settingsBtn=screen.getByRole('button',{name:'Settings'})
-    expect(settingsBtn).toBeInTheDocument()
-    fireEvent.click(settingsBtn)
-    expect(onSettings).toHaveBeenCalledWith('key')
+    render(<Sidebar open items={[]} onNew={()=>{}} onSelect={()=>{}} onClose={()=>{}}/>)
+    expect(screen.queryByRole('button',{name:'Settings'})).toBeNull()
+    expect(screen.queryByText('Guiding you')).toBeNull()
   })
 
   it('renders clean Guiding you progress without raw agent traces, tool names, or Flowinggg branding',()=>{

@@ -1,4 +1,5 @@
 import { Briefcase, Landmark, ShieldAlert, Undo2 } from 'lucide-react'
+import type { TopicArtKey } from './components/NyayArt'
 import type { Language } from './types'
 
 export interface WelcomeContent {
@@ -13,31 +14,31 @@ export interface WelcomeContent {
 
 export const WELCOME_CONTENT: Record<Language, WelcomeContent> = {
   hi: {
-    badge: 'नमस्ते! 😊',
+    badge: 'भारतीय कानून · सरल मार्गदर्शन',
     headline: 'बताइए, क्या हुआ?',
-    description: 'अपनी बात खुलकर बताइए। हम आपकी परेशानी समझकर कानूनी विकल्प बताएँगे।',
-    problemTitle: 'कुछ आम परेशानियाँ',
-    problemSub: 'क्या आपके साथ भी ऐसा हुआ है?',
-    voiceHeading: 'बोलकर अपनी बात बताइए',
-    placeholder: 'चाहें तो यहाँ लिखें…',
+    description: 'बोलकर या लिखकर अपनी बात बताएँ — साफ़ अधिकार और अगले कदम तुरंत जानें।',
+    problemTitle: 'अपना विषय चुनें',
+    problemSub: 'या नीचे अपना सवाल सीधे पूछें',
+    voiceHeading: 'बोलकर पूछें',
+    placeholder: 'अपना सवाल या परेशानी यहाँ लिखें…',
   },
   en: {
-    badge: 'Hello! 😊',
-    headline: 'What happened?',
-    description: 'Tell us what happened in your own words. We’ll help you understand your legal options.',
-    problemTitle: 'Common Problems',
-    problemSub: 'Has something like this happened to you?',
-    voiceHeading: 'Tell us what happened',
-    placeholder: 'Type your message or question here…',
+    badge: 'Indian Legal Guide · Private & Clear',
+    headline: 'How can we help today?',
+    description: 'Ask in your own words by voice or text. Get plain-language rights and clear next steps.',
+    problemTitle: 'Start with a topic',
+    problemSub: 'Or ask anything directly below',
+    voiceHeading: 'Speak your question',
+    placeholder: 'Ask a legal question or describe what happened…',
   },
   hinglish: {
-    badge: 'Namaste! 😊',
+    badge: 'Indian Legal Guide · Simple & Private',
     headline: 'Bataiye, kya hua?',
-    description: 'Apni baat khulkar bataiye. Hum aapki pareshani samajhkar legal options samjhayenge.',
-    problemTitle: 'Kuch aam pareshaniyan',
-    problemSub: 'Kya aapke saath bhi aisa hua hai?',
-    voiceHeading: 'Bolkar apni baat bataiye',
-    placeholder: 'Chahein toh yahan likhein...',
+    description: 'Bolkar ya likhkar apna sawaal poochhein — simple language mein rights aur agle steps jaanein.',
+    problemTitle: 'Topic chunein',
+    problemSub: 'Ya neeche apna sawaal seedhe likhein',
+    voiceHeading: 'Bolkar poochhein',
+    placeholder: 'Apna sawaal ya pareshani yahan likhein…',
   },
 }
 
@@ -115,23 +116,81 @@ export const CHAT_COPY = {
   },
 }
 
-export const STARTER_CARDS = [
-  { icon: Landmark, text: {
-    hi: 'बैंक ने मेरे पैसे रोक रखे हैं…', en: 'My bank has put a hold on my money…',
-    hinglish: 'Bank ne mere paise hold kar rakhe hain...',
-  } },
-  { icon: Undo2, text: {
-    hi: 'सामान लौटाया, पर पैसे वापस नहीं मिले…', en: 'I returned an item but didn’t get a refund…',
-    hinglish: 'Saman return kiya, par refund nahi mila...',
-  } },
-  { icon: ShieldAlert, text: {
-    hi: 'मेरे साथ ऑनलाइन धोखाधड़ी हुई है…', en: 'I think I was scammed online…',
-    hinglish: 'Mere saath online fraud hua hai...',
-  } },
-  { icon: Briefcase, text: {
-    hi: 'मुझे समय पर तनख़्वाह नहीं मिली…', en: 'I haven’t been paid my salary…',
-    hinglish: 'Mujhe salary time par nahi mili...',
-  } },
+export interface BentoStarterCard {
+  art: TopicArtKey
+  icon: typeof Landmark
+  title: Record<Language, string>
+  hint: Record<Language, string>
+  text: Record<Language, string>
+}
+
+export const STARTER_CARDS: BentoStarterCard[] = [
+  {
+    art: 'police_fir',
+    icon: ShieldAlert,
+    title: { hi: 'पुलिस व FIR', en: 'Police & FIR', hinglish: 'Police & FIR' },
+    hint: { hi: 'FIR दर्ज करना व Zero FIR अधिकार', en: 'Filing an FIR, Zero FIR & your rights', hinglish: 'FIR darj karna aur Zero FIR rights' },
+    text: {
+      hi: 'FIR क्या होती है और अगर पुलिस FIR दर्ज करने से मना करे तो क्या करें?',
+      en: 'What is an FIR and what can I do if police refuse to register it?',
+      hinglish: 'FIR kya hoti hai aur agar police FIR darj karne se mana kare toh kya karein?',
+    },
+  },
+  {
+    art: 'upi_fraud',
+    icon: Landmark,
+    title: { hi: 'UPI व बैंक फ्रॉड', en: 'UPI & Bank Fraud', hinglish: 'UPI & Bank Fraud' },
+    hint: { hi: 'अटका पैसा, 1930 रिपोर्ट व RBI नियम', en: 'Stuck transfer, 1930 cyber report & RBI rules', hinglish: 'Fraud report 1930, stuck UPI & bank dispute' },
+    text: {
+      hi: 'मेरे साथ ऑनलाइन UPI धोखाधड़ी हुई है — पैसे बचाने के लिए तुरंत क्या करूँ?',
+      en: 'I think I was scammed online via UPI — what should I do right now?',
+      hinglish: 'Mere saath online UPI fraud hua hai — paise bachane ke liye turant kya karun?',
+    },
+  },
+  {
+    art: 'consumer_refund',
+    icon: Undo2,
+    title: { hi: 'रिफंड व उपभोक्ता', en: 'Refunds & Consumer', hinglish: 'Refunds & Consumer' },
+    hint: { hi: 'खराब सामान, अटका रिफंड व शिकायत', en: 'Defective delivery, denied refund & NCH', hinglish: 'Wrong item, denied refund aur consumer complaint' },
+    text: {
+      hi: 'सामान लौटाया, पर पैसे वापस नहीं मिले — उपभोक्ता शिकायत कैसे करूँ?',
+      en: 'I returned an item but didn’t get a refund — how do I escalate?',
+      hinglish: 'Saman return kiya, par refund nahi mila — consumer complaint kaise karein?',
+    },
+  },
+  {
+    art: 'salary_work',
+    icon: Briefcase,
+    title: { hi: 'वेतन व नौकरी', en: 'Salary & Workplace', hinglish: 'Salary & Workplace' },
+    hint: { hi: 'रुकी तनख़्वाह, नोटिस व श्रम अधिकार', en: 'Unpaid wages, FnF settlement & labour rights', hinglish: 'Ruki salary, FnF settlement aur labour rights' },
+    text: {
+      hi: 'मुझे समय पर तनख़्वाह नहीं मिली — अपने बकाया वेतन के लिए क्या करूँ?',
+      en: 'I haven’t been paid my salary — what are my legal steps?',
+      hinglish: 'Mujhe salary time par nahi mili — pending salary ke liye kya steps lein?',
+    },
+  },
+  {
+    art: 'land_property',
+    icon: Landmark,
+    title: { hi: 'जमीन व किराया', en: 'Property & Rent', hinglish: 'Property & Rent' },
+    hint: { hi: 'दाखिल-खारिज, सिक्योरिटी डिपॉजिट', en: 'Security deposit, tenancy & land records', hinglish: 'Deposit refund, rent agreement aur property' },
+    text: {
+      hi: 'मकान मालिक मेरा सिक्योरिटी डिपॉजिट वापस नहीं कर रहा है, मैं क्या कर सकता हूँ?',
+      en: 'My landlord is refusing to return my security deposit — what are my options?',
+      hinglish: 'Mera landlord security deposit wapas nahi kar raha hai, main kya kar sakta hun?',
+    },
+  },
+  {
+    art: 'safety_rights',
+    icon: ShieldAlert,
+    title: { hi: 'सुरक्षा व परिवार', en: 'Safety & Family', hinglish: 'Safety & Family' },
+    hint: { hi: 'घरेलू सुरक्षा, 112/181 व मुफ्त वकील', en: 'Protection rights, helplines & free legal aid', hinglish: 'Protection rights, 112/181 aur free legal aid' },
+    text: {
+      hi: 'मुफ़्त सरकारी कानूनी सहायता (DLSA) कैसे और किसे मिलती है?',
+      en: 'How do I get free legal aid (DLSA) and who is eligible in India?',
+      hinglish: 'Free legal aid (DLSA) kaise milti hai aur kaun eligible hota hai?',
+    },
+  },
 ]
 
 // Unambiguous Hinglish marker tokens that do not collide with standard English words.

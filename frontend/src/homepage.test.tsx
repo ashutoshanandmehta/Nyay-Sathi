@@ -14,7 +14,7 @@ afterEach(()=>{
 const conversation: Conversation = { id: 'home', title: 'New chat', language: 'hi', created_at: '', updated_at: '' }
 const detail: Detail = { conversation, messages: [], summary: '', attachments: [], drafts: [], case_memory: { version: 1, domain: '', facts: {}, contradictions: [], unknowns: [], actions_completed: [], evidence: [] } }
 
-it('starts with a centered mic and common problems, then moves the mic into the thread composer and restores it for a new chat', async()=>{
+it('starts with Liquid Glass welcome composer and Bento topic cards, then collapses into thread view and restores for a new chat', async()=>{
   Object.defineProperty(HTMLElement.prototype,'scrollIntoView',{configurable:true,value:vi.fn()})
   localStorage.setItem('nyay_language_chosen', 'true')
   vi.spyOn(api,'bootstrap').mockResolvedValue({ai_configured:false,privacy_notice:'',disclaimer:''})
@@ -26,25 +26,25 @@ it('starts with a centered mic and common problems, then moves the mic into the 
   const view=render(<App/> )
   const mic=()=>screen.getByRole('button',{name:'बोलने के लिए माइक या स्पेस दबाकर रखें'})
   await waitFor(()=>expect(mic()).not.toBeDisabled())
-  expect(mic().closest('.welcome-voice')).not.toBeNull()
+  expect(mic().closest('.welcome-composer')).not.toBeNull()
   expect(view.container.querySelectorAll('.mic-button')).toHaveLength(1)
-  expect(screen.getByRole('heading',{name:'कुछ आम परेशानियाँ'})).toBeInTheDocument()
+  expect(screen.getByRole('heading',{name:'अपना विषय चुनें'})).toBeInTheDocument()
   expect(screen.queryByText(/Add your own OpenAI/)).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { level: 1, name: 'बताइए, क्या हुआ?' })).toBeInTheDocument()
   const draft = screen.getByRole('textbox', { name: 'संदेश' })
   fireEvent.change(draft, { target: { value: 'नमस्ते' } })
-  fireEvent.click(screen.getByRole('button',{name:'बैंक ने मेरे पैसे रोक रखे हैं…'}))
-  expect(draft).toHaveValue('नमस्ते\nबैंक ने मेरे पैसे रोक रखे हैं…')
+  fireEvent.click(screen.getByRole('button',{name:/पुलिस व FIR/}))
+  expect(draft).toHaveValue('नमस्ते\nFIR क्या होती है और अगर पुलिस FIR दर्ज करने से मना करे तो क्या करें?')
   expect(stream).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'भेजें' }))
-  expect(stream).toHaveBeenCalledWith('home', 'नमस्ते\nबैंक ने मेरे पैसे रोक रखे हैं…', 'hi', expect.any(String), [], expect.any(Function))
+  expect(stream).toHaveBeenCalledWith('home', 'नमस्ते\nFIR क्या होती है और अगर पुलिस FIR दर्ज करने से मना करे तो क्या करें?', 'hi', expect.any(String), [], expect.any(Function))
   expect(mic().closest('.composer')).not.toBeNull()
-  expect(screen.queryByRole('heading',{name:'कुछ आम परेशानियाँ'})).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading',{name:'अपना विषय चुनें'})).not.toBeInTheDocument()
   expect(view.container.querySelectorAll('.mic-button')).toHaveLength(1)
   await act(async()=>finish())
-  fireEvent.click(screen.getAllByRole('button',{name:'New chat'})[0])
+  fireEvent.click(screen.getAllByRole('button',{name:/नया सवाल पूछें|New chat/})[0])
   await waitFor(()=>expect(create).toHaveBeenCalledWith('hi'))
-  await waitFor(()=>expect(mic().closest('.welcome-voice')).not.toBeNull())
+  await waitFor(()=>expect(mic().closest('.welcome-composer')).not.toBeNull())
 })
 
 it('retries the requested chat after a failed restore without creating another chat', async () => {

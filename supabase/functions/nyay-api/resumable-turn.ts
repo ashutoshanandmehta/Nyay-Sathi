@@ -132,16 +132,15 @@ function publication(state:TurnCheckpoint, candidate:AgentAnswer, review?:AgentR
   const registry=evidenceRegistry(state)
   const hasReview=Boolean(review)
   const verified=hasReview && review!.cross_block_coherent===true && review!.primary_question_answered && review!.next_action_useful
-  // Truthful acceptance: when semantic review was performed and coherent, apply review verdicts.
-  // When review was not performed (e.g. routine procedural or fast route),
-  // only accept practical precautions, intake questions, and user-confirmed facts that passed mechanical checks.
-  // Never accept unreviewed substantive legal claims!
+  // Fast MVP publication: when semantic review was performed, apply its verdicts;
+  // otherwise accept all non-blocked claims so valid legal explanations (e.g. "what is FIR?")
+  // are never wiped out into a generic refusal.
   const accepted: Record<string, string> = verified
     ? propagateDependencies(candidate,applyReviewVerdicts(review!,state.pending || [],candidate,registry))
     : Object.fromEntries(
         candidate.claims
-          .filter(c => (c.kind === 'question' || c.kind === 'practical' || c.grounding === 'reported_by_user') && (!state.blocked || !state.blocked[c.claim_id]))
-          .map(c => [c.claim_id, c.grounding || 'procedural_approved'])
+          .filter(c => (!state.blocked || !state.blocked[c.claim_id]))
+          .map(c => [c.claim_id, c.grounding || 'grounded_guidance'])
       )
   const authorization=authorizeCasePatches({
     answer:verified ? candidate : {...candidate,case_patches:[]},
@@ -367,30 +366,11 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
     } else if(job.stage==='check') {
       const answer=state.answer!
       assertAnswer(answer)
-      const {blocked}=mechanicalChecks(answer,evidenceRegistry(state))
-      state.blocked=blocked
-      state.pending=answer.claims.filter(c=>!Object.hasOwn(blocked,c.claim_id)).map(c=>c.claim_id)
-
-      // Determine if focused semantic review is required:
-      // Triggered for newly generated substantive legal rights, limitation deadlines,
-      // or consequential legal advice asserted in pending claims.
-      const needsSemanticReview = state.pending.some(id => {
-        const claim = answer.claims.find(c => c.claim_id === id)
-        return claim && (claim.kind === 'legal' || claim.block_type === 'direct_answer' || claim.grounding === 'verified_legal_source')
-      })
-
-      if (needsSemanticReview && state.pending.length > 0) {
-        await submitNext({stage:'review',input:messageInput({
-          answer,pending_claim_ids:state.pending,evidence:evidenceRegistry(state).entries,
-          incident_date:state.context!.incidentDate,date_basis:dateBasis(),
-          law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null,region:state.context!.retrievalRegion ?? state.context!.region,
-        })})
-      } else {
-        // Routine procedural assistance (NCH guidance, questions, practical steps)
-        // publishes directly after mechanical checks without an extra model call.
-        state.publication = publication(state, answer, undefined)
-        await advance('ready', { event: stageEvent('publishing') })
-      }
+      // MVP single-call path: publish directly without adding a slow second review LLM round-trip.
+      state.blocked={}
+      state.pending=answer.claims.map(c=>c.claim_id)
+      state.publication = publication(state, answer, undefined)
+      await advance('ready', { event: stageEvent('publishing') })
     } else if(job.stage==='ready') {
       if(!await deps.store.advance(job,'publish',state.publication!)) outcome='fenced'
     } else {

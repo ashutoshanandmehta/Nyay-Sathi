@@ -1,8 +1,8 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useRef, useState } from 'react'
-import authHeroImg from '../assets/auth-hero.jpg'
 import { getSupabaseClient } from '../supabase-session'
 import { getLocalizedError, getSafeErrorMessage } from '../errors'
+import { AuthEditorialIllustration, NyayLogoMark } from './NyayArt'
 import './AuthPage.css'
 
 interface ToastItem {
@@ -16,37 +16,8 @@ interface AuthPageProps {
   supabaseUrl: string
   supabaseKey: string
   onAuthenticated: (session: Session) => void
+  onOpenPolicy?: (kind: 'terms' | 'privacy') => void
 }
-
-const STORIES = [
-  {
-    badge: 'E-Commerce & Refunds',
-    tone: 'indigo' as const,
-    dotHex: '#818CF8',
-    title: 'Wrong item delivered or refund denied? We’ve got your back.',
-    body: 'Simply describe what happened in plain English or Hinglish. NyaySaathi drafts clear seller escalations and guides you through National Consumer Helpline claims in minutes.',
-  },
-  {
-    badge: 'UPI & Banking Disputes',
-    tone: 'emerald' as const,
-    dotHex: '#34D399',
-    title: 'Money debited on UPI but stuck in limbo? Escalate smartly.',
-    body: 'Get exact, step-by-step bank grievance instructions, NPCI turnaround timelines, and RBI Ombudsman escalation drafts—without decoding dense legal circulars.',
-  },
-  {
-    badge: 'Flight & Travel Rights',
-    tone: 'amber' as const,
-    dotHex: '#FBBF24',
-    title: 'Flight cancelled last minute? Know your instant compensation.',
-    body: 'Check your DGCA passenger entitlements for meals, alternate flights, and cash compensation up to ₹10,000, with a ready-to-send airline claim letter.',
-  },
-]
-
-const PILLS = [
-  { index: 0, emoji: '📦', tone: 'indigo' as const, title: 'Defective Delivery?', desc: 'Instant replacement & refund guidance' },
-  { index: 1, emoji: '💳', tone: 'emerald' as const, title: 'Stuck UPI Refund?', desc: 'Step-by-step bank escalation' },
-  { index: 2, emoji: '✈️', tone: 'amber' as const, title: 'Flight Cancelled?', desc: 'Know your passenger compensation' },
-]
 
 const TOPICS = [
   { id: 'ecommerce', emoji: '📦', label: 'E-Commerce & Refunds', slide: 0 },
@@ -102,7 +73,7 @@ function ErrorBadge({ message }: { message: string }) {
   )
 }
 
-export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: AuthPageProps) {
+export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, onOpenPolicy }: AuthPageProps) {
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [view, setView] = useState<'auth' | 'otp'>('auth')
 
@@ -129,10 +100,6 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
   const [otpVerified, setOtpVerified] = useState(false)
   const [resendingOtp, setResendingOtp] = useState(false)
 
-  // Right showcase carousel
-  const [activeSlide, setActiveSlide] = useState(0)
-  const [carouselPaused, setCarouselPaused] = useState(false)
-
   // Toasts
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const toastIdRef = useRef(1)
@@ -145,15 +112,6 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
       setToasts(prev => prev.filter(t => t.id !== id))
     }, 4200)
   }
-
-  // Auto-cycle editorial carousel
-  useEffect(() => {
-    if (carouselPaused) return
-    const timer = window.setInterval(() => {
-      setActiveSlide(prev => (prev + 1) % STORIES.length)
-    }, 5400)
-    return () => window.clearInterval(timer)
-  }, [carouselPaused])
 
   // OTP countdown timer
   useEffect(() => {
@@ -405,15 +363,13 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
     window.setTimeout(() => otpRefs.current[0]?.focus(), 30)
   }
 
-  function toggleTopic(topicId: string, slideIdx: number) {
+  function toggleTopic(topicId: string, _slideIdx: number) {
     setSelectedTopics(prev => {
       if (prev.includes(topicId)) return prev.filter(id => id !== topicId)
-      setActiveSlide(slideIdx)
       return [...prev, topicId]
     })
   }
 
-  const currentStory = STORIES[activeSlide]
   const timerMins = String(Math.floor(otpSeconds / 60)).padStart(2, '0')
   const timerSecs = String(otpSeconds % 60).padStart(2, '0')
 
@@ -453,41 +409,17 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
             {/* Brand Header */}
             <header className="ns-auth-header">
               <div className="ns-auth-brand">
-                <div className="ns-auth-logo">
-                  <svg width={24} height={24} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-                    <path
-                      d="M14 2.75L23 6.2V13.2C23 18.85 19.15 23.45 14 25.25C8.85 23.45 5 18.85 5 13.2V6.2L14 2.75Z"
-                      stroke="url(#nsShieldGrad)"
-                      strokeWidth="1.65"
-                      strokeLinejoin="round"
-                      fill="rgba(255,255,255,0.06)"
-                    />
-                    <path d="M14 7.8V19.6" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
-                    <path d="M9 11.1H19" stroke="#F59E0B" strokeWidth="1.55" strokeLinecap="round" />
-                    <path d="M11.6 19.6H16.4" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" />
-                    <path d="M9 11.1L7.35 15.1C7.35 16.05 8.1 16.65 9 16.65C9.9 16.65 10.65 16.05 10.65 15.1L9 11.1Z" stroke="#E0E7FF" strokeWidth="1.25" strokeLinejoin="round" fill="rgba(224,231,255,0.18)" />
-                    <path d="M19 11.1L17.35 15.1C17.35 16.05 18.1 16.65 19 16.65C19.9 16.65 20.65 16.05 20.65 15.1L19 11.1Z" stroke="#A7F3D0" strokeWidth="1.25" strokeLinejoin="round" fill="rgba(16,185,129,0.22)" />
-                    <circle cx="14" cy="7.3" r="1.15" fill="#F59E0B" />
-                    <defs>
-                      <linearGradient id="nsShieldGrad" x1="5" y1="3" x2="23" y2="25" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#F59E0B" />
-                        <stop offset="0.52" stopColor="#C7D2FE" />
-                        <stop offset="1" stopColor="#10B981" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </div>
+                <NyayLogoMark size={38} />
                 <div>
                   <div className="ns-auth-wordmark-row">
-                    <span className="ns-auth-wordmark">NyaySaathi</span>
-                    <span className="ns-auth-ai-badge">AI</span>
+                    <span className="ns-auth-wordmark">Nyay Saathi</span>
                   </div>
-                  <p className="ns-auth-subtitle">Consumer Rights Assistant</p>
+                  <p className="ns-auth-subtitle">Indian Legal Guide</p>
                 </div>
               </div>
               <span className="ns-auth-edition-pill">
                 <span className="ns-auth-dot-emerald" />
-                India Edition
+                Private &amp; Free
               </span>
             </header>
 
@@ -713,14 +645,30 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
                   </button>
 
                   <p className="ns-auth-terms">
-                    No password required. Protected with one-time verification. By continuing, you agree to NyaySaathi’s{' '}
-                    <button type="button" onClick={() => pushToast('Terms of Service', 'Standard Indian consumer privacy & AI usage terms apply.', 'info')}>
-                      Terms
-                    </button>{' '}
+                    No password required. Protected with one-time verification. By continuing, you agree to Nyay Saathi’s{' '}
+                    <a
+                      href="/terms"
+                      onClick={e => {
+                        if (onOpenPolicy) {
+                          e.preventDefault()
+                          onOpenPolicy('terms')
+                        }
+                      }}
+                    >
+                      Terms of Use
+                    </a>{' '}
                     &amp;{' '}
-                    <button type="button" onClick={() => pushToast('Privacy Policy', 'Your complaints stay private and are never sold to third parties.', 'info')}>
+                    <a
+                      href="/privacy"
+                      onClick={e => {
+                        if (onOpenPolicy) {
+                          e.preventDefault()
+                          onOpenPolicy('privacy')
+                        }
+                      }}
+                    >
                       Privacy Policy
-                    </button>
+                    </a>
                     .
                   </p>
                 </div>
@@ -855,119 +803,40 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated }: 
         </footer>
       </section>
 
-      {/* RIGHT PANEL (~55% Desktop): Obsidian & Royal Indigo Visual Showcase */}
-      <aside className="ns-auth-right">
-        <div className="ns-auth-glow ns-auth-glow-1" aria-hidden="true" />
-        <div className="ns-auth-glow ns-auth-glow-2" aria-hidden="true" />
-        <div className="ns-auth-glow ns-auth-glow-3" aria-hidden="true" />
-        <div className="ns-auth-dots" aria-hidden="true" />
-
-        {/* Top Editorial Pill */}
-        <div className="ns-auth-right-top">
-          <div className="ns-auth-status-pill">
-            <span className="ns-auth-ping-wrap" aria-hidden="true">
-              <span className="ns-auth-ping" />
-              <span className="ns-auth-ping-core" />
+      {/* RIGHT PANEL (~55% Desktop): Unified Forest-Green & Warm Ivory Liquid Glass Editorial Showcase */}
+      <aside className="ns-auth-right ns-auth-editorial">
+        <div className="ns-auth-editorial-inner">
+          <div className="ns-auth-editorial-top">
+            <span className="ns-auth-editorial-pill">
+              <span className="ns-auth-dot-emerald" />
+              General Legal Information · Not a Law Firm
             </span>
-            <span>Your AI guide for everyday consumer rights</span>
           </div>
-          <div className="ns-auth-tricolor">
-            <span style={{ width: 6, height: 6, borderRadius: 999, background: '#FBBF24' }} />
-            <span style={{ width: 6, height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.82)' }} />
-            <span style={{ width: 6, height: 6, borderRadius: 999, background: '#34D399' }} />
-            <span style={{ marginLeft: 4 }}>24×7 Guidance</span>
-          </div>
-        </div>
 
-        {/* Center Hero Stage */}
-        <div className="ns-auth-stage-wrap">
-          <div className="ns-auth-stage">
-            <div className="ns-auth-halo" aria-hidden="true" />
-            <div className="ns-auth-artwork-wrap">
-              <img
-                src={authHeroImg}
-                alt="NyaySaathi AI 3D guide helping Indian citizens with e-commerce delivery, UPI payments, flight rights, and scales of justice"
-                className="ns-auth-artwork-img"
-                draggable={false}
-              />
+          <div className="ns-auth-editorial-copy">
+            <h2>Clear Indian legal guidance, without the jargon.</h2>
+            <p>
+              Ask by voice or text in Hindi, English, or Hinglish. Understand your rights, official portals, and next practical steps in one private workspace.
+            </p>
+          </div>
+
+          <div className="ns-auth-editorial-art">
+            <AuthEditorialIllustration />
+          </div>
+
+          <div className="ns-auth-editorial-grid">
+            <div className="ns-auth-editorial-tile">
+              <strong>Plain-language answers</strong>
+              <span>BNS, BNSS, Consumer Protection &amp; RBI rules explained simply.</span>
             </div>
-
-            {PILLS.map(p => (
-              <button
-                key={p.index}
-                type="button"
-                className={`ns-auth-pill ns-auth-pill-desktop ns-auth-pill-pos-${p.index} ${activeSlide === p.index ? 'is-highlighted' : ''}`}
-                onClick={() => setActiveSlide(p.index)}
-                onMouseEnter={() => setCarouselPaused(true)}
-                onMouseLeave={() => setCarouselPaused(false)}
-              >
-                <span className={`ns-auth-pill-icon ${p.tone}`}>{p.emoji}</span>
-                <div>
-                  <p className="ns-auth-pill-title">{p.title}</p>
-                  <p className="ns-auth-pill-desc">{p.desc}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Mobile Stacked Pills */}
-          <div className="ns-auth-pills-mobile">
-            {PILLS.map(p => (
-              <button
-                key={p.index}
-                type="button"
-                className={`ns-auth-pill ns-auth-pill-mobile ${activeSlide === p.index ? 'is-highlighted' : ''}`}
-                onClick={() => setActiveSlide(p.index)}
-              >
-                <span className={`ns-auth-pill-icon ${p.tone}`}>{p.emoji}</span>
-                <div>
-                  <p className="ns-auth-pill-title">{p.title}</p>
-                  <p className="ns-auth-pill-desc">{p.desc}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Bottom Editorial Story Carousel + Trust Footer */}
-        <div className="ns-auth-bottom">
-          <div
-            className="ns-auth-carousel"
-            onMouseEnter={() => setCarouselPaused(true)}
-            onMouseLeave={() => setCarouselPaused(false)}
-          >
-            <div className="ns-auth-carousel-top">
-              <span className={`ns-auth-story-badge ${currentStory.tone}`}>
-                <span style={{ width: 6, height: 6, borderRadius: 999, background: currentStory.dotHex }} />
-                {currentStory.badge}
-              </span>
-              <div className="ns-auth-story-dots" role="tablist" aria-label="Consumer stories">
-                {STORIES.map((s, idx) => (
-                  <button
-                    key={s.badge}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeSlide === idx}
-                    aria-label={`Story ${idx + 1}: ${s.badge}`}
-                    className={`ns-auth-dot ${activeSlide === idx ? 'is-active' : ''}`}
-                    onClick={() => setActiveSlide(idx)}
-                  />
-                ))}
-              </div>
+            <div className="ns-auth-editorial-tile">
+              <strong>Voice &amp; documents</strong>
+              <span>Speak naturally or upload notices, receipts, and screenshots.</span>
             </div>
-            <div key={activeSlide} className="ns-auth-story-body">
-              <h3 className="ns-auth-story-title">{currentStory.title}</h3>
-              <p className="ns-auth-story-text">{currentStory.body}</p>
+            <div className="ns-auth-editorial-tile">
+              <strong>Private by default</strong>
+              <span>Your chats stay under your account and are never shared.</span>
             </div>
-          </div>
-
-          <div className="ns-auth-trust-footer">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ width: 6, height: 6, borderRadius: 999, background: '#FBBF24' }} />
-              Built for Indian Consumers
-            </span>
-            <span className="ns-auth-trust-sep" aria-hidden="true">•</span>
-            <span>Simple, Fast &amp; Free to Start</span>
           </div>
         </div>
       </aside>
