@@ -61,6 +61,7 @@ from app.security.privacy import (
 from app.services.context_builder import ContextBuilder
 from app.services.documents import process_upload
 from app.services.exports import export_payload, write_docx, write_json, write_pdf
+from app.services.guidance import guided_action_id, guided_step
 from app.services.turn_persistence import RequestConflict, TurnPersistence, payload_hash
 from app.services.turns import TurnCoordinator
 
@@ -97,6 +98,13 @@ class UserActionCreate(BaseModel):
 class UserActionUpdate(BaseModel):
     status: Literal["pending", "completed", "skipped"]
     notes: str | None = Field(default=None, max_length=2000)
+
+
+class GuidedActionBody(BaseModel):
+    message_id: str = Field(min_length=1, max_length=128)
+    block_id: str = Field(min_length=1, max_length=128)
+    item_index: int = Field(ge=0, le=99, strict=True)
+    status: Literal["pending", "completed"]
 
 
 class SubmissionStepCreate(BaseModel):
@@ -335,6 +343,30 @@ def export_escalation_bundle(
         filename=f"nyay-saathi-lawyer-bundle.{format}",
         headers={"Cache-Control": "no-store"},
     )
+
+
+@router.post("/conversations/{conversation_id}/guided-actions", dependencies=[Depends(csrf_guard)])
+def save_guided_action(
+    conversation_id: str,
+    body: GuidedActionBody,
+    request: Request,
+    owner: Annotated[OwnerContext, Depends(owner_context)],
+):
+    database = db(request)
+    try:
+        # get_message enforces both conversation ownership and message membership.
+        message = database.get_message(owner.owner_id, conversation_id, body.message_id)
+        text = guided_step(message, body.block_id, body.item_index)
+        if text is None:
+            raise HTTPException(409, "This step is not available in the published answer. Refresh your case.")
+        ref = body.model_dump(exclude={"status"})
+        notes = json.dumps({"kind": "guided_step", "version": 1, **ref}, separators=(",", ":"))
+        return database.add_user_action(
+            owner.owner_id, conversation_id, text, body.status, notes,
+            action_id=guided_action_id(owner.owner_id, conversation_id, ref, text),
+        )
+    except KeyError as exc:
+        raise http_not_found(exc) from exc
 
 
 @router.post("/conversations/{conversation_id}/actions", dependencies=[Depends(csrf_guard)])

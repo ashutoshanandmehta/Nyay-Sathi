@@ -17,7 +17,9 @@ import { useState } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { BLOCK_TYPE_ICONS, GROUNDING_ICONS } from '../icons'
-import type { Message, ResolutionBlock, Source } from '../types'
+import type { Language, Message, ResolutionBlock, Source, UserActionItem } from '../types'
+import GuidedAnswer, { guidanceCopy, publishedGuidanceBlocks, type SaveGuidedStep } from './GuidedAnswer'
+import { isGuidanceBlock } from '../../../supabase/functions/nyay-api/guidance'
 
 // The backend writes in-text citations as "[1](#cite-1)", numbered to match source.citation_number.
 const CITE_HREF=/^#cite-(\d+)$/
@@ -189,6 +191,11 @@ export default function MessageView({
   onSpeech,
   onOpenCase,
   thoughtDuration,
+  language = 'en',
+  actions = [],
+  disabled,
+  onSaveStep,
+  onAnswer,
 }:{
   message:Message
   onSources:(s:Source[], focus?:number)=>void
@@ -196,7 +203,13 @@ export default function MessageView({
   onSpeech?:()=>void
   onOpenCase?:()=>void
   thoughtDuration?:number|null
+  language?:Language
+  actions?:UserActionItem[]
+  disabled?:boolean
+  onSaveStep?:SaveGuidedStep
+  onAnswer?:(text:string)=>Promise<boolean>
 }) {
+  const [fullAnswer,setFullAnswer]=useState(false)
   const [copied,setCopied]=useState(false)
   async function copy(){await navigator.clipboard.writeText(plainCitations(message.content,message.metadata?.sources));setCopied(true);setTimeout(()=>setCopied(false),1200)}
   const needsConfirmation=message.metadata?.events?.some(event=>event.status==='confirmation_required')
@@ -204,7 +217,11 @@ export default function MessageView({
   const safetyItems=message.role==='assistant'?message.metadata?.safety_messages:undefined
   // The answer text repeats the safety guidance for exports and copying; the banner already shows it.
   const answerText=(safetyItems||[]).reduce((text,item)=>item.text?text.replace(item.text,''):text,message.content).trim()
-  const visibleBlocks = blocks?.filter(block => !block.publication_status || block.publication_status === 'approved' || block.publication_status === 'partial')
+  const guidedBlocks = publishedGuidanceBlocks(message)
+  const copyLabels = guidanceCopy[language]
+  const markdown = (text:string) => <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(message.metadata?.sources, onSources)}>{enhanceListReadability(formatInlineCitations(text))}</ReactMarkdown>
+  const validBlocks = Array.isArray(blocks) && blocks.every(isGuidanceBlock) && new Set(blocks.map(block => block.block_id)).size === blocks.length
+  const visibleBlocks = validBlocks && message.metadata?.publication_status !== 'withheld' ? blocks : undefined
 
   return <article className={`message ${message.role}`}>
     <div className="avatar" aria-hidden="true">
@@ -228,7 +245,14 @@ export default function MessageView({
               <p>{item.text}</p>
             </div>
           ))}
-          {visibleBlocks?.length ? <div className="response-blocks">{visibleBlocks.map(block => {
+          {guidedBlocks && <div className="guidance-mode" role="group" aria-label={language === 'hi' ? 'जवाब का रूप' : language === 'hinglish' ? 'Jawab ka roop' : 'Answer format'}>
+            <button type="button" aria-pressed={!fullAnswer} onClick={()=>setFullAnswer(false)}>{copyLabels.steps}</button>
+            <button type="button" aria-pressed={fullAnswer} onClick={()=>setFullAnswer(true)}>{copyLabels.full}</button>
+          </div>}
+          {guidedBlocks && !fullAnswer ? <GuidedAnswer blocks={guidedBlocks} messageId={message.id} language={language}
+            actions={actions} disabled={disabled} onSaveStep={onSaveStep} onAnswer={onAnswer} onOpenCase={onOpenCase}
+            sources={message.metadata?.sources} onSources={onSources} renderMarkdown={markdown}/>
+          : !fullAnswer && visibleBlocks?.length ? <div className="response-blocks">{visibleBlocks.map(block => {
             const content = <BlockCard block={block} sources={message.metadata?.sources} onSources={onSources} onOpenCase={onOpenCase}/>
             return block.block_type === 'alternatives' || block.block_type === 'evidence_checklist'
               ? <details className="response-more" key={block.block_id}><summary>{block.title}</summary>{content}</details>

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { ACCOUNT_HELP_COPY } from './account-help-copy'
 import { api } from './api'
+import type { GuidedStepRef } from '../../supabase/functions/nyay-api/guidance'
 import { backendConfig } from './backend'
 import { apiFetch } from './byok'
 import AccountPage, { type AccountIdentity } from './components/AccountPage'
@@ -629,6 +630,12 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   async function speech(m:Message){const response=await apiFetch(`/api/conversations/${active}/messages/${m.id}/speech`,{method:'POST',credentials:'include',headers:{'X-CSRF-Token':decodeURIComponent(document.cookie.split('; ').find(x=>x.startsWith('nyay_csrf='))?.split('=')[1]||'')}});if(!response.ok){setError('Audio could not be created. The text answer is still available.');return}new Audio(URL.createObjectURL(await response.blob())).play()}
   const changingChat = Boolean(requestedChatId && requestedChatId !== active && requestedChatId !== deletedChatId)
   const isNewChat = changingChat || !detail?.messages.length
+  async function saveGuidedStep(ref:GuidedStepRef,status:'pending'|'completed'){
+    const cid=active
+    const saved=await api.saveGuidedAction(cid,ref,status)
+    // A late save must never replace the case the user has since opened.
+    setDetail(current=>current?.conversation.id===cid?{...current,user_actions:[...(current.user_actions||[]).filter(action=>action.id!==saved.id),saved]}:current)
+  }
   const messages=detail?.messages || []
   const copy = CHAT_COPY[language]
   const utilityCopy = ACCOUNT_HELP_COPY[language]
@@ -765,6 +772,11 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
               onRetry={m.status === 'failed' ? retry : undefined}
               onSpeech={m.role === 'assistant' ? () => speech(m) : undefined}
               onOpenCase={() => setPanel('case')}
+              language={language}
+              actions={detail?.user_actions}
+              disabled={sending || changingChat}
+              onSaveStep={active && !active.startsWith('pending-') ? saveGuidedStep : undefined}
+              onAnswer={isLatestAssistant ? text => send(text) : undefined}
             />
           )
         })}

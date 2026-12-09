@@ -452,10 +452,11 @@ function createSupabaseDatabaseAdapter(supabaseUrl: string, serviceRoleKey: stri
       return data || []
     },
 
-    async addUserAction(ownerId, caseId, conversationId, title, status, notes) {
+    async addUserAction(ownerId, caseId, conversationId, title, status, notes, actionId) {
       const { data, error } = await admin
         .from('nyay_user_actions')
         .insert({
+          ...(actionId ? { id: actionId } : {}),
           case_id: caseId,
           conversation_id: conversationId,
           owner_id: ownerId,
@@ -465,6 +466,15 @@ function createSupabaseDatabaseAdapter(supabaseUrl: string, serviceRoleKey: stri
         })
         .select('*')
         .single()
+      // Retry a lost response using the same step identity, scoped to the same private case.
+      if (error?.code === '23505' && actionId) {
+        const result = await admin.from('nyay_user_actions')
+          .update({ status, updated_at: new Date().toISOString() })
+          .eq('id', actionId).eq('owner_id', ownerId).eq('case_id', caseId).eq('conversation_id', conversationId)
+          .select('*').single()
+        if (result.error || !result.data) throw new Error('Could not save preparation progress')
+        return result.data
+      }
       if (error || !data) throw new Error(error?.message || 'Failed to create user action')
       return data
     },

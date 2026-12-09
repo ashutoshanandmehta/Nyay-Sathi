@@ -1116,25 +1116,27 @@ class Database:
         status: str = "completed",
         notes: str = "",
         occurred_at: str | None = None,
+        action_id: str | None = None,
     ) -> dict[str, Any]:
         self.get_conversation(owner_id, cid)
-        aid, ts = str(uuid.uuid4()), now()
+        aid, ts = action_id or str(uuid.uuid4()), now()
         enc_notes = self.encrypt_case_field(cid, notes)
         with self.connect() as c:
             c.execute(
-                "INSERT INTO user_action_tracker VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                """INSERT INTO user_action_tracker VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(id) DO UPDATE SET status=excluded.status, notes=excluded.notes,
+                     updated_at=excluded.updated_at
+                   WHERE user_action_tracker.conversation_id=excluded.conversation_id""",
                 (aid, cid, title, status, enc_notes, occurred_at or ts, ts, ts),
             )
-        return {
-            "id": aid,
-            "conversation_id": cid,
-            "title": title,
-            "status": status,
-            "notes": notes,
-            "occurred_at": occurred_at or ts,
-            "created_at": ts,
-            "updated_at": ts,
-        }
+            row = c.execute(
+                "SELECT * FROM user_action_tracker WHERE id=? AND conversation_id=?", (aid, cid)
+            ).fetchone()
+            if not row:
+                raise KeyError("action_not_found")
+            result = dict(row)
+            result["notes"] = notes
+            return result
 
     def update_user_action(
         self, owner_id: str, cid: str, action_id: str, status: str, notes: str | None = None

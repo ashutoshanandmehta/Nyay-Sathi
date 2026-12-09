@@ -22,8 +22,10 @@ import {
   keyHint,
   parseUnlockSecret,
   sealApiKey,
+  sha256Hex,
   unsealApiKey,
 } from './crypto.ts'
+import { guidedStepNotes, guidedStepText } from './guidance.ts'
 import {
   buildEscalationBundle,
   processDocumentUpload,
@@ -152,7 +154,8 @@ export interface DatabasePort {
     conversationId: string,
     title: string,
     status: 'pending' | 'completed' | 'skipped',
-    notes: string
+    notes: string,
+    actionId?: string
   ): Promise<Record<string, unknown>>
   updateUserAction(
     ownerId: string,
@@ -2027,6 +2030,30 @@ export function createNyayApiHandler(deps: {
           'Cache-Control': 'no-store',
         }),
       })
+    }
+
+    // Progress is a user report about a published preparation step, never a filing receipt.
+    const guidedMatch = path.match(/^\/api\/conversations\/([^/]+)\/guided-actions$/)
+    if (req.method === 'POST' && guidedMatch) {
+      const conversationId = guidedMatch[1]
+      const conv = await deps.db.getConversation(ownerId, conversationId)
+      if (!conv) return json(req, traceId, { detail: 'Conversation not found' }, 404)
+      const body = await req.json().catch(() => null)
+      if (!body || typeof body.message_id !== 'string' || body.message_id.length < 1 || body.message_id.length > 128 ||
+        typeof body.block_id !== 'string' || body.block_id.length < 1 || body.block_id.length > 128 ||
+        !Number.isInteger(body.item_index) || body.item_index < 0 || body.item_index > 99 ||
+        !['pending', 'completed'].includes(body.status)) {
+        return json(req, traceId, { detail: 'A published step reference and progress status are required' }, 422)
+      }
+      const message = (await deps.db.listMessages(ownerId, conversationId)).find(message => message.id === body.message_id)
+      if (!message) return json(req, traceId, { detail: 'Message not found' }, 404)
+      const ref = { message_id: body.message_id, block_id: body.block_id, item_index: body.item_index }
+      const text = guidedStepText(message, ref)
+      if (!text) return json(req, traceId, { detail: 'This step is not available in the published answer. Refresh your case.' }, 409)
+      const hash = await sha256Hex(JSON.stringify(['nyay.guided.v1', ownerId, conversationId, ref.message_id, ref.block_id, ref.item_index, text]))
+      const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-${hash.slice(12, 16)}-${hash.slice(16, 20)}-${hash.slice(20, 32)}`
+      const action = await deps.db.addUserAction(ownerId, String(conv.case_id), conversationId, text, body.status, guidedStepNotes(ref), id)
+      return json(req, traceId, action)
     }
 
     // User actions
