@@ -14,3 +14,6 @@ Verification:
 The first post-fix browser harness used Control+End, which did not scroll to the container end on this macOS host; overlapping keyboard-animation and wheel input also caused a mobile test timing failure. The final test separates wheel-to-bottom and keyboard PageUp assertions and preserves the original real-wheel regression check. No product assertion or timeout was weakened.
 
 Remaining impact: **0/10 known issue in the verified local scroll/navigation scope**. Hosted rollout remains **3/10 unverified integration risk** because no deployment or hosted signed-in check was performed in this task. Deployment owner: carry this narrow CSS fix into the chosen deployment and verify Account/Help scrolling there. A zero-context patch at `output/account-help-scroll.patch` passed `git apply --unidiff-zero --check` against Liquid Glass `4c61c35`; it was not applied to that worktree. Preserve both visual shells and the protected demo.
+
+
+Deployed with application commit `92e0718` to Vercel preview `dpl_Db7wrv7G2vGx5DoQ6keo3SvVWj4R` (READY). Actual hosted Help scrolling to the bottom verified; hosted Account with saved chats requires user sign-in. The protected production alias is unchanged. Full receipt: `login-kit-redesign.md`.
