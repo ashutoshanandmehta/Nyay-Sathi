@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import {
   FileText,
   Languages,
@@ -36,10 +36,9 @@ import { getSupabaseClient } from './supabase-session'
 import { getSafeErrorMessage } from './errors'
 import { deriveCaseTitleFromQuery, isDefaultCaseTitle } from './utils/caseTitle'
 import {
-  buildIncidentElsewhereMessage,
-  buildIncidentHereMessage,
+  buildNaturalLocationReply,
   formatCoarseLocation,
-  shouldShowInlineLocationPrompt,
+  shouldShowLocationChip,
   type CoarseUserLocation,
 } from './utils/locationPrompt'
 import type { Conversation, Detail, Language, Message, Source, SafetyMessage, StreamEvent } from './types'
@@ -322,17 +321,8 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   const [userLocation, setUserLocation] = useState<CoarseUserLocation | null>(null)
   const [locating, setLocating] = useState(false)
   const [dismissedLocationChats, setDismissedLocationChats] = useState<Record<string, boolean>>({})
-  const [awaitingIncidentConfirm, setAwaitingIncidentConfirm] = useState(false)
-  const [manualPlaceMode, setManualPlaceMode] = useState(false)
-  const [manualPlaceInput, setManualPlaceInput] = useState('')
 
-  useEffect(() => {
-    setAwaitingIncidentConfirm(false)
-    setManualPlaceMode(false)
-    setManualPlaceInput('')
-  }, [active])
-
-  async function requestDeviceLocation(fromInlinePrompt = false) {
+  async function requestDeviceLocation(replyInChat = false) {
     if (locating) return
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setError(language === 'hi'
@@ -361,18 +351,18 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
       const district = addr.state_district || addr.county || city
       const state = addr.state || ''
       if (!city && !state) throw new Error('location_unresolved')
-      setUserLocation({
+      const nextLoc: CoarseUserLocation = {
         ...(city ? { city } : {}),
         ...(district ? { district } : {}),
         ...(state ? { state } : {}),
         source: 'browser_geolocation',
-      })
-      if (fromInlinePrompt || (detail?.messages?.length ?? 0) > 0) {
-        setAwaitingIncidentConfirm(true)
-        setManualPlaceMode(false)
-        setManualPlaceInput('')
-        if (active) {
-          setDismissedLocationChats(prev => ({ ...prev, [active]: false }))
+      }
+      setUserLocation(nextLoc)
+      if (replyInChat) {
+        const locLabel = formatCoarseLocation(nextLoc)
+        if (locLabel) {
+          if (active) setDismissedLocationChats(prev => ({ ...prev, [active]: true }))
+          void send(buildNaturalLocationReply(locLabel, language), [], nextLoc)
         }
       }
     } catch {
@@ -604,7 +594,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     }
   }
 
-  async function send(text: string, files: string[] = []) {
+  async function send(text: string, files: string[] = [], locationOverride?: CoarseUserLocation | null) {
     if (!active || sending) return false
     const activeLang = languageChosen ? language : detectLanguage(text) ?? language
     let cid = active
@@ -659,8 +649,9 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
       void api.rename(cid, derivedTitle).catch(() => undefined)
     }
     try {
-      await (userLocation
-        ? api.streamTurn(cid, text, activeLang, req, files, onStreamEvent, 0, userLocation)
+      const effectiveLocation = locationOverride !== undefined ? locationOverride : userLocation
+      await (effectiveLocation
+        ? api.streamTurn(cid, text, activeLang, req, files, onStreamEvent, 0, effectiveLocation)
         : api.streamTurn(cid, text, activeLang, req, files, onStreamEvent))
       pending.current = null
       draftAttachments.current.delete(cid)
@@ -959,138 +950,35 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
               {!sending && (() => {
                 const lastUserMsg = [...messages].reverse().find(m => m.role === 'user')
                 const lastAssistantMsg = [...messages].reverse().find(m => m.role === 'assistant')
-                const promptStage = shouldShowInlineLocationPrompt({
+                if (!shouldShowLocationChip({
                   lastUserText: lastUserMsg?.content || '',
                   lastAssistantText: lastAssistantMsg?.content || '',
                   userLocation,
                   dismissed: Boolean(active && dismissedLocationChats[active]),
-                  awaitingIncidentConfirmation: awaitingIncidentConfirm,
-                })
-                if (!promptStage) return null
-                const locLabel = formatCoarseLocation(userLocation)
-                const dismissPrompt = () => {
-                  setAwaitingIncidentConfirm(false)
-                  setManualPlaceMode(false)
-                  setManualPlaceInput('')
-                  if (active) setDismissedLocationChats(prev => ({ ...prev, [active]: true }))
-                }
-                const confirmHere = () => {
-                  if (!locLabel) return
-                  dismissPrompt()
-                  void send(buildIncidentHereMessage(locLabel, language), [])
-                }
-                const submitManualPlace = (e: FormEvent) => {
-                  e.preventDefault()
-                  const place = manualPlaceInput.trim()
-                  if (!place) return
-                  dismissPrompt()
-                  void send(buildIncidentElsewhereMessage(locLabel, place, language), [])
-                }
+                })) return null
                 return (
-                  <div className="location-prompt-card" role="region" aria-label={language === 'hi' ? 'स्थान मार्गदर्शन' : 'Location guidance'}>
-                    <div className="location-prompt-head">
-                      <span className="location-prompt-icon" aria-hidden="true"><MapPin size={16} /></span>
-                      <div className="location-prompt-copy">
-                        {promptStage === 'confirm_incident' ? (
-                          <>
-                            <strong>
-                              {language === 'hi'
-                                ? `क्या यह घटना ${locLabel} में हुई थी?`
-                                : language === 'hinglish'
-                                  ? `Kya yeh incident ${locLabel} mein hua tha?`
-                                  : `Did the incident happen in ${locLabel}?`}
-                            </strong>
-                            <p>
-                              {language === 'hi'
-                                ? 'अधिकार-क्षेत्र घटना के स्थान पर निर्भर करता है।'
-                                : language === 'hinglish'
-                                  ? 'Jurisdiction incident ki jagah par depend karta hai.'
-                                  : 'Police station and court jurisdiction depend on where the incident occurred.'}
-                            </p>
-                          </>
-                        ) : (
-                          <>
-                            <strong>
-                              {language === 'hi'
-                                ? 'अपने राज्य के आधिकारिक पोर्टल चाहिए?'
-                                : language === 'hinglish'
-                                  ? 'Apne state ke official portals chahiye?'
-                                  : 'Want state-specific portals & helplines?'}
-                            </strong>
-                            <p>
-                              {language === 'hi'
-                                ? 'केवल शहर/राज्य उपयोग होता है — GPS सेव नहीं होता।'
-                                : language === 'hinglish'
-                                  ? 'Sirf city/state use hota hai — exact GPS save nahi hota.'
-                                  : 'Only approximate city/state is used; exact GPS is never stored.'}
-                            </p>
-                          </>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        className="location-prompt-close"
-                        aria-label={language === 'hi' ? 'बंद करें' : 'Dismiss location suggestion'}
-                        onClick={dismissPrompt}
-                      >
-                        ×
-                      </button>
-                    </div>
-                    {!manualPlaceMode ? (
-                      <div className="location-prompt-actions">
-                        {promptStage === 'confirm_incident' ? (
-                          <>
-                            <button type="button" className="location-prompt-primary" onClick={confirmHere}>
-                              {language === 'hi' ? 'हाँ, यहीं हुई थी' : language === 'hinglish' ? 'Haan, yahin hua tha' : 'Yes, it happened here'}
-                            </button>
-                            <button type="button" className="location-prompt-secondary" onClick={() => setManualPlaceMode(true)}>
-                              {language === 'hi' ? 'नहीं, किसी और जगह' : language === 'hinglish' ? 'Nahi, kahin aur' : 'No, somewhere else'}
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="location-prompt-primary"
-                              disabled={locating}
-                              onClick={() => void requestDeviceLocation(true)}
-                            >
-                              <MapPin size={14} aria-hidden="true" />
-                              <span>
-                                {locating
-                                  ? (language === 'hi' ? 'लोकेशन खोज रहे हैं…' : 'Detecting…')
-                                  : (language === 'hi' ? 'लोकेशन शेयर करें' : language === 'hinglish' ? 'Location share karein' : 'Share location')}
-                              </span>
-                            </button>
-                            <button type="button" className="location-prompt-secondary" onClick={() => setManualPlaceMode(true)}>
-                              {language === 'hi' ? 'शहर / राज्य लिखें' : language === 'hinglish' ? 'City / state type karein' : 'Type city / state'}
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    ) : (
-                      <form className="location-prompt-form" onSubmit={submitManualPlace}>
-                        <input
-                          type="text"
-                          value={manualPlaceInput}
-                          onChange={e => setManualPlaceInput(e.target.value)}
-                          placeholder={
-                            language === 'hi'
-                              ? 'जैसे: कानपुर, उत्तर प्रदेश'
-                              : language === 'hinglish'
-                                ? 'e.g. Kanpur, UP'
-                                : 'e.g. Kanpur, Uttar Pradesh'
-                          }
-                          autoFocus
-                        />
-                        <button type="submit" className="location-prompt-primary" disabled={!manualPlaceInput.trim()}>
-                          {language === 'hi' ? 'भेजें' : 'Confirm'}
-                        </button>
-                        <button type="button" className="location-prompt-secondary" onClick={() => setManualPlaceMode(false)}>
-                          {language === 'hi' ? 'वापस' : 'Back'}
-                        </button>
-                      </form>
-                    )}
+                  <div className="ns-adaptive-loc-row">
+                    <button
+                      type="button"
+                      className="ns-adaptive-loc-chip"
+                      disabled={locating}
+                      onClick={() => void requestDeviceLocation(true)}
+                    >
+                      <MapPin size={14} aria-hidden="true" />
+                      <span>
+                        {locating
+                          ? (language === 'hi' ? 'लोकेशन खोज रहे हैं…' : 'Detecting location…')
+                          : (language === 'hi' ? 'अपना शहर/राज्य साझा करें' : language === 'hinglish' ? 'Apna city/state share karein' : 'Share my city/state')}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="ns-adaptive-loc-dismiss"
+                      aria-label={language === 'hi' ? 'बंद करें' : 'Dismiss'}
+                      onClick={() => { if (active) setDismissedLocationChats(prev => ({ ...prev, [active]: true })) }}
+                    >
+                      ×
+                    </button>
                   </div>
                 )
               })()}

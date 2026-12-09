@@ -410,7 +410,7 @@ export async function handleFastStreamTurn(
           }))
 
         const locationNote = currentLocation
-          ? `User coarse location hint: ${[currentLocation.city, currentLocation.district, currentLocation.state].filter(Boolean).join(', ')}. Remember that police/court/revenue jurisdiction depends on where the incident/property occurred (Zero FIR can be filed anywhere).`
+          ? `User coarse location context: ${[currentLocation.city, currentLocation.district, currentLocation.state].filter(Boolean).join(', ')} (via ${currentLocation.source || 'user'}). Use this adaptively *only if* state-specific portals, local authorities, or territorial jurisdiction matter for their actual question. Never assume an incident happened there when they are asking a general question or if they mentioned another city; adapt naturally without any fixed template.`
           : ''
 
         const contextBlock = [

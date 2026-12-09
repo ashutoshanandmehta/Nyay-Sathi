@@ -920,6 +920,48 @@ body {
   margin: 0;
 }
 
+.ns-adaptive-loc-row {
+  margin-left: 48px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ns-adaptive-loc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(36, 89, 76, 0.2);
+  background: var(--glass-bg-strong);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--glass-shine), 0 4px 12px -6px rgba(24, 48, 41, 0.12);
+}
+
+.ns-adaptive-loc-chip:hover:not(:disabled) {
+  background: var(--jade-tint);
+}
+
+.ns-adaptive-loc-dismiss {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+
+@media (max-width: 800px) {
+  .ns-adaptive-loc-row {
+    margin-left: 36px;
+  }
+}
+
 /* ---------- Liquid Glass Drawer & Policy Pages ---------- */
 .panel {
   background: rgba(255, 255, 255, 0.92);
