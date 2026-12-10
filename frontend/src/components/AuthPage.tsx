@@ -1,22 +1,15 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Check, LoaderCircle, Mail } from 'lucide-react'
+import { AlertCircle, LoaderCircle, Mail } from 'lucide-react'
 import { AUTH_COPY } from '../auth-copy'
 import { LANGUAGE_TAG } from '../language'
 import type { Language } from '../types'
 import { getSupabaseClient } from '../supabase-session'
-import { getLocalizedError, getSafeErrorMessage } from '../errors'
+import { getSafeErrorMessage } from '../errors'
 import logo from '../assets/nyay-sathi-logo.svg'
 import AuthShowcase, { LOGIN_SHOWCASE_COPY } from './AuthShowcase'
 import '../styles/nyay-sathi-kit.css'
 import './AuthPage.css'
-
-interface ToastItem {
-  id: number
-  title: string
-  message: string
-  type: 'info' | 'success' | 'error'
-}
 
 interface AuthPageProps {
   supabaseUrl: string
@@ -31,8 +24,27 @@ function isValidGmail(email: string): boolean {
   return /^[a-zA-Z0-9._%+-]+@(gmail\.com|googlemail\.com)$/i.test(email.trim())
 }
 
-function stripDigits(val: string): string {
-  return val.replace(/\D/g, '')
+// The production email template sends eight digits. Other Supabase projects
+// can specify their email OTP length at build time.
+const configuredOtpLength = Number(import.meta.env.VITE_SUPABASE_EMAIL_OTP_LENGTH || 8)
+const otpLength = Number.isInteger(configuredOtpLength) && configuredOtpLength >= 6 && configuredOtpLength <= 10
+  ? configuredOtpLength
+  : 8
+const resendDelayMs = 60_000
+
+function stripDigits(value: string): string {
+  return value.normalize('NFKC')
+    .replace(/[०-९]/g, digit => String(digit.charCodeAt(0) - 0x0966))
+    .replace(/[^0-9]/g, '')
+}
+
+function readOAuthError(): 'cancelled' | 'failed' | null {
+  const query = new URLSearchParams(window.location.search)
+  const hash = new URLSearchParams(window.location.hash.slice(1))
+  const error = query.get('error') ?? hash.get('error')
+  const code = query.get('error_code') ?? hash.get('error_code')
+  if (error === 'access_denied' || code === 'access_denied') return 'cancelled'
+  return error || code || query.has('code') ? 'failed' : null
 }
 
 function formatIndianMobile(digits: string): string {
@@ -72,50 +84,79 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, on
   const [mobileError, setMobileError] = useState('')
   const [otpError, setOtpError] = useState('')
 
-  // Async states
-  const [sendingOtp, setSendingOtp] = useState(false)
-  const [googleLoading, setGoogleLoading] = useState(false)
+  const [operation, setOperation] = useState<'send' | 'resend' | 'verify' | 'google' | null>(null)
+  const operationRef = useRef<typeof operation>(null)
   const [googleStatus, setGoogleStatus] = useState<'checking' | 'enabled' | 'disabled' | 'unknown'>('checking')
+  const [googleError, setGoogleError] = useState(readOAuthError)
   const [otpEmail, setOtpEmail] = useState('')
-  const [otpLength, setOtpLength] = useState<6 | 8>(6)
-  const [otpDigits, setOtpDigits] = useState<string[]>(Array(6).fill(''))
-  const [otpSeconds, setOtpSeconds] = useState(60)
-  const [verifyingOtp, setVerifyingOtp] = useState(false)
-  const [otpVerified, setOtpVerified] = useState(false)
-  const [resendingOtp, setResendingOtp] = useState(false)
+  const [otp, setOtp] = useState('')
+  const [resendAt, setResendAt] = useState(0)
+  const [otpSeconds, setOtpSeconds] = useState(0)
+  const otpInput = useRef<HTMLInputElement>(null)
 
-  // Toasts
-  const [toasts, setToasts] = useState<ToastItem[]>([])
-  const toastIdRef = useRef(1)
-  const otpRefs = useRef<Array<HTMLInputElement | null>>([])
+  function begin(next: NonNullable<typeof operation>) {
+    if (operationRef.current) return false
+    operationRef.current = next
+    setOperation(next)
+    return true
+  }
 
-  const pushToast = (title: string, message: string, type: 'info' | 'success' | 'error' = 'info') => {
-    const id = toastIdRef.current++
-    setToasts(prev => [...prev, { id, title, message, type }])
-    window.setTimeout(() => {
-      setToasts(prev => prev.filter(t => t.id !== id))
-    }, 4200)
+  function finish() {
+    operationRef.current = null
+    setOperation(null)
   }
 
   useEffect(() => {
+    if (!readOAuthError()) return
+    const cleaned = new URL(window.location.href)
+    for (const key of ['error', 'error_code', 'error_description', 'code']) cleaned.searchParams.delete(key)
+    const hash = new URLSearchParams(cleaned.hash.slice(1))
+    if (hash.has('error') || hash.has('error_code')) cleaned.hash = ''
+    window.history.replaceState(window.history.state, '', cleaned)
+  }, [])
+
+  useEffect(() => {
     const controller = new AbortController()
-    void fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey }, signal: controller.signal })
+    const timeout = window.setTimeout(() => {
+      controller.abort()
+      setGoogleStatus('unknown')
+    }, 5000)
+    void fetch(supabaseUrl + '/auth/v1/settings', { headers: { apikey: supabaseKey }, signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error('Provider settings unavailable')
         const settings = await response.json() as { external?: { google?: boolean } }
         if (!controller.signal.aborted) setGoogleStatus(settings.external?.google ? 'enabled' : 'disabled')
       }).catch(() => { if (!controller.signal.aborted) setGoogleStatus('unknown') })
-    return () => controller.abort()
+      .finally(() => window.clearTimeout(timeout))
+    return () => {
+      controller.abort()
+      window.clearTimeout(timeout)
+    }
   }, [supabaseUrl, supabaseKey])
 
-  // OTP countdown timer
   useEffect(() => {
-    if (view !== 'otp' || otpSeconds <= 0) return
-    const timer = window.setInterval(() => {
-      setOtpSeconds(prev => (prev > 0 ? prev - 1 : 0))
-    }, 1000)
+    function restoreFromGoogle(event: PageTransitionEvent) {
+      if (event.persisted && operationRef.current === 'google') finish()
+    }
+    window.addEventListener('pageshow', restoreFromGoogle)
+    return () => window.removeEventListener('pageshow', restoreFromGoogle)
+  }, [])
+
+  useEffect(() => {
+    if (view === 'otp') otpInput.current?.focus()
+  }, [view])
+
+  useEffect(() => {
+    if (view !== 'otp' || !resendAt) return
+    function tick() {
+      const remaining = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000))
+      setOtpSeconds(remaining)
+      if (!remaining) window.clearInterval(timer)
+    }
+    const timer = window.setInterval(tick, 1000)
+    tick()
     return () => window.clearInterval(timer)
-  }, [view, otpSeconds])
+  }, [view, resendAt])
 
   const trimmedGmail = gmail.trim()
   const gmailSuggestion =
@@ -130,10 +171,10 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, on
     if (mode === 'signup') {
       const n = fullName.trim()
       if (!n) {
-        setNameError('Please enter your full name.')
+        setNameError(copy.nameRequired)
         ok = false
       } else if (n.length < 2) {
-        setNameError('Name must be at least 2 characters.')
+        setNameError(copy.nameShort)
         ok = false
       } else {
         setNameError('')
@@ -141,10 +182,10 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, on
 
       if (mobile.trim()) {
         if (mobileDigits.length !== 10) {
-          setMobileError('Enter all 10 digits or leave optional field blank.')
+          setMobileError(copy.mobileLength)
           ok = false
         } else if (!/^[6-9]/.test(mobileDigits)) {
-          setMobileError('Indian mobile numbers start with 6, 7, 8, or 9.')
+          setMobileError(copy.mobilePrefix)
           ok = false
         } else {
           setMobileError('')
@@ -158,13 +199,13 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, on
     }
 
     if (!trimmedGmail) {
-      setGmailError('Please enter your Gmail address.')
+      setGmailError(copy.emailRequired)
       ok = false
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedGmail)) {
-      setGmailError('Enter a valid Gmail address (e.g. aarav@gmail.com).')
+      setGmailError(copy.emailInvalid)
       ok = false
     } else if (!isValidGmail(trimmedGmail)) {
-      setGmailError('Please use a @gmail.com address to receive your Gmail OTP.')
+      setGmailError(copy.emailDomain)
       ok = false
     } else {
       setGmailError('')
@@ -172,188 +213,98 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, on
     return ok
   }
 
-  async function sendGmailOtp(targetEmail: string, isResend = false): Promise<boolean> {
+  async function requestOtp(email: string) {
     const sb = getSupabaseClient(supabaseUrl, supabaseKey)
-    const options: { shouldCreateUser: boolean; emailRedirectTo: string; data?: Record<string, unknown> } = {
-      shouldCreateUser: true,
-      emailRedirectTo: window.location.origin + window.location.pathname,
-    }
+    const data: Record<string, unknown> = {}
     if (mode === 'signup') {
-      const meta: Record<string, unknown> = {}
-      if (fullName.trim()) meta.full_name = fullName.trim()
-      if (mobileDigits.length === 10) meta.indian_mobile = `+91${mobileDigits}`
-      if (selectedTopics.length > 0) meta.primary_topics = selectedTopics
-      if (Object.keys(meta).length > 0) options.data = meta
+      if (fullName.trim()) data.full_name = fullName.trim()
+      if (mobileDigits.length === 10) data.indian_mobile = '+91' + mobileDigits
+      if (selectedTopics.length) data.primary_topics = selectedTopics
     }
-
-    const { error } = await sb.auth.signInWithOtp({ email: targetEmail, options })
-    if (error) {
-      const msg = getSafeErrorMessage(error, language, 'auth_otp_failed')
-      if (isResend) setOtpError(msg)
-      else setGmailError(msg)
-      pushToast('Could not send OTP', msg, 'error')
-      return false
-    }
-    return true
+    const { error } = await sb.auth.signInWithOtp({
+      email,
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: new URL('/', window.location.origin).href,
+        ...(Object.keys(data).length ? { data } : {}),
+      },
+    })
+    if (error) throw error
+    setResendAt(Date.now() + resendDelayMs)
+    setOtpSeconds(resendDelayMs / 1000)
   }
 
-  async function handleAuthSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!validateForm()) {
-      pushToast('Check your details', 'Please fix the highlighted fields to continue.', 'error')
-      return
+  async function handleAuthSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    if (operationRef.current || !validateForm() || !begin('send')) return
+    const email = trimmedGmail.toLowerCase()
+    try {
+      await requestOtp(email)
+      setOtpEmail(email)
+      setOtp('')
+      setOtpError('')
+      setView('otp')
+    } catch (error) {
+      setGmailError(getSafeErrorMessage(error, language, 'auth_otp_failed'))
+    } finally {
+      finish()
     }
-    const normalized = trimmedGmail.toLowerCase()
-    setSendingOtp(true)
-    const ok = await sendGmailOtp(normalized, false)
-    setSendingOtp(false)
-    if (!ok) return
-
-    setOtpEmail(normalized)
-    setOtpLength(6)
-    setOtpDigits(Array(6).fill(''))
-    setOtpError('')
-    setOtpVerified(false)
-    setOtpSeconds(60)
-    setView('otp')
-    pushToast('OTP Sent to Gmail', `Check ${normalized} for your verification code.`, 'success')
-    window.setTimeout(() => otpRefs.current[0]?.focus(), 140)
   }
 
   async function handleGoogleSignIn() {
-    setGoogleLoading(true)
+    if (googleStatus === 'checking' || googleStatus === 'disabled' || !begin('google')) return
+    setGoogleError(null)
     try {
-      const res = await fetch(`${supabaseUrl}/auth/v1/settings`, {
-        headers: { apikey: supabaseKey },
+      const { data, error } = await getSupabaseClient(supabaseUrl, supabaseKey).auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: new URL('/', window.location.origin).href,
+          queryParams: { prompt: 'select_account' },
+        },
       })
-      if (res.ok) {
-        const settings = (await res.json()) as { external?: { google?: boolean } }
-        if (!settings?.external?.google) {
-          setGoogleLoading(false)
-          pushToast(
-            'Google Sign-In Unavailable',
-            getLocalizedError('auth_google_unavailable'),
-            'info',
-          )
-          return
-        }
-      }
+      if (error || !data.url) throw error || new Error('OAuth redirect unavailable')
     } catch {
-      // Proceed to OAuth attempt if pre-check network call fails
-    }
-
-    const sb = getSupabaseClient(supabaseUrl, supabaseKey)
-    const { error } = await sb.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin + window.location.pathname },
-    })
-    if (error) {
-      setGoogleLoading(false)
-      pushToast('Google Sign-In Failed', getSafeErrorMessage(error, language, 'auth_google_failed'), 'error')
+      setGoogleError('failed')
+      finish()
     }
   }
 
-  async function verifyOtp(codeOverride?: string) {
-    const code = codeOverride ?? otpDigits.join('')
-    if (code.length < otpLength) {
-      setOtpError(`Please enter all ${otpLength} digits from your Gmail.`)
+  async function verifyOtp(event: React.FormEvent) {
+    event.preventDefault()
+    if (operationRef.current) return
+    if (otp.length !== otpLength) {
+      setOtpError(copy.codeLength(otpLength))
+      otpInput.current?.focus()
       return
     }
-    if (verifyingOtp) return
-    setVerifyingOtp(true)
+    if (!begin('verify')) return
     setOtpError('')
-
-    const sb = getSupabaseClient(supabaseUrl, supabaseKey)
-    const { data, error } = await sb.auth.verifyOtp({
-      email: otpEmail,
-      token: code,
-      type: 'email',
-    })
-
-    setVerifyingOtp(false)
-    if (error || !data?.session) {
-      const msg = getSafeErrorMessage(error, language, 'auth_verify_failed')
-      setOtpError(msg)
-      pushToast('Verification Failed', msg, 'error')
-      return
-    }
-
-    setOtpVerified(true)
-    pushToast('Gmail Verified', `Signed in securely as ${data.session.user.email}`, 'success')
-    const verifiedSession = data.session
-    window.setTimeout(() => {
-      onAuthenticated(verifiedSession)
-    }, 450)
-  }
-
-  function handleOtpChange(idx: number, raw: string) {
-    const digit = raw.replace(/\D/g, '').slice(-1)
-    const next = [...otpDigits]
-    next[idx] = digit
-    setOtpDigits(next)
-    setOtpError('')
-    if (digit && idx < otpLength - 1) {
-      otpRefs.current[idx + 1]?.focus()
-    }
-    const joined = next.join('')
-    if (joined.length === otpLength) {
-      void verifyOtp(joined)
-    }
-  }
-
-  function handleOtpKeyDown(idx: number, e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Backspace' && !otpDigits[idx] && idx > 0) {
-      const next = [...otpDigits]
-      next[idx - 1] = ''
-      setOtpDigits(next)
-      otpRefs.current[idx - 1]?.focus()
-    } else if (e.key === 'ArrowLeft' && idx > 0) {
-      e.preventDefault()
-      otpRefs.current[idx - 1]?.focus()
-    } else if (e.key === 'ArrowRight' && idx < otpLength - 1) {
-      e.preventDefault()
-      otpRefs.current[idx + 1]?.focus()
-    }
-  }
-
-  function handleOtpPaste(e: React.ClipboardEvent<HTMLInputElement>) {
-    e.preventDefault()
-    const digits = e.clipboardData.getData('text').replace(/\D/g, '')
-    if (!digits) return
-    const targetLen: 6 | 8 = digits.length === 8 ? 8 : otpLength
-    if (targetLen !== otpLength) setOtpLength(targetLen)
-    const clipped = digits.slice(0, targetLen)
-    const next = Array.from({ length: targetLen }, (_, i) => clipped[i] || '')
-    setOtpDigits(next)
-    setOtpError('')
-    window.setTimeout(() => {
-      otpRefs.current[Math.min(clipped.length, targetLen - 1)]?.focus()
-    }, 10)
-    if (clipped.length === targetLen) {
-      void verifyOtp(clipped)
+    try {
+      const { data, error } = await getSupabaseClient(supabaseUrl, supabaseKey).auth.verifyOtp({
+        email: otpEmail,
+        token: otp,
+        type: 'email',
+      })
+      if (error || !data.session) throw error || new Error('Code could not be verified')
+      onAuthenticated(data.session)
+    } catch (error) {
+      setOtpError(getSafeErrorMessage(error, language, 'auth_verify_failed'))
+    } finally {
+      finish()
     }
   }
 
   async function handleResendOtp() {
-    if (!otpEmail || resendingOtp) return
-    setResendingOtp(true)
-    const ok = await sendGmailOtp(otpEmail, true)
-    setResendingOtp(false)
-    if (ok) {
-      setOtpDigits(Array(otpLength).fill(''))
-      setOtpError('')
-      setOtpSeconds(60)
-      pushToast('OTP Resent', `Fresh verification code sent to ${otpEmail}`, 'success')
-      window.setTimeout(() => otpRefs.current[0]?.focus(), 50)
-    }
-  }
-
-  function toggleOtpLength() {
-    const nextLen: 6 | 8 = otpLength === 6 ? 8 : 6
-    setOtpLength(nextLen)
-    setOtpDigits(Array(nextLen).fill(''))
+    if (!otpEmail || Date.now() < resendAt || !begin('resend')) return
     setOtpError('')
-    window.setTimeout(() => otpRefs.current[0]?.focus(), 30)
+    try {
+      await requestOtp(otpEmail)
+      setOtp('')
+    } catch (error) {
+      setOtpError(getSafeErrorMessage(error, language, 'auth_otp_failed'))
+    } finally {
+      finish()
+    }
   }
 
   function toggleTopic(topicId: string) {
@@ -373,19 +324,14 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, on
           </select>
         </label>}
       </header>
-      <div className="ns-auth-toasts" aria-live="polite">
-        {toasts.map(t => <div key={t.id} className={`ns-auth-toast ${t.type}`}>
-          <strong>{t.title}</strong><p>{t.message}</p>
-        </div>)}
-      </div>
       <main className="ns-auth-layout">
         <AuthShowcase language={language} />
         <section className="ns-auth-card auth-glass-panel" aria-labelledby="auth-form-heading">
           <div className="ns-auth-card-brand"><span><img src={logo} alt="" width="32" height="28"/></span><div><strong>Nyay Saathi <b>· न्याय साथी</b></strong><small>{LOGIN_SHOWCASE_COPY[language].tagline}</small></div></div>
           {view === 'auth' ? <>
             <div className="ns-auth-switcher" data-mode={mode} role="group" aria-label="Authentication mode">
-              <button type="button" aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setNameError(''); setMobileError('') }}>{copy.login}</button>
-              <button type="button" aria-pressed={mode === 'signup'} onClick={() => setMode('signup')}>{copy.signup}</button>
+              <button type="button" disabled={Boolean(operation)} aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setNameError(''); setMobileError('') }}>{copy.login}</button>
+              <button type="button" disabled={Boolean(operation)} aria-pressed={mode === 'signup'} onClick={() => setMode('signup')}>{copy.signup}</button>
             </div>
             <div className="ns-auth-view" key={mode}>
             <h2 id="auth-form-heading">{mode === 'signup' ? copy.create : copy.welcome}</h2>
@@ -413,40 +359,49 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, on
                   {([['ecommerce','consumer'], ['upi','banking'], ['travel','travel'], ['telecom','telecom']] as const).map(([id, topic]) => <button type="button" key={id} aria-pressed={selectedTopics.includes(id)} onClick={() => toggleTopic(id)}>{copy[topic]}</button>)}
                 </fieldset>
               </>}
-              <button type="submit" className="ns-auth-cta" disabled={sendingOtp}>
-                {sendingOtp ? <LoaderCircle size={18} className="ns-auth-spin" aria-hidden="true"/> : <Mail size={18} aria-hidden="true"/>}
-                {sendingOtp ? copy.sending : mode === 'signup' ? copy.createSend : copy.send}
+              <button type="submit" className="ns-auth-cta" disabled={Boolean(operation)}>
+                {operation === 'send' ? <LoaderCircle size={18} className="ns-auth-spin" aria-hidden="true"/> : <Mail size={18} aria-hidden="true"/>}
+                {operation === 'send' ? copy.sending : mode === 'signup' ? copy.createSend : copy.send}
               </button>
             </form>
             <div className="ns-auth-divider"><span>{copy.or}</span></div>
-            <button type="button" className="ns-auth-google-btn" disabled={googleLoading || googleStatus === 'checking' || googleStatus === 'disabled'}
+            <button type="button" className="ns-auth-google-btn" disabled={Boolean(operation) || googleStatus === 'checking' || googleStatus === 'disabled'}
               aria-describedby={googleStatus === 'disabled' ? 'google-provider-status' : undefined} onClick={() => void handleGoogleSignIn()}>
-              <GoogleIcon/><span>{googleLoading ? copy.connecting : copy.google}</span>
+              <GoogleIcon/><span>{operation === 'google' ? copy.connecting : copy.google}</span>
             </button>
             {googleStatus === 'disabled' && <p id="google-provider-status" className="ns-auth-note">{copy.googleUnavailable}</p>}
+            {googleStatus === 'enabled' && <p className="ns-auth-note">{copy.googlePermissions}</p>}
+            {googleError && <ErrorBadge message={googleError === 'cancelled' ? copy.googleCancelled : copy.googleFailed} />}
             <p className="ns-auth-note">{copy.secure}</p>
             </div>
           </> : <div className="ns-auth-view" key="otp">
-            <div className="ns-auth-otp-top"><button type="button" className="ns-auth-link-btn" onClick={() => { setView('auth'); setOtpError('') }}>{copy.changeEmail}</button>
+            <div className="ns-auth-otp-top"><button type="button" className="ns-auth-link-btn" disabled={Boolean(operation)} onClick={() => { setView('auth'); setOtpError('') }}>{copy.changeEmail}</button>
               <a href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer">{copy.openEmail}</a></div>
             <h2 id="auth-form-heading">{copy.checkEmail}</h2>
             <p className="ns-auth-subcopy">{copy.codeHelp} <strong>{otpEmail}</strong></p>
-            <form className="ns-auth-form" onSubmit={e => { e.preventDefault(); void verifyOtp() }} noValidate>
-              <div className="ns-auth-label-row"><span>{copy.code}</span><button type="button" className="ns-auth-link-btn" onClick={toggleOtpLength}>{otpLength === 8 ? copy.six : copy.eight}</button></div>
-              <div className={`ns-auth-otp-grid len-${otpLength}`}>
-                {otpDigits.map((val, i) => <input key={`${otpLength}-${i}`} ref={el => { otpRefs.current[i] = el }} type="text" inputMode="numeric" maxLength={1}
-                  autoComplete={i === 0 ? 'one-time-code' : undefined} aria-label={`${copy.digit} ${i + 1}`} aria-invalid={!!otpError} aria-describedby={otpError ? 'auth-otp-error' : undefined}
-                  value={val} disabled={verifyingOtp || otpVerified} onChange={e => handleOtpChange(i, e.target.value)} onKeyDown={e => handleOtpKeyDown(i, e)} onPaste={handleOtpPaste}/>) }
+            <form className="ns-auth-form" onSubmit={verifyOtp} noValidate>
+              <div className="ns-auth-field">
+                <label htmlFor="ns-input-otp">{copy.code} <span>({copy.digits(otpLength)})</span></label>
+                <input id="ns-input-otp" ref={otpInput} className="ns-auth-code-input" name="one-time-code"
+                  type="text" inputMode="numeric" autoComplete="one-time-code" spellCheck={false}
+                  aria-invalid={Boolean(otpError)} aria-describedby={otpError ? 'auth-otp-error auth-otp-tip' : 'auth-otp-tip'}
+                  value={otp} disabled={Boolean(operation)}
+                  onChange={e => { setOtp(stripDigits(e.target.value).slice(0, 10)); setOtpError('') }}
+                  onPaste={e => {
+                    e.preventDefault()
+                    setOtp(stripDigits(e.clipboardData.getData('text')).slice(0, 10))
+                    setOtpError('')
+                  }} />
+                {otpError && <ErrorBadge id="auth-otp-error" message={otpError} />}
               </div>
-              {otpError && <ErrorBadge id="auth-otp-error" message={otpError}/>}
-              <button type="submit" className="ns-auth-cta" disabled={verifyingOtp || otpVerified}>
-                {verifyingOtp && <LoaderCircle className="ns-auth-spin" size={18} aria-hidden="true"/>}{otpVerified && <Check size={18} aria-hidden="true"/>}
-                {otpVerified ? copy.verified : verifyingOtp ? copy.verifying : copy.verify}
+              <button type="submit" className="ns-auth-cta" disabled={Boolean(operation)}>
+                {operation === 'verify' && <LoaderCircle className="ns-auth-spin" size={18} aria-hidden="true" />}
+                {operation === 'verify' ? copy.verifying : copy.verify}
               </button>
             </form>
             <div className="ns-auth-resend-row">{otpSeconds > 0 ? <p>{copy.resendWait} <strong>{timerMins}:{timerSecs}</strong></p> :
-              <button type="button" className="ns-auth-link-btn" disabled={resendingOtp} onClick={() => void handleResendOtp()}>{resendingOtp ? copy.resending : copy.resend}</button>}</div>
-            <p className="ns-auth-note">{copy.inboxTip}</p>
+              <button type="button" className="ns-auth-link-btn" disabled={Boolean(operation)} onClick={() => void handleResendOtp()}>{operation === 'resend' ? copy.resending : copy.resend}</button>}</div>
+            <p id="auth-otp-tip" className="ns-auth-note">{copy.inboxTip}</p>
           </div>}
           <nav className="ns-auth-help" aria-label={copy.help}><a href="/help">{copy.help}</a><a href="mailto:nyaysathi.ai@gmail.com">{copy.support}</a>{onOpenPolicy && <><button type="button" className="ns-auth-link-btn" onClick={() => onOpenPolicy('terms')}>{language === 'hi' ? 'शर्तें' : 'Terms'}</button><button type="button" className="ns-auth-link-btn" onClick={() => onOpenPolicy('privacy')}>{language === 'hi' ? 'निजता नीति' : 'Privacy'}</button></>}</nav>
         </section>

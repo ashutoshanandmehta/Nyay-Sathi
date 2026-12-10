@@ -1,9 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AuthPage from './AuthPage'
 import * as supabaseSession from '../supabase-session'
 
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ external: { google: false } })))
+})
+
 afterEach(() => {
+  window.history.replaceState({}, '', '/')
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -31,7 +36,7 @@ describe('AuthPage (Passwordless Gmail OTP + Supabase Auth)', () => {
     expect(await screen.findByText(/Please use a @gmail\.com address/i)).toBeInTheDocument()
   })
 
-  it('sends Gmail OTP via Supabase and verifies 6-digit code into an authenticated session', async () => {
+  it('sends Gmail OTP via Supabase and verifies an eight-digit code into an authenticated session', async () => {
     const fakeSession = {
       access_token: 'tok',
       user: { id: 'u1', email: 'nyaysathi.ai@gmail.com', is_anonymous: false },
@@ -59,17 +64,28 @@ describe('AuthPage (Passwordless Gmail OTP + Supabase Auth)', () => {
       expect.objectContaining({ email: 'nyaysathi.ai@gmail.com' }),
     )
 
-    const box1 = await screen.findByLabelText('OTP digit 1')
-    fireEvent.paste(box1, {
-      clipboardData: { getData: () => '482916' },
-    })
+    const code = await screen.findByLabelText('Gmail code (8 digits)')
+    expect(code).toHaveAttribute('autocomplete', 'one-time-code')
+    expect(code).toHaveAttribute('inputmode', 'numeric')
+
+    fireEvent.change(code, { target: { value: '482916' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verify Gmail OTP' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter all 8 digits')
+    expect(verifyOtp).not.toHaveBeenCalled()
+
+    fireEvent.paste(code, { clipboardData: { getData: () => '०४८२ ९१६५' } })
+    expect(code).toHaveValue('04829165')
+    const form = code.closest('form')!
+    fireEvent.submit(form)
+    fireEvent.submit(form)
 
     await waitFor(() => expect(verifyOtp).toHaveBeenCalledWith({
       email: 'nyaysathi.ai@gmail.com',
-      token: '482916',
+      token: '04829165',
       type: 'email',
     }))
-    await waitFor(() => expect(onAuthenticated).toHaveBeenCalledWith(fakeSession), { timeout: 1500 })
+    expect(verifyOtp).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(onAuthenticated).toHaveBeenCalledWith(fakeSession))
   })
 
   it('shows a helpful notice instead of redirecting when Google OAuth is disabled in Supabase', async () => {
@@ -95,4 +111,25 @@ describe('AuthPage (Passwordless Gmail OTP + Supabase Auth)', () => {
     expect(screen.queryByText(/Supabase/i)).toBeNull()
     expect(signInWithOAuth).not.toHaveBeenCalled()
   })
+  it('returns from a cancelled Google sign-in and removes callback details from the URL', async () => {
+    window.history.replaceState({}, '', '/?error=access_denied&error_description=provider-detail')
+    render(<AuthPage supabaseUrl="https://example.supabase.co" supabaseKey="sb_publishable_test" onAuthenticated={vi.fn()} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Google sign-in was cancelled')
+    expect(window.location.search).toBe('')
+    expect(screen.queryByText(/provider-detail/)).toBeNull()
+  })
+
+  it('requests Google sign-in with the app origin and no Gmail or Calendar scopes', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ external: { google: true } })))
+    const signInWithOAuth = vi.fn().mockResolvedValue({ data: { url: 'https://example.supabase.co/auth/v1/authorize' }, error: null })
+    vi.spyOn(supabaseSession, 'getSupabaseClient').mockReturnValue({ auth: { signInWithOAuth } } as never)
+    render(<AuthPage supabaseUrl="https://example.supabase.co" supabaseKey="sb_publishable_test" onAuthenticated={vi.fn()} />)
+    await screen.findByText(/Gmail and Calendar access are managed separately/)
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
+    expect(signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + '/', queryParams: { prompt: 'select_account' } },
+    })
+  })
+
 })

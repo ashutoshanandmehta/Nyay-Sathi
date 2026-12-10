@@ -27,7 +27,7 @@
 .ns-auth-field label,.ns-auth-topics legend { color:var(--text); font-size:15px; font-weight:500; }
 .ns-auth-field label span,.ns-auth-topics legend span { font-size:13px; font-weight:400; color:var(--muted); }
 .ns-auth-field input { width:100%; min-width:0; min-height:48px; padding:10px 12px; font:inherit; font-size:16px; color:var(--text); border:1px solid var(--control-border); border-radius:6px; background:var(--surface); }
-.ns-auth-field input[aria-invalid=true],.ns-auth-otp-grid input[aria-invalid=true] { border-color:var(--danger); }
+.ns-auth-field input[aria-invalid=true] { border-color:var(--danger); }
 .ns-auth-phone { display:flex; gap:10px; align-items:center; }
 .ns-auth-phone>span { color:var(--muted); font-size:16px; }
 .ns-auth-topics { padding:0; border:0; margin:0; display:flex; gap:8px; flex-wrap:wrap; }
@@ -51,9 +51,7 @@
 .ns-auth-error svg { flex-shrink:0; margin-top:3px; }
 .ns-auth-otp-top { display:flex; gap:12px; justify-content:space-between; align-items:center; margin-bottom:24px; font-size:14px; }
 .ns-auth-label-row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:14px; }
-.ns-auth-otp-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
-.ns-auth-otp-grid.len-8 { grid-template-columns:repeat(8,minmax(0,1fr)); gap:5px; }
-.ns-auth-otp-grid input { width:100%; min-width:0; min-height:48px; text-align:center; border:1px solid var(--control-border); border-radius:6px; background:var(--surface); color:var(--text); font:inherit; font-size:20px; padding:8px 0; }
+.ns-auth-field .ns-auth-code-input { font-size:1.2rem; font-variant-numeric:tabular-nums; letter-spacing:.16em; }
 .ns-auth-resend-row { color:var(--muted); font-size:14px; margin-top:16px; font-variant-numeric:tabular-nums; }
 .ns-auth-toasts { position:fixed; z-index:100; top:12px; right:12px; max-width:min(380px,calc(100vw - 24px)); display:grid; gap:8px; pointer-events:none; }
 .ns-auth-toast { background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--green); border-radius:6px; padding:14px 18px; box-shadow:var(--shadow-2); font-size:14px; }
@@ -150,7 +148,6 @@
 .ns-auth-note { font-size:11px; margin-top:14px; }
 .ns-auth-divider { margin:16px 0; font-size:11px; }
 .ns-auth-help { font-size:11px; gap:8px 18px; padding-top:10px; margin-top:16px; }
-.ns-auth-otp-grid input { border-radius:10px; }
 @media(min-width:1024px) and (max-height:760px) {
  .ns-auth-header { padding:10px 2.2vw; min-height:60px; }.ns-auth-layout { min-height:calc(100dvh - 60px); }
  .ns-auth-intro { gap:10px; }.ns-prototype-hero h1 { font-size:27px; }.ns-prototype-stage { margin:0; }
