@@ -33,7 +33,7 @@ import { CASES_COPY } from './cases-copy'
 import { getTopicMeta } from './icons'
 import { CHAT_COPY, detectLanguage, LANGUAGE_TAG, WELCOME_CONTENT } from './language'
 import { getSupabaseClient } from './supabase-session'
-import { getSafeErrorMessage } from './errors'
+import { getSafeErrorMessage, SafeAppError } from './errors'
 import { deriveCaseTitleFromQuery, isDefaultCaseTitle } from './utils/caseTitle'
 import {
   buildNaturalLocationReply,
@@ -145,6 +145,7 @@ export default function App() {
   const page = utilityPageAt(pathname)
   const policyPage = policyPageAt(pathname)
   const [deletedChat, setDeletedChat] = useState<{ owner: string; id: string } | null>(null)
+  const chatEvents = useRef<BroadcastChannel | null>(null)
   const returnChat = useRef<{ owner: string | null; href: string }>({ owner: null, href: '/' })
   const [language, setLanguage] = useState<Language>(() => {
     try {
@@ -157,6 +158,27 @@ export default function App() {
     try { return Boolean(localStorage.getItem('nyay_language_chosen')) } catch { return false }
   })
   const owner = isSupabaseMode ? authSession?.user.id ?? null : 'browser-session'
+
+  useEffect(() => {
+    if (!owner || typeof BroadcastChannel === 'undefined') return
+    const channel = new BroadcastChannel('nyay-chat-deletion:' + owner)
+    chatEvents.current = channel
+    channel.onmessage = ({ data }) => {
+      if (typeof data === 'string' && data.length > 0 && data.length <= 100) {
+        setDeletedChat({ owner, id: data })
+      }
+    }
+    return () => {
+      channel.close()
+      chatEvents.current = null
+    }
+  }, [owner])
+
+  function announceChatDeleted(id: string) {
+    if (!owner) return
+    setDeletedChat({ owner, id })
+    chatEvents.current?.postMessage(id)
+  }
 
   function applySession(session: Session | null) {
     setAuthSession(isSignedInSession(session) ? session : null)
@@ -215,9 +237,9 @@ export default function App() {
     return true
   }
 
-  function replaceChatPath(id: string) {
+  function replaceChatPath(id?: string) {
     if (utilityPageAt(location.pathname) || policyPageAt(location.pathname)) return
-    const nextPath = '/chat/' + encodeURIComponent(id)
+    const nextPath = id ? '/chat/' + encodeURIComponent(id) : '/'
     if (location.pathname !== nextPath) history.replaceState({}, '', nextPath)
     setPathname(nextPath)
   }
@@ -250,9 +272,7 @@ export default function App() {
               standaloneCases={isSupabaseMode} onNavigate={navigate}>
               {page === 'account' ? (
                 <AccountPage key={owner ?? 'signed-out'} identity={identity} language={language} onLanguageChange={selectLanguage}
-                  onNavigate={navigate} onChatDeleted={id => {
-                    if (owner) setDeletedChat({ owner, id })
-                  }} />
+                  onNavigate={navigate} onChatDeleted={announceChatDeleted} />
               ) : page === 'help' ? <HelpPage language={language} onLanguageChange={selectLanguage} />
                 : owner ? <CasesPage key={owner} standaloneCases={isSupabaseMode} language={language} onNavigate={navigate}
                   onOpenChat={id => navigateTo('/chat/' + encodeURIComponent(id))} />
@@ -267,7 +287,7 @@ export default function App() {
           {owner ? (
             <ChatWorkspace key={owner} visible={!page} language={language} languageChosen={languageChosen} onLanguageChange={selectLanguage}
               onNavigate={navigate} deletedChatId={deletedChatId} requestedChatId={chatIdAt(pathname)}
-              onChatOpened={replaceChatPath} />
+              onChatOpened={replaceChatPath} onChatDeleted={announceChatDeleted} />
           ) : !page && (
             checkingSession ? (
               <div className="ns-auth-loading" role="status" lang={LANGUAGE_TAG[language]}>
@@ -281,7 +301,21 @@ export default function App() {
   )
 }
 
-function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, onNavigate, deletedChatId, requestedChatId, onChatOpened }: {
+type PendingTurn = {
+  text: string
+  id: string
+  caseId: string
+  language: Language
+  attachments: string[]
+  location: CoarseUserLocation | null
+}
+
+type ActiveTurn = { conversationId: string; controller: AbortController }
+
+function ChatWorkspace({
+  visible, language, languageChosen, onLanguageChange, onNavigate,
+  deletedChatId, requestedChatId, onChatOpened, onChatDeleted,
+}: {
   visible: boolean
   language: Language
   languageChosen: boolean
@@ -289,7 +323,8 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   onNavigate: (event: MouseEvent<HTMLAnchorElement>) => boolean
   deletedChatId?: string
   requestedChatId?: string
-  onChatOpened: (id: string) => void
+  onChatOpened: (id?: string) => void
+  onChatDeleted: (id: string) => void
 }) {
   const [items, setItems] = useState<Conversation[]>([])
   const [active, setActive] = useState('')
@@ -300,23 +335,27 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   const [sourceFocus, setSourceFocus] = useState<number | undefined>()
   const [languageModal, setLanguageModal] = useState<'initial' | 'open' | 'closed'>('initial')
   const [sending, setSending] = useState(false)
+  const [streamingChat, setStreamingChat] = useState('')
+  const turnInFlight = useRef<ActiveTurn | null>(null)
   const [streamingContent, setStreamingContent] = useState('')
   const [streamingThinking, setStreamingThinking] = useState('')
   const [streamingWebSearch, setStreamingWebSearch] = useState(false)
   const [streamingSources, setStreamingSources] = useState<Source[]>([])
   const [error, setError] = useState('')
   const [menu, setMenu] = useState(false)
-  const pending = useRef<{ text: string; id: string; caseId: string; language: Language; attachments: string[] } | null>(null)
+  const pending = useRef<PendingTurn | null>(null)
   const bottom = useRef<HTMLDivElement>(null)
   const draftAttachments = useRef(new Map<string, ComposerAttachment[]>())
   const [safety, setSafety] = useState<SafetyMessage[]>([])
   const [restoreStatus, setRestoreStatus] = useState<'loading' | 'failed' | 'ready'>('loading')
   const initialized = useRef(false)
   const loadSequence = useRef(0)
-  const restoreCaseId = useRef<string | undefined>(undefined)
   const workspaceClosed = useRef(false)
   const textDrafts = useRef(new Map<string, string>())
-  const pendingCreateRef = useRef<{ tempId: string; promise: Promise<Conversation> } | null>(null)
+  const pendingCreations = useRef(new Map<string, Promise<Conversation>>())
+  const deletedIds = useRef(new Set<string>())
+  const deletingIds = useRef(new Set<string>())
+  const selection = useRef({ id: '', composer: 'init' })
   const [composerKey, setComposerKey] = useState('init')
   const [userLocation, setUserLocation] = useState<CoarseUserLocation | null>(null)
   const [locating, setLocating] = useState(false)
@@ -330,6 +369,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
         : 'Location sharing is not supported in this browser. You can mention your city or state directly in chat.')
       return
     }
+    const originalChat = selection.current.id
     setLocating(true)
     setError('')
     try {
@@ -358,7 +398,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
         source: 'browser_geolocation',
       }
       setUserLocation(nextLoc)
-      if (replyInChat) {
+      if (replyInChat && originalChat === selection.current.id) {
         const locLabel = formatCoarseLocation(nextLoc)
         if (locLabel) {
           if (active) setDismissedLocationChats(prev => ({ ...prev, [active]: true }))
@@ -401,40 +441,29 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
 
   useEffect(() => {
     workspaceClosed.current = false
-    return () => { workspaceClosed.current = true }
+    return () => {
+      workspaceClosed.current = true
+      turnInFlight.current?.controller.abort()
+    }
   }, [])
 
   useEffect(() => {
-    if (!deletedChatId) return
-    textDrafts.current.delete(deletedChatId)
-    draftAttachments.current.delete(deletedChatId)
-    setItems(current => current.some(chat => chat.id === deletedChatId)
-      ? current.filter(chat => chat.id !== deletedChatId)
-      : current)
-    if (active !== deletedChatId) return
-    setActive('')
-    setDetail(null)
-    setSafety([])
-    setRestoreStatus('loading')
-    setError('')
-    pending.current = null
-    restoreCaseId.current = undefined
-    initialized.current = false
-  }, [deletedChatId, active])
+    if (deletedChatId) forgetChat(deletedChatId)
+  }, [deletedChatId])
 
   useEffect(() => {
     if (!visible) return
-    const target = requestedChatId !== deletedChatId ? requestedChatId : undefined
+    if (requestedChatId && deletedIds.current.has(requestedChatId)) {
+      makeNew()
+      setError(CHAT_COPY[language].chatUnavailable)
+      return
+    }
+    const target = requestedChatId
     if (!initialized.current) {
       initialized.current = true
       void initialise(target)
-    } else if (target && target !== active) {
-      void select(target, true)
-    } else if (!target && active && active !== deletedChatId) {
-      onChatOpened(active)
-    } else if (target && target === active) {
-      setRestoreStatus('ready')
-      setError('')
+    } else if (target && target !== selection.current.id) {
+      void select(target)
     }
   }, [visible, requestedChatId, deletedChatId])
 
@@ -456,6 +485,12 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     setPanel(null)
   }
 
+  function changeSelection(id: string, key: string) {
+    selection.current = { id, composer: key }
+    setActive(id)
+    setComposerKey(key)
+  }
+
   async function initialise(targetId?: string) {
     const sequence = ++loadSequence.current
     const current = () => !workspaceClosed.current && loadSequence.current === sequence
@@ -463,25 +498,14 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     try {
       const [, list] = await Promise.all([api.bootstrap(), api.list()])
       if (!current()) return
-      setItems(list)
-      restoreCaseId.current = targetId ?? restoreCaseId.current ?? list[0]?.id
-      if (!restoreCaseId.current) {
-        const newChat = await api.create(language)
-        if (!current()) return
-        setItems([newChat, ...list])
-        openCase(buildEmptyDetail(newChat))
-        setComposerKey(newChat.id)
-        restoreCaseId.current = undefined
+      const available = list.filter(chat => !deletedIds.current.has(chat.id))
+      setItems(available)
+      const target = targetId ?? available[0]?.id
+      if (target) await select(target)
+      else {
         setRestoreStatus('ready')
-        return
+        onChatOpened()
       }
-      const restored = await api.detail(restoreCaseId.current)
-      if (!current()) return
-      if (restored.conversation.id !== restoreCaseId.current) throw new Error('Unexpected chat')
-      openCase(restored)
-      setComposerKey(restored.conversation.id)
-      restoreCaseId.current = undefined
-      setRestoreStatus('ready')
     } catch {
       if (current()) setRestoreStatus('failed')
     }
@@ -489,190 +513,213 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
 
   async function refresh() {
     const list = await api.list()
-    setItems(list)
+    if (!workspaceClosed.current) setItems(list.filter(chat => !deletedIds.current.has(chat.id)))
   }
 
-  async function makeNew() {
-    if (restoreStatus !== 'ready') return
-    if (active.startsWith('pending-')) {
-      setSidebar(false)
-      setPanel(null)
-      setError('')
-      return
-    }
-    const nowIso = new Date().toISOString()
-    const tempId = `pending-${crypto.randomUUID()}`
-    const tempConv: Conversation = {
-      id: tempId,
-      title: 'New case',
-      language,
-      created_at: nowIso,
-      updated_at: nowIso,
-    }
-    setItems(prev => [tempConv, ...prev])
+  function makeNew() {
+    initialized.current = true
+    loadSequence.current++
+    if (!selection.current.id) textDrafts.current.delete(selection.current.composer)
+    changeSelection('', 'draft-' + crypto.randomUUID())
+    setDetail(null)
     setSafety([])
-    setActive(tempId)
-    setDetail(buildEmptyDetail(tempConv))
-    setComposerKey(tempId)
     setSidebar(false)
     setPanel(null)
+    setMenu(false)
     setError('')
+    setRestoreStatus('ready')
+    onChatOpened()
+  }
 
-    const createPromise = api.create(language)
-    pendingCreateRef.current = { tempId, promise: createPromise }
-    try {
-      const created = await createPromise
-      if (pendingCreateRef.current?.tempId === tempId) {
-        pendingCreateRef.current = null
-      }
-      if (workspaceClosed.current) return
-      const typedDraft = textDrafts.current.get(tempId)
-      if (typedDraft !== undefined) {
-        textDrafts.current.set(created.id, typedDraft)
-        textDrafts.current.delete(tempId)
-      }
-      const pendingFiles = draftAttachments.current.get(tempId)
-      if (pendingFiles) {
-        draftAttachments.current.set(created.id, pendingFiles)
-        draftAttachments.current.delete(tempId)
-      }
-      setItems(prev => prev.map(item => item.id === tempId ? {
-        ...created,
-        title: isDefaultCaseTitle(item.title) ? created.title : item.title,
-        last_message: item.last_message ?? created.last_message,
-      } : item))
-      setActive(cur => cur === tempId ? created.id : cur)
-      setDetail(cur => cur && cur.conversation.id === tempId ? {
-        ...cur,
-        conversation: {
-          ...created,
-          title: isDefaultCaseTitle(cur.conversation.title) ? created.title : cur.conversation.title,
-        },
-      } : cur)
-      onChatOpened(created.id)
-    } catch (e) {
-      if (pendingCreateRef.current?.tempId === tempId) {
-        pendingCreateRef.current = null
-      }
-      setItems(prev => prev.filter(item => item.id !== tempId))
-      setActive(cur => cur === tempId ? '' : cur)
-      setDetail(cur => cur && cur.conversation.id === tempId ? null : cur)
-      setError(getSafeErrorMessage(e, language))
+  function forgetChat(id: string) {
+    deletedIds.current.add(id)
+    textDrafts.current.delete(id)
+    draftAttachments.current.delete(id)
+    setItems(current => current.filter(chat => chat.id !== id))
+    if (pending.current?.caseId === id) pending.current = null
+    const running = turnInFlight.current
+    if (running?.conversationId === id) {
+      running.controller.abort()
+      finishTurn(running)
     }
+    if (selection.current.id === id) {
+      textDrafts.current.delete(selection.current.composer)
+      draftAttachments.current.delete(selection.current.composer)
+    }
+    if (selection.current.id === id || chatIdAt(location.pathname) === id) makeNew()
   }
 
-  function openCase(d: Detail) {
-    setSafety(d.safety_messages || [])
-    setActive(d.conversation.id)
-    setDetail(d)
-    setItems(current => current.some(chat => chat.id === d.conversation.id) ? current : [d.conversation, ...current])
-    setSidebar(false)
-    onChatOpened(d.conversation.id)
+  function ensureConversation(key: string, chatLanguage: Language) {
+    if (workspaceClosed.current || selection.current.composer !== key) {
+      return Promise.reject(new SafeAppError('request_failed'))
+    }
+    if (selection.current.id) return Promise.resolve(selection.current.id)
+    let creation = pendingCreations.current.get(key)
+    if (!creation) {
+      const sequence = loadSequence.current
+      creation = api.create(chatLanguage).then(created => {
+        if (workspaceClosed.current) return created
+        setItems(current => current.some(chat => chat.id === created.id) ? current : [created, ...current])
+        if (selection.current.composer === key && loadSequence.current === sequence) {
+          textDrafts.current.delete(key)
+          changeSelection(created.id, key)
+          setDetail(buildEmptyDetail(created))
+          onChatOpened(created.id)
+        }
+        return created
+      }).finally(() => pendingCreations.current.delete(key))
+      pendingCreations.current.set(key, creation)
+    }
+    return creation.then(created => {
+      if (workspaceClosed.current) throw new SafeAppError('auth_required')
+      return created.id
+    })
   }
 
-  async function select(id: string, fromSavedLink = false) {
-    if (id.startsWith('pending-')) return
+  async function select(id: string) {
+    if (deletedIds.current.has(id)) {
+      if (chatIdAt(location.pathname) === id) makeNew()
+      return
+    }
     const sequence = ++loadSequence.current
     const current = () => !workspaceClosed.current && loadSequence.current === sequence
-    if (fromSavedLink) {
-      setRestoreStatus('loading')
-      setPanel(null)
-      setError('')
-    }
+    setRestoreStatus('loading')
+    setPanel(null)
+    setMenu(false)
+    setError('')
     try {
       const d = await api.detail(id)
       if (!current()) return
       if (d.conversation.id !== id) throw new Error('Unexpected chat')
-      openCase(d)
-      setComposerKey(d.conversation.id)
-      setError('')
+      if (deletedIds.current.has(id)) {
+        makeNew()
+        return
+      }
+      const key = selection.current.id === id ? selection.current.composer : id
+      changeSelection(id, key)
+      setDetail(d)
+      setSafety(d.safety_messages || [])
+      setItems(previous => previous.some(chat => chat.id === id) ? previous : [d.conversation, ...previous])
+      setSidebar(false)
       setRestoreStatus('ready')
-    } catch (e) {
+      onChatOpened(id)
+    } catch (error) {
       if (!current()) return
-      if (fromSavedLink) setRestoreStatus('failed')
-      else setError(getSafeErrorMessage(e, language))
+      if (error instanceof SafeAppError && error.code === 'not_found') {
+        forgetChat(id)
+        setRestoreStatus('ready')
+        setError(CHAT_COPY[language].chatUnavailable)
+      } else {
+        setRestoreStatus('failed')
+      }
     }
   }
 
-  async function send(text: string, files: string[] = [], locationOverride?: CoarseUserLocation | null) {
-    if (!active || sending) return false
-    const activeLang = languageChosen ? language : detectLanguage(text) ?? language
-    let cid = active
-    const req = crypto.randomUUID()
+  function startTurn() {
+    if (turnInFlight.current || restoreStatus === 'loading') return null
+    const turn = { conversationId: selection.current.id, controller: new AbortController() }
+    turnInFlight.current = turn
     setSending(true)
     setStreamingContent('')
     setStreamingThinking('')
     setStreamingWebSearch(false)
     setStreamingSources([])
     setError('')
+    return turn
+  }
 
-    const currentConv = items.find(c => c.id === cid) || detail?.conversation
-    const shouldAutoTitle = isDefaultCaseTitle(currentConv?.title)
-    const derivedTitle = shouldAutoTitle ? deriveCaseTitleFromQuery(text) : null
-    const snippet = text.trim().replace(/\s+/g, ' ').slice(0, 90)
-    setItems(prev => prev.map(item => item.id === cid ? {
-      ...item,
-      ...(derivedTitle ? { title: derivedTitle } : {}),
-      last_message: snippet,
-      updated_at: new Date().toISOString(),
-    } : item))
-    if (derivedTitle) {
-      setDetail(d => d && d.conversation.id === cid ? {
-        ...d,
-        conversation: { ...d.conversation, title: derivedTitle },
-      } : d)
-    }
+  function finishTurn(turn: ActiveTurn) {
+    if (turnInFlight.current !== turn) return
+    turnInFlight.current = null
+    setSending(false)
+    setStreamingChat('')
+    setStreamingContent('')
+    setStreamingThinking('')
+    setStreamingWebSearch(false)
+    setStreamingSources([])
+  }
 
-    const optimistic: Message = {
-      id: req,
-      role: 'user',
-      content: text,
-      status: 'sending',
-      created_at: new Date().toISOString(),
-      metadata: { attachment_ids: files },
-    }
-    setDetail(d => d ? { ...d, messages: [...d.messages, optimistic] } : d)
-
-    if (cid.startsWith('pending-') && pendingCreateRef.current?.tempId === cid) {
-      try {
-        const created = await pendingCreateRef.current.promise
-        cid = created.id
-      } catch (e) {
-        setError(getSafeErrorMessage(e, activeLang, 'turn_failed'))
-        setSending(false)
-        return false
-      }
-    }
-
-    pending.current = { text, id: req, caseId: cid, language: activeLang, attachments: files }
-    if (derivedTitle) {
-      void api.rename(cid, derivedTitle).catch(() => undefined)
-    }
+  async function deliverTurn(turn: ActiveTurn, request: PendingTurn, derivedTitle?: string | null) {
+    const cid = request.caseId
+    pending.current = request
+    setStreamingChat(cid)
     try {
-      const effectiveLocation = locationOverride !== undefined ? locationOverride : userLocation
-      await (effectiveLocation
-        ? api.streamTurn(cid, text, activeLang, req, files, onStreamEvent, 0, effectiveLocation)
-        : api.streamTurn(cid, text, activeLang, req, files, onStreamEvent))
-      pending.current = null
-      draftAttachments.current.delete(cid)
+      const onProgress = (event: StreamEvent) => {
+        if (turn.controller.signal.aborted || workspaceClosed.current) return
+        if (event.type !== 'safety' || selection.current.id === cid) onStreamEvent(event)
+      }
+      await api.streamTurn(cid, request.text, request.language, request.id, request.attachments,
+        onProgress, 0, request.location, turn.controller.signal)
+      if (turn.controller.signal.aborted || workspaceClosed.current) return false
       const result = await api.detail(cid)
+      if (turn.controller.signal.aborted || workspaceClosed.current) return false
       if (derivedTitle && isDefaultCaseTitle(result.conversation.title)) {
         result.conversation = { ...result.conversation, title: derivedTitle }
       }
+      if (pending.current === request) pending.current = null
+      draftAttachments.current.delete(cid)
+      if (selection.current.id === cid) draftAttachments.current.delete(selection.current.composer)
       setDetail(d => d?.conversation.id === cid ? result : d)
-      await refresh()
+      void refresh().catch(() => undefined)
       return true
-    } catch (e) {
-      if (!textDrafts.current.get(cid)) textDrafts.current.set(cid, text)
-      setError(getSafeErrorMessage(e, activeLang, 'turn_failed'))
-      setDetail(d => d ? { ...d, messages: d.messages.map(m => m.id === req ? { ...m, status: 'failed' } : m) } : d)
+    } catch (error) {
+      if (turn.controller.signal.aborted || workspaceClosed.current) return false
+      if (error instanceof SafeAppError && error.code === 'not_found') forgetChat(cid)
+      if (selection.current.id === cid || !selection.current.id) {
+        setError(getSafeErrorMessage(error, request.language, 'turn_failed'))
+      }
+      setDetail(d => d?.conversation.id === cid ? {
+        ...d,
+        messages: d.messages.map(m => m.id === request.id ? { ...m, status: 'failed' } : m),
+      } : d)
+      return false
+    }
+  }
+
+  async function send(text: string, files: string[] = [], locationOverride?: CoarseUserLocation | null) {
+    const turn = startTurn()
+    if (!turn) return false
+    const key = selection.current.composer
+    const activeLang = languageChosen ? language : detectLanguage(text) ?? language
+    try {
+      const cid = await ensureConversation(key, activeLang)
+      if (turn.controller.signal.aborted || deletedIds.current.has(cid)) return false
+      turn.conversationId = cid
+      const prior = pending.current
+      const request = prior?.caseId === cid && prior.text === text
+        && prior.attachments.length === files.length && prior.attachments.every((id, i) => id === files[i])
+        ? prior
+        : {
+            id: crypto.randomUUID(), text, caseId: cid, language: activeLang, attachments: files,
+            location: locationOverride !== undefined ? locationOverride : userLocation,
+          }
+      const currentConv = items.find(c => c.id === cid) || detail?.conversation
+      const derivedTitle = isDefaultCaseTitle(currentConv?.title) ? deriveCaseTitleFromQuery(text) : null
+      const snippet = text.trim().replace(/\s+/g, ' ').slice(0, 90)
+      setItems(previous => previous.map(item => item.id === cid ? {
+        ...item,
+        ...(derivedTitle ? { title: derivedTitle } : {}),
+        last_message: snippet,
+        updated_at: new Date().toISOString(),
+      } : item))
+      const optimistic: Message = {
+        id: request.id, role: 'user', content: text, status: 'sending',
+        created_at: new Date().toISOString(), metadata: { attachment_ids: files },
+      }
+      setDetail(d => d?.conversation.id === cid ? {
+        ...d,
+        conversation: derivedTitle ? { ...d.conversation, title: derivedTitle } : d.conversation,
+        messages: [...d.messages.filter(m => m.id !== request.id), optimistic],
+      } : d)
+      if (derivedTitle) void api.rename(cid, derivedTitle).catch(() => undefined)
+      return await deliverTurn(turn, request, derivedTitle)
+    } catch (error) {
+      if (!workspaceClosed.current && selection.current.composer === key) {
+        setError(getSafeErrorMessage(error, activeLang, 'turn_failed'))
+      }
       return false
     } finally {
-      setSending(false)
-      setStreamingContent('')
-      setStreamingThinking('')
-      setStreamingWebSearch(false)
-      setStreamingSources([])
+      finishTurn(turn)
     }
   }
 
@@ -687,22 +734,19 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   }
 
   async function deleteCase(id: string) {
-    if (!confirm('Delete this chat, its uploaded documents, and drafts? This cannot be undone.')) return
+    if (deletingIds.current.has(id) || !confirm(ACCOUNT_HELP_COPY[language].confirmRemove)) return
+    deletingIds.current.add(id)
     try {
-      const index = items.findIndex(c => c.id === id)
-      const rest = items.filter(c => c.id !== id)
       await api.remove(id)
-      setItems(rest)
-      if (id === active) {
-        setDetail(null)
-        setActive('')
-        const next = rest[index] || rest[index - 1]
-        if (next) await select(next.id)
-        else await makeNew()
+      if (!workspaceClosed.current) {
+        forgetChat(id)
+        onChatDeleted(id)
       }
-      await refresh()
-    } catch (e) {
-      setError(getSafeErrorMessage(e, language))
+    } catch (error) {
+      if (error instanceof SafeAppError && error.code === 'not_found') forgetChat(id)
+      else setError(ACCOUNT_HELP_COPY[language].removeError)
+    } finally {
+      deletingIds.current.delete(id)
     }
   }
 
@@ -711,28 +755,14 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
   async function exportCase(format: 'docx' | 'pdf' | 'json') { setMenu(false); if (!active) return; try { await api.downloadCaseExport(active, format) } catch (e) { setError(getSafeErrorMessage(e, language)) } }
 
   async function retry() {
-    const p = pending.current
-    if (!p || p.caseId !== active || sending) return
-    setSending(true)
-    setStreamingContent('')
-    setStreamingThinking('')
-    setStreamingWebSearch(false)
-    setStreamingSources([])
-    setError('')
+    const request = pending.current
+    if (!request || request.caseId !== selection.current.id) return
+    const turn = startTurn()
+    if (!turn) return
     try {
-      await api.streamTurn(p.caseId, p.text, p.language, p.id, p.attachments, onStreamEvent)
-      const result = await api.detail(p.caseId)
-      setDetail(d => d?.conversation.id === p.caseId ? result : d)
-      pending.current = null
-      await refresh()
-    } catch (e) {
-      setError(getSafeErrorMessage(e, p.language, 'turn_failed'))
+      await deliverTurn(turn, request)
     } finally {
-      setSending(false)
-      setStreamingContent('')
-      setStreamingThinking('')
-      setStreamingWebSearch(false)
-      setStreamingSources([])
+      finishTurn(turn)
     }
   }
 
@@ -763,7 +793,8 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
     (Object.keys(detail.case_memory?.facts || {}).length > 0 || detail.messages.length >= 2),
   )
 
-  const liveStreamingMessage: Message | null = sending && (streamingContent || streamingThinking || streamingWebSearch)
+  const activeStream = sending && streamingChat === active
+  const liveStreamingMessage: Message | null = activeStream && (streamingContent || streamingThinking || streamingWebSearch)
     ? {
         id: 'streaming-assistant',
         role: 'assistant',
@@ -896,7 +927,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
         {restoreStatus === 'loading' && <p className="restore-loading" role="status" lang={languageTag}>{copy.restoring}</p>}
 
         <div className="workspace-conversation" hidden={changingChat}>
-          <section className="messages" aria-live="polite">
+          <section className="messages" aria-label={copy.subtitle}>
             <div className="message-column">
               {isNewChat && (
                 <div className="welcome-copy" lang={languageTag}>
@@ -983,7 +1014,7 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
                 )
               })()}
 
-              {sending && !streamingContent && !streamingThinking && !streamingWebSearch && (
+              {activeStream && !streamingContent && !streamingThinking && !streamingWebSearch && (
                 <div className="thinking ns-calm-pulse" role="status">
                   <span className="thinking-pulse-track" aria-hidden="true">
                     <span className="thinking-dot" />
@@ -1001,20 +1032,29 @@ function ChatWorkspace({ visible, language, languageChosen, onLanguageChange, on
 
           <Composer
             key={composerKey}
-            conversationId={active.startsWith('pending-') ? '' : active}
+            conversationId={active}
+            resolveUploadTarget={() => ensureConversation(composerKey, language)}
             welcome={isNewChat}
             language={language}
-            disabled={sending || !active || changingChat}
-            initial={textDrafts.current.get(active)}
-            initialAttachments={draftAttachments.current.get(active)}
+            disabled={sending || restoreStatus === 'loading' || changingChat}
+            initial={textDrafts.current.get(active || composerKey)}
+            initialAttachments={draftAttachments.current.get(active || composerKey)}
             suspended={!visible || changingChat}
-            onDraftChange={value => { if (active) textDrafts.current.set(active, value) }}
-            onSend={send}
-            onUpload={(id, name, status) => {
-              draftAttachments.current.set(active, [...(draftAttachments.current.get(active) ?? []), { id, name, status }])
-              if (active) void api.detail(active).then(d => setDetail(cur => cur?.conversation.id === active ? d : cur)).catch(() => {})
+            onDraftChange={value => {
+              if (value) textDrafts.current.set(active || composerKey, value)
+              else textDrafts.current.delete(active || composerKey)
             }}
-            onRemove={id => draftAttachments.current.set(active, (draftAttachments.current.get(active) ?? []).filter(file => file.id !== id))}
+            onSend={send}
+            onUpload={(id, name, status, uploadedChatId) => {
+              if (deletedIds.current.has(uploadedChatId) || workspaceClosed.current) return
+              draftAttachments.current.set(uploadedChatId, [...(draftAttachments.current.get(uploadedChatId) ?? []), { id, name, status }])
+              if (selection.current.id === uploadedChatId) {
+                void api.detail(uploadedChatId).then(d => {
+                  if (!turnInFlight.current) setDetail(cur => cur?.conversation.id === uploadedChatId ? d : cur)
+                }).catch(() => undefined)
+              }
+            }}
+            onRemove={id => draftAttachments.current.set(active || composerKey, (draftAttachments.current.get(active || composerKey) ?? []).filter(file => file.id !== id))}
           />
         </div>
       </main>

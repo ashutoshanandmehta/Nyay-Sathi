@@ -28,9 +28,10 @@ export type ComposerAttachment = {
   privacyCount?: number
 }
 
-export default function Composer({disabled, initial='', initialAttachments=[], conversationId, caseId, onSend, onUpload, onRemove, onDraftChange, welcome=false, language='en', suspended=false}:{
+export default function Composer({disabled, initial='', initialAttachments=[], conversationId, caseId, resolveUploadTarget, onSend, onUpload, onRemove, onDraftChange, welcome=false, language='en', suspended=false}:{
   welcome?:boolean;disabled:boolean;initial?:string;initialAttachments?:ComposerAttachment[];conversationId?:string;caseId?:string;language?:Language;suspended?:boolean;
-  onDraftChange?:(text:string)=>void;onSend:(text:string,attachmentIds?:string[])=>Promise<boolean>;onUpload:(id:string,name:string,status:string)=>void;onRemove?:(id:string)=>void
+  resolveUploadTarget?: () => Promise<string>;
+  onDraftChange?:(text:string)=>void;onSend:(text:string,attachmentIds?:string[])=>Promise<boolean>;onUpload:(id:string,name:string,status:string,conversationId:string)=>void;onRemove?:(id:string)=>void
 }) {
   const [text,setText]=useState(initial), [uploading,setUploading]=useState(false), [dragging,setDragging]=useState(false)
   const [documentStage,setDocumentStage]=useState('')
@@ -38,6 +39,7 @@ export default function Composer({disabled, initial='', initialAttachments=[], c
   const [voice,setVoice]=useState<VoiceState|'idle'>('idle'), [live,setLive]=useState({final:'',partial:''})
   const [level,setLevel]=useState(0), [seconds,setSeconds]=useState(0), [hint,setHint]=useState('')
   const input=useRef<HTMLTextAreaElement>(null)
+  const uploadingFiles = useRef(false)
   // 'pending' = pressed but under HOLD_MS; 'active' = recording started (or starting).
   const phase=useRef<'idle'|'pending'|'active'>('idle'), holdTimer=useRef(0), held=useRef(false)
   const recording=useRef<Promise<LiveRecording|null>|null>(null)
@@ -69,11 +71,13 @@ export default function Composer({disabled, initial='', initialAttachments=[], c
   }
   async function uploadFiles(fileList: FileList | File[] | null | undefined) {
     const files = Array.from(fileList || []).filter(Boolean)
-    const targetCaseId = conversationId || caseId || ''
-    if (!files.length || disabled || !targetCaseId) return
+    if (!files.length || disabled || uploadingFiles.current) return
+    uploadingFiles.current = true
     setUploading(true)
     setError('')
     try {
+      const targetCaseId = conversationId || caseId || await resolveUploadTarget?.()
+      if (!targetCaseId) return
       for (const file of files) {
         const item = await api.upload(targetCaseId, file, setDocumentStage)
         setAttachments(current => [
@@ -87,12 +91,13 @@ export default function Composer({disabled, initial='', initialAttachments=[], c
             privacyCount: item.analysis?.privacy_flags?.length || 0,
           },
         ])
-        onUpload(item.id, item.filename, item.analysis_status || item.extraction_status)
+        onUpload(item.id, item.filename, item.analysis_status || item.extraction_status, targetCaseId)
         if(item.analysis_status==='failed')setError('The file was saved, but analysis was not confirmed. Review or correct its text in Your case.')
       }
     } catch (e) {
       setError((e as Error).message)
     } finally {
+      uploadingFiles.current = false
       setUploading(false)
       setDocumentStage('')
     }

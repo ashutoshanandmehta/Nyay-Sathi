@@ -140,16 +140,19 @@ type ResumableStatus = {request_id:string; execution_id:string; status:string; e
 type ReplayEvent = {seq:number; kind:string; request_id:string; execution_id:string; payload:Partial<StreamEvent>}
 const turnPath = (chat:string, request:string) => `/api/conversations/${chat}/turns/${encodeURIComponent(request)}`
 
-async function followTurn(chat:string, request:string, progress:(event:StreamEvent)=>void, cursor=0,fastStart=false) {
+async function followTurn(chat:string, request:string, progress:(event:StreamEvent)=>void, cursor=0,fastStart=false,signal?:AbortSignal) {
   let failures=0
   let reads=0
   for (;;) {
+    if (signal?.aborted) throw new SafeAppError('request_failed')
+    const timeout = AbortSignal.timeout(10_000)
+    const readSignal = signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal ?? timeout
     let page:{turn:ResumableStatus;events:ReplayEvent[]}
     try {
-      page=await call(`${turnPath(chat,request)}/events?after_seq=${cursor}`,{signal:AbortSignal.timeout(10_000)})
+      page=await call(`${turnPath(chat,request)}/events?after_seq=${cursor}`,{signal:readSignal})
       failures=0
     } catch (error) {
-      if(++failures>=5) throw error
+      if(signal?.aborted || ++failures>=5 || (error instanceof SafeAppError && error.code === 'not_found')) throw error
       await new Promise(resolve=>setTimeout(resolve,1000*failures))
       continue
     }
@@ -195,7 +198,11 @@ export const api = {
   create: (language: Language, caseId?: string) => call<Conversation>('/api/conversations', {method:'POST', body:JSON.stringify(caseId ? {language, case_id: caseId} : {language})}),
   detail: (id: string) => call<Detail>(`/api/conversations/${id}`),
   rename: (id: string, title: string) => call(`/api/conversations/${id}`, {method:'PATCH', body:JSON.stringify({title})}),
-  remove: (id: string) => call(`/api/conversations/${id}`, {method:'DELETE'}),
+  remove: async (id: string) => {
+    const result = await call<{ deleted?: boolean } | null>('/api/conversations/' + encodeURIComponent(id), { method: 'DELETE' })
+    if (result?.deleted !== true) throw new SafeAppError('request_failed')
+    return result
+  },
   turn: async (id: string, content: string, language: Language, requestId: string, attachmentIds: string[]) => {
     if (backendConfig().mode==='supabase') {
       await api.streamTurn(id,content,language,requestId,attachmentIds,()=>undefined)
@@ -217,6 +224,7 @@ export const api = {
     progress:(event:StreamEvent)=>void,
     afterSeq=0,
     userLocation?: { city?: string; district?: string; state?: string; source?: 'browser_geolocation' | 'manual' } | null,
+    signal?: AbortSignal,
   ) => {
     const turnBody = {
       content,
@@ -228,15 +236,16 @@ export const api = {
         : {}),
     }
     const query = afterSeq > 0 ? `?after_seq=${afterSeq}` : ''
-    const response = await apiFetch(`/api/conversations/${id}/turns/stream${query}`, {method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(csrf()),...(afterSeq > 0 ? {'Last-Event-ID': String(afterSeq)} : {})},body:JSON.stringify(turnBody)})
+    const response = await apiFetch(`/api/conversations/${id}/turns/stream${query}`, {method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(csrf()),...(afterSeq > 0 ? {'Last-Event-ID': String(afterSeq)} : {})},body:JSON.stringify(turnBody),signal})
     if (backendConfig().mode === 'supabase') {
       const contentType = response.headers.get('content-type') || ''
       if (response.status === 202 || contentType.includes('application/json')) {
         if (!response.ok) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
-        return followTurn(id, requestId, progress, afterSeq)
+        return followTurn(id, requestId, progress, afterSeq, content.trim().length <= 80 && attachmentIds.length === 0, signal)
       }
     }
-    if(!response.ok || !response.body) throw new Error('Could not start this turn. Please retry.')
+    if(!response.ok) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
+    if(!response.body) throw new SafeAppError('turn_failed')
     const reader=response.body.getReader(), decoder=new TextDecoder();let buffer='',completed=false,lastSeq=afterSeq,activeExecId:string|null=null;const seenRevisions=new Set<string>()
     while(true){const {done,value}=await reader.read();buffer+=decoder.decode(value,{stream:!done});let index:number
       while((index=buffer.indexOf('\n\n'))>=0){const frame=buffer.slice(0,index);buffer=buffer.slice(index+2);const event=frame.split('\n').find(l=>l.startsWith('event: '))?.slice(7);const idLine=frame.split('\n').find(l=>l.startsWith('id: '))?.slice(4);const data=frame.split('\n').filter(l=>l.startsWith('data: ')).map(l=>l.slice(6)).join('\n');if(!data)continue;const payload=JSON.parse(data);if(payload.publication_status==='superseded'||payload.publication_status==='withheld')continue;if(typeof payload.execution_id==='string'&&payload.execution_id){if(activeExecId&&activeExecId!==payload.execution_id){seenRevisions.clear()}activeExecId=payload.execution_id}const seq=typeof payload.seq==='number'?payload.seq:(idLine?Number(idLine):undefined);if(typeof seq==='number'&&!Number.isNaN(seq)){if(seq<=lastSeq)continue;lastSeq=seq}if(event==='delta'&&typeof payload.delta==='string'){progress({stage:'delta',type:'delta',delta:payload.delta,request_id:requestId})}if(event==='thinking'&&typeof payload.delta==='string'){progress({stage:'thinking',type:'thinking',delta:payload.delta,request_id:requestId})}if(event==='status'){progress({stage:'status',type:'status',phase:typeof payload.phase==='string'?payload.phase:undefined,detail:typeof payload.detail==='string'?payload.detail:undefined,request_id:requestId})}if(event==='sources'&&Array.isArray(payload.sources)){progress({stage:'sources',type:'sources',rich_sources:payload.sources,request_id:requestId})}if(event==='progress'){const clean=sanitizeProgressPayload(payload);progress({stage:clean.stage||'researching',...clean,request_id:requestId})}if(event==='safety'&&payload.type==='safety'&&typeof payload.content_id==='string'&&typeof payload.text==='string'&&payload.text.length<=5000)progress({...payload,stage:'safety',request_id:requestId});if(event==='answer_block'&&payload.block&&typeof payload.block.block_id==='string'&&typeof payload.block.content==='string'){const revKey=`${payload.execution_id||requestId}:${payload.block.block_id}:${payload.block_revision||1}`;if(!seenRevisions.has(revKey)){seenRevisions.add(revKey);progress({...payload,type:'answer_block',stage:'answer_block',request_id:requestId})}}if(event==='result')completed=true;if(event==='error')throw new SafeAppError('turn_failed')}
