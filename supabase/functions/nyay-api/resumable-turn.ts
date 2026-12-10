@@ -144,8 +144,8 @@ function publication(state:TurnCheckpoint, candidate:AgentAnswer, review?:AgentR
     ? propagateDependencies(candidate,applyReviewVerdicts(review!,state.pending || [],candidate,registry))
     : Object.fromEntries(
         candidate.claims
-          .filter(c => (!state.blocked || !state.blocked[c.claim_id]))
-          .map(c => [c.claim_id, c.grounding || 'grounded_guidance'])
+          .filter(c => c.kind!=='legal' && c.kind!=='procedure' && c.grounding!=='verified_legal_source' && (c.kind === 'question' || c.kind === 'practical' || c.grounding === 'reported_by_user') && (!state.blocked || !state.blocked[c.claim_id]))
+          .map(c => [c.claim_id, c.grounding || 'procedural_approved'])
       )
   let questionKept=false
   for(const claim of candidate.claims.filter(c=>c.kind==='question' && c.claim_id in accepted)) {
@@ -386,11 +386,30 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
     } else if(job.stage==='check') {
       const answer=state.answer!
       assertAnswer(answer)
-      // MVP single-call path: publish directly without adding a slow second review LLM round-trip.
-      state.blocked={}
-      state.pending=answer.claims.map(c=>c.claim_id)
-      state.publication = publication(state, answer, undefined)
-      await advance('ready', { event: stageEvent('publishing') })
+      const {blocked}=mechanicalChecks(answer,evidenceRegistry(state))
+      state.blocked=blocked
+      state.pending=answer.claims.filter(c=>!Object.hasOwn(blocked,c.claim_id)).map(c=>c.claim_id)
+
+      // Determine if focused semantic review is required:
+      // Triggered for newly generated substantive legal rights, limitation deadlines,
+      // or consequential legal advice asserted in pending claims.
+      const needsSemanticReview = state.pending.some(id => {
+        const claim = answer.claims.find(c => c.claim_id === id)
+        return claim && (claim.kind !== 'question' || claim.grounding === 'verified_legal_source')
+      })
+
+      if ((needsSemanticReview || answer.case_patches?.length) && state.pending.length > 0) {
+        await submitNext({stage:'review',input:messageInput({
+          answer,pending_claim_ids:state.pending,evidence:evidenceRegistry(state).entries,
+          incident_date:state.context!.incidentDate,date_basis:dateBasis(),
+          law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null,region:state.context!.region,
+        })})
+      } else {
+        // Routine procedural assistance (NCH guidance, questions, practical steps)
+        // publishes directly after mechanical checks without an extra model call.
+        state.publication = publication(state, answer, undefined)
+        await advance('ready', { event: stageEvent('publishing') })
+      }
     } else if(job.stage==='ready') {
       if(!await deps.store.advance(job,'publish',state.publication!)) outcome='fenced'
     } else {

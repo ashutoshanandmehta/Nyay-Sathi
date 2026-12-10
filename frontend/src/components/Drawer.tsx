@@ -38,7 +38,7 @@ export function Sources({sources,focus}:{sources:Source[];focus?:number}){
     return <section key={s.passage_id} data-citation={s.citation_number} className={focus&&s.citation_number===focus?'source-focused':undefined}>
       <div className="source-type">
         <OriginIcon size={13} aria-hidden="true" style={{ color: isOfficial ? 'var(--jade-ink)' : 'var(--muted)', flexShrink: 0 }} />
-        <span>{s.origin==='official_pack'?'Official text, quoted exactly · not reviewed by a lawyer':s.source_type==='indian_official'?'Indian official origin · applicability assessed per claim':s.source_type==='foreign_official'?'Foreign official origin · Indian applicability not established':s.origin==='web'?(s.verification_status==='official_origin_pending_answer_review'?'Official origin · applicability needs review':'Public source · authority not verified'):'Saved official source'}</span>
+        <span>{s.origin==='official_pack'?'Official source excerpt and context · not reviewed by a lawyer':s.source_type==='indian_official'?'Indian official origin · applicability assessed per claim':s.source_type==='foreign_official'?'Foreign official origin · Indian applicability not established':s.origin==='web'?(s.verification_status==='official_origin_pending_answer_review'?'Official origin · applicability needs review':'Public source · authority not verified'):'Saved official source'}</span>
       </div>
       <h3>{s.citation_number?<span className="citation-badge" aria-label={`Source ${s.citation_number}`}>{s.citation_number}</span>:null}{s.title}</h3>
       <b>{s.locator}</b>
@@ -62,26 +62,36 @@ function formatDocumentStatus(raw?: string): string {
   const s = (raw || '').toLowerCase()
   if (s === 'complete' || s === 'vision_complete' || s === 'ready') return 'Ready'
   if (s === 'partial') return 'Partially read'
+  if (s === 'extracted') return 'Text extracted'
+  if (s === 'user_corrected') return 'Text corrected'
+  if (s === 'ocr_required') return 'Needs readable text'
   if (s === 'pending' || s === 'processing' || s === 'extracting' || s === 'queued') return 'Reading document'
-  if (s === 'failed' || s === 'error') return 'Needs review'
-  return 'Ready'
+  if (s === 'failed' || s === 'error' || s === 'needs_review') return 'Needs review'
+  return 'Not analyzed'
 }
 
 function EvidencePreview({attachment,caseId,onRefresh}:{attachment:Detail['attachments'][number];caseId:string;onRefresh?:()=>void}){
   const [text,setText]=useState(attachment.extracted_text),[status,setStatus]=useState(''),[saving,setSaving]=useState(false),[reanalyzing,setReanalyzing]=useState(false)
   const [consent,setConsent]=useState<'consented'|'withheld'>(attachment.consent_status||'consented')
   const [previewFailed,setPreviewFailed]=useState(false)
-  const metadata=JSON.parse(attachment.metadata_json||'{}') as {pages?:{page:number;start:number;end:number}[];embedded_instructions_untrusted?:boolean}
+  const [previewUrl,setPreviewUrl]=useState(''),[previewOpen,setPreviewOpen]=useState(false)
+  useEffect(()=>{
+    if(!previewOpen)return
+    let current=true
+    void api.attachmentPreview(caseId,attachment.id).then(result=>{if(current){setPreviewUrl(result.url);setPreviewFailed(false)}}).catch(()=>{if(current)setPreviewFailed(true)})
+    return ()=>{current=false}
+  },[previewOpen,caseId,attachment.id,attachment.version])
+  const metadata=JSON.parse(attachment.metadata_json||'{}') as {pages?:{page:number;start:number;end:number;method?:string}[];embedded_instructions_untrusted?:boolean}
   const analysis=attachment.analysis
   const canPreview=attachment.mime_type.startsWith('image/')||attachment.mime_type==='application/pdf'
-  const statusLabel = formatDocumentStatus(attachment.extraction_status)
-  async function save(){setSaving(true);try{await api.correctAttachment(caseId,attachment.id,text);setStatus('Correction saved and document reviewed again. Dependent drafts may need review.');onRefresh?.()}catch{setStatus('Could not save. Your changes remain here.')}finally{setSaving(false)}}
-  async function reanalyze(){setReanalyzing(true);setStatus('');try{await api.reanalyzeAttachment(caseId,attachment.id);setStatus('Document reviewed again.');onRefresh?.()}catch{setStatus('Could not review this document right now.')}finally{setReanalyzing(false)}}
+  const statusLabel=formatDocumentStatus(attachment.analysis_status||attachment.extraction_status)
+  async function save(){setSaving(true);try{await api.correctAttachment(caseId,attachment.id,text);setStatus('Correction saved and document re-analyzed. Dependent drafts need review.');onRefresh?.()}catch(error){setStatus((error as {textSaved?:boolean}).textSaved?'Correction saved; analysis was not confirmed. Review the saved text.':'Could not save. Your changes remain here.')}finally{setSaving(false)}}
+  async function reanalyze(){setReanalyzing(true);setStatus('');try{await api.reanalyzeAttachment(caseId,attachment.id);setStatus('Document intelligence refreshed.');onRefresh?.()}catch{setStatus('Could not re-analyze right now.')}finally{setReanalyzing(false)}}
   async function toggleConsent(){
     const next=consent==='consented'?false:true
     try{const res=await api.setAttachmentConsent(caseId,attachment.id,next);setConsent(res.consent_status);onRefresh?.()}catch{setStatus('Could not update document privacy setting.')}
   }
-  return <details className="evidence-preview"><summary>
+  return <details className="evidence-preview" onToggle={e=>setPreviewOpen(e.currentTarget.open)}><summary>
     <span className="evidence-summary-top">
       <span>{attachment.filename}</span>
       {analysis?.document_type&&analysis.document_type!=='other'&&<span className="doc-type-badge">{humanLabel(analysis.document_type)}</span>}
@@ -101,9 +111,11 @@ function EvidencePreview({attachment,caseId,onRefresh}:{attachment:Detail['attac
         <button type="button" onClick={toggleConsent}>{consent==='consented'?'Withhold from AI':'Allow AI analysis'}</button>
       </div>
     </div>
-    {canPreview&&!previewFailed&&<div className="doc-preview-thumb-wrap">
-      <img className="doc-preview-thumb" src={api.attachmentPreviewUrl(caseId,attachment.id)} alt={`Preview of ${attachment.filename}`} loading="lazy" onError={()=>setPreviewFailed(true)}/>
+    {canPreview&&!previewFailed&&previewUrl&&<div className="doc-preview-thumb-wrap">
+      {attachment.mime_type==='application/pdf'?<a href={previewUrl} target="_blank" rel="noreferrer">Open private original PDF</a>:<img className="doc-preview-thumb" src={previewUrl} alt={`Preview of ${attachment.filename}`} loading="lazy" onError={()=>setPreviewFailed(true)}/>}
     </div>}
+    {previewFailed&&<p className="muted">Original preview unavailable. Temporary originals expire after 24 hours; upload the file again if needed.</p>}
+    {attachment.analysis_error&&<p role="status">Analysis was not confirmed. Saved text can be reviewed or corrected below.</p>}
     {analysis&&<div className="doc-intel-card">
       {analysis.summary&&<p className="doc-intel-summary">{analysis.summary}</p>}
       {!!analysis.extracted_fields?.length&&<div className="doc-fields-grid">

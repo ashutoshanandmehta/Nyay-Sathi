@@ -18,7 +18,8 @@ import {
 import { useState } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import type { Message, Source } from '../types'
+import { BLOCK_TYPE_ICONS, GROUNDING_ICONS } from '../icons'
+import type { Message, ResolutionBlock, Source } from '../types'
 import { NyayLogoMark } from './NyayArt'
 
 // The backend writes in-text citations as "[1](#cite-1)", numbered to match source.citation_number.
@@ -55,11 +56,9 @@ export function enhanceListReadability(text: string): string {
 }
 
 export function formatInlineCitations(text: string): string {
-  if (!text) return ''
-  return text.replace(
-    /(?<!\])\s*\((?!\s*#cite-)([^)\n]{3,100}?)\)\s*(?=\[\d+\]\(#cite-\d+\))/g,
-    ' ',
-  )
+  // Reviewed qualifications are part of the answer. Citation presentation must
+  // never delete arbitrary parenthesized text (including conditions/exceptions).
+  return text || ''
 }
 
 function plainCitations(content: string, sources?: Source[]) {
@@ -116,6 +115,87 @@ function citationComponents(
   }
 }
 
+function BlockCard({
+  block,
+  onOpenCase,
+  sources,
+  onSources,
+}:{
+  block:ResolutionBlock
+  onOpenCase?:()=>void
+  sources?:Source[]
+  onSources:(s:Source[], focus?:number)=>void
+}) {
+  const [copiedDoc, setCopiedDoc] = useState(false)
+  async function copyDoc() {
+    await navigator.clipboard.writeText(block.content)
+    setCopiedDoc(true)
+    setTimeout(() => setCopiedDoc(false), 1200)
+  }
+  const useList = block.items && block.items.length > 1
+  const blockMeta = BLOCK_TYPE_ICONS[block.block_type] || BLOCK_TYPE_ICONS.direct_answer
+  const BlockIcon = blockMeta.icon
+  const groundingMeta = GROUNDING_ICONS[block.grounding] || GROUNDING_ICONS.verified_legal_source
+  const GroundingIcon = groundingMeta.icon
+
+  return (
+    <section className={`res-block res-block-${block.block_type}`} data-block-type={block.block_type}>
+      <div className="res-block-head">
+        <div className="res-block-type-chip" style={{ color: blockMeta.colorVar }}>
+          <BlockIcon size={16} aria-hidden="true" />
+          <strong>{block.title}</strong>
+        </div>
+        <span className={`grounding-pill grounding-${block.grounding}`} title={groundingMeta.label}>
+          <GroundingIcon size={12} aria-hidden="true" />
+          <span>{groundingMeta.label}</span>
+        </span>
+      </div>
+      {block.block_type === 'document' ? (
+        <div className="res-document-box">
+          {block.document_title && <div className="res-document-title"><strong>{block.document_title}</strong></div>}
+          <pre>{block.content}</pre>
+          <button type="button" className="doc-copy-btn" onClick={copyDoc}>
+            <FileText size={13} aria-hidden="true" /> {copiedDoc ? 'Draft copied' : 'Copy prepared draft'}
+          </button>
+        </div>
+      ) : useList && block.block_type === 'immediate_actions' ? (
+        <ol className="res-list res-list-ordered">
+          {block.items.map((item, idx) => (
+            <li key={idx}>
+              <span className="res-list-num">{idx + 1}</span>
+              <div className="res-list-text"><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(sources, onSources)}>{item}</ReactMarkdown></div>
+            </li>
+          ))}
+        </ol>
+      ) : useList ? (
+        <ul className="res-list res-list-bulleted">
+          {block.items.map((item, idx) => (
+            <li key={idx}>
+              <span className="res-list-bullet">•</span>
+              <div className="res-list-text"><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(sources, onSources)}>{item}</ReactMarkdown></div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="res-block-body">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            skipHtml
+            components={citationComponents(sources, onSources)}
+          >
+            {enhanceListReadability(formatInlineCitations(block.content))}
+          </ReactMarkdown>
+        </div>
+      )}
+      {block.block_type === 'human_handoff' && onOpenCase && (
+        <button type="button" className="handoff-open-btn" onClick={onOpenCase}>
+          <Scale size={14} aria-hidden="true" /> Open Lawyer Escalation Bundle in Your case
+        </button>
+      )}
+    </section>
+  )
+}
+
 export default function MessageView({
   message,
   onSources,
@@ -130,7 +210,6 @@ export default function MessageView({
   onOpenCase?: () => void
 }) {
   const [copied, setCopied] = useState(false)
-  const [copiedDoc, setCopiedDoc] = useState(false)
   const [thinkingOpen, setThinkingOpen] = useState(false)
 
   async function copy() {
@@ -149,13 +228,8 @@ export default function MessageView({
     (text, item) => (item.text ? text.replace(item.text, '') : text),
     message.content,
   ).trim()
-  const docBlock = blocks?.find(b => b.block_type === 'document')
-
-  async function copyDoc(content: string) {
-    await navigator.clipboard.writeText(content)
-    setCopiedDoc(true)
-    setTimeout(() => setCopiedDoc(false), 1200)
-  }
+  const visibleBlocks = blocks?.filter(block => !block.publication_status || block.publication_status === 'approved' || block.publication_status === 'partial')
+  const needsConfirmation = message.metadata?.events?.some(event => event.status === 'confirmation_required')
 
   return (
     <article className={`message ${message.role} ${isStreaming ? 'is-streaming' : ''}`}>
@@ -212,39 +286,38 @@ export default function MessageView({
                 <p>{item.text}</p>
               </div>
             ))}
-            <div className="prose-content">
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                skipHtml
-                components={citationComponents(message.metadata?.sources, onSources)}
-              >
-                {enhanceListReadability(formatInlineCitations(answerText))}
-              </ReactMarkdown>
-              {isStreaming && <span className="streaming-cursor" aria-hidden="true" />}
-              {docBlock && (
-                <div className="res-document-box">
-                  {docBlock.document_title && (
-                    <div className="res-document-title">
-                      <strong>{docBlock.document_title}</strong>
-                    </div>
-                  )}
-                  <pre>{docBlock.content}</pre>
-                  <button type="button" className="doc-copy-btn" onClick={() => copyDoc(docBlock.content)}>
-                    <FileText size={14} /> {copiedDoc ? 'Draft copied' : 'Copy prepared draft'}
-                  </button>
-                </div>
-              )}
-              {blocks?.some(b => b.block_type === 'human_handoff') && onOpenCase && (
-                <button type="button" className="handoff-open-btn" onClick={onOpenCase}>
-                  <Scale size={15} aria-hidden="true" /> Open Lawyer Escalation Bundle in Your case
-                </button>
-              )}
-            </div>
+            {!isStreaming && visibleBlocks?.length ? (
+              <div className="response-blocks">
+                {visibleBlocks.map(block => (
+                  <BlockCard key={block.block_id} block={block} sources={message.metadata?.sources} onSources={onSources} onOpenCase={onOpenCase} />
+                ))}
+              </div>
+            ) : (
+              <div className="prose-content">
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  skipHtml
+                  components={citationComponents(message.metadata?.sources, onSources)}
+                >
+                  {enhanceListReadability(formatInlineCitations(answerText))}
+                </ReactMarkdown>
+                {isStreaming && <span className="streaming-cursor" aria-hidden="true" />}
+              </div>
+            )}
           </div>
         ) : (
           <p className="user-message-text">{message.content}</p>
         )}
 
+        {message.metadata?.publication_status === 'partial' && (
+          <p className="muted" role="note">Some parts of this answer still need verification.</p>
+        )}
+        {needsConfirmation && (
+          <div className="confirmation-card" role="note">
+            <b>One detail needs review</b>
+            <span>Reply with the correct detail in your own words.</span>
+          </div>
+        )}
         {!!message.metadata?.attachment_ids?.length && (
           <small className="muted">
             {message.metadata.attachment_ids.length} attached document(s) · view in Your case

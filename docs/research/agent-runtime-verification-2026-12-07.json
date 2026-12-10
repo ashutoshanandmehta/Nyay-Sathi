@@ -1,0 +1,42 @@
+{
+  "application_commit": "efff2b0932e08b64ff0695909213a954700be25b",
+  "production_deployment": "dpl_FXCWQ7i6cYKXjaUAUpnTSVrvY5pA",
+  "url": "https://nyay-sathi-sage.vercel.app/",
+  "api_version": 26,
+  "api_fingerprint": "9f354c34dd4b008ccb1c6cfc5b08040482c6b39b127816d2441fac98c90c4d9e",
+  "frontend_tests": {
+    "passed": 115,
+    "files": 24
+  },
+  "build": "passed",
+  "edge_typecheck": "passed",
+  "observations_ms": {
+    "automatic_greetings": [
+      3611,
+      4007
+    ],
+    "tokyo_greeting_cold": 4246,
+    "tokyo_greeting_warm": 842,
+    "consumer_before_compact_review_cold_cache": 26272,
+    "consumer_after_compact_review_warm_cache": 17954,
+    "native_text_reanalysis": 12493,
+    "general_cited_answer_with_source_gap": 30278
+  },
+  "greeting_model_calls": 0,
+  "consumer_model_calls": 2,
+  "general_cited_answer_model_calls": 3,
+  "synthetic_provider_ledger_estimate_usd": 0.1754963,
+  "interpretation": "Small synthetic probes with different cache/provider states; not percentiles or proof of quality parity. Fully signed-in private-original/vision flow remains unverified.",
+  "protected_v2": {
+    "deployment_unchanged": "dpl_8GDkh16Pt3wHE8mTNxSJXgbZz6EF",
+    "sso_enabled": true
+  },
+  "production_deployment_label": "First verified application deployment; later documentation/backend-test rebuilds retain the frontend.",
+  "final_safeguards": {
+    "document_conflicts_staged": true,
+    "document_cannot_choose_user_remedy": true,
+    "incident_date_clock": "Asia/Kolkata",
+    "migration": "20261207183644_confirm_incident_date_on_india_clock",
+    "hosted_rpc_authenticated_execute": false
+  }
+}
