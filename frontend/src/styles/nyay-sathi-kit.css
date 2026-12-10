@@ -8,13 +8,22 @@
   --champagne-gold: #D4A359;
   --text-primary: #0B1F19;
   --text-muted: #4A635A;
+  --font-caption: clamp(.8125rem, .79rem + .12vw, .875rem);
+  --font-interface: clamp(.9375rem, .91rem + .14vw, 1rem);
+  --font-body: clamp(1rem, .97rem + .18vw, 1.125rem);
+  --font-card-title: clamp(1rem, .95rem + .25vw, 1.1875rem);
+  --font-section: clamp(1.1875rem, 1.08rem + .44vw, 1.5rem);
+  --font-page-title: clamp(1.625rem, 1.34rem + 1.16vw, 2.375rem);
+  --font-hero: clamp(1.75rem, 1.38rem + 1.54vw, 2.875rem);
+  --layout-gutter: clamp(1rem, .55rem + 2vw, 2.5rem);
+  --nav-blur: blur(14px) saturate(130%);
 }
 
 /* Frosted Auth / Modal Container */
 .auth-glass-panel {
   background: rgba(255, 255, 255, 0.74);
-  backdrop-filter: blur(24px) saturate(135%);
-  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  backdrop-filter: var(--nav-blur);
+  -webkit-backdrop-filter: var(--nav-blur);
   border: 1px solid rgba(255, 255, 255, 0.88);
   box-shadow: 0 24px 54px -14px rgba(10, 42, 33, 0.24), inset 0 1px 1px rgba(255, 255, 255, 0.95);
 }
@@ -73,4 +82,15 @@
   background: #ffffff;
   border-color: rgba(14, 77, 59, 0.28);
   transform: translateY(-1px);
+}
+
+.nyay-logo-mark {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root { --nav-blur: none; }
+  .auth-glass-panel, .liquid-card { background: #fff; }
 }

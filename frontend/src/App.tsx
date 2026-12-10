@@ -25,7 +25,7 @@ import { CasePanel, Drawer, Sources } from './components/Drawer'
 import HelpPage from './components/HelpPage'
 import LanguageIntroModal from './components/LanguageIntroModal'
 import MessageView from './components/MessageView'
-import { LiquidGlassDefs, NyayLogoMark } from './components/NyayArt'
+import { NyayLogoMark } from './components/NyayArt'
 import PracticePanel from './components/PracticePanel'
 import Sidebar from './components/Sidebar'
 import UtilityPage, { type UtilityPageName } from './components/UtilityPage'
@@ -125,10 +125,10 @@ function PolicyPage({ kind, onBack }: { kind: 'terms' | 'privacy'; onBack: () =>
             <ul>
               <li>Your account sign-in identifier (Google/Gmail) so your saved chats and cases stay accessible to you.</li>
               <li>Messages, drafts, and files you explicitly attach inside a case—accessible only under your authenticated account.</li>
-              <li>Coarse city/state location only if you optionally tap &ldquo;Add location&rdquo;; exact GPS coordinates are discarded in your browser and never stored.</li>
+              <li>If you choose to share location, your browser sends rounded coordinates to OpenStreetMap to look up your city or state. Your chat receives the city, district, or state.</li>
             </ul>
             <h2>Deletion &amp; control</h2>
-            <p>You can delete any chat and its attachments at any time from the chat menu, or contact us at <a href="mailto:nyaysathi.ai@gmail.com">nyaysathi.ai@gmail.com</a> for account support.</p>
+            <p>You can delete a chat from its menu. Case records, including documents and drafts saved to the case, are managed in My cases. You can also contact us at <a href="mailto:nyaysathi.ai@gmail.com">nyaysathi.ai@gmail.com</a> for account support.</p>
           </>
         )}
       </main>
@@ -262,7 +262,6 @@ export default function App() {
 
   return (
     <>
-      <LiquidGlassDefs />
       {policyPage ? (
         <PolicyPage kind={policyPage} onBack={() => navigateTo(returnHref || '/')} />
       ) : (
@@ -344,7 +343,9 @@ function ChatWorkspace({
   const [error, setError] = useState('')
   const [menu, setMenu] = useState(false)
   const pending = useRef<PendingTurn | null>(null)
-  const bottom = useRef<HTMLDivElement>(null)
+  const messagesViewport = useRef<HTMLElement>(null)
+  const followLatest = useRef(true)
+  const [answerReady, setAnswerReady] = useState(false)
   const draftAttachments = useRef(new Map<string, ComposerAttachment[]>())
   const [safety, setSafety] = useState<SafetyMessage[]>([])
   const [restoreStatus, setRestoreStatus] = useState<'loading' | 'failed' | 'ready'>('loading')
@@ -468,10 +469,14 @@ function ChatWorkspace({
   }, [visible, requestedChatId, deletedChatId])
 
   useEffect(() => {
-    if (visible && (detail?.messages.length || streamingContent || streamingThinking)) {
-      bottom.current?.scrollIntoView({ behavior: 'smooth' })
-    }
-  }, [visible, detail?.messages, sending, streamingContent, streamingThinking])
+    if (!visible || !followLatest.current) return
+    const viewport = messagesViewport.current
+    if (!viewport) return
+    const frame = requestAnimationFrame(() => {
+      if (followLatest.current) viewport.scrollTop = viewport.scrollHeight
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [visible, detail?.messages, streamingContent, streamingThinking, streamingChat])
 
   function handleLanguageSelect(newLang: Language) {
     onLanguageChange(newLang)
@@ -486,6 +491,10 @@ function ChatWorkspace({
   }
 
   function changeSelection(id: string, key: string) {
+    if (selection.current.id !== id) {
+      followLatest.current = true
+      setAnswerReady(false)
+    }
     selection.current = { id, composer: key }
     setActive(id)
     setComposerKey(key)
@@ -619,6 +628,8 @@ function ChatWorkspace({
     if (turnInFlight.current || restoreStatus === 'loading') return null
     const turn = { conversationId: selection.current.id, controller: new AbortController() }
     turnInFlight.current = turn
+    followLatest.current = true
+    setAnswerReady(false)
     setSending(true)
     setStreamingContent('')
     setStreamingThinking('')
@@ -660,6 +671,7 @@ function ChatWorkspace({
       draftAttachments.current.delete(cid)
       if (selection.current.id === cid) draftAttachments.current.delete(selection.current.composer)
       setDetail(d => d?.conversation.id === cid ? result : d)
+      if (selection.current.id === cid) setAnswerReady(true)
       void refresh().catch(() => undefined)
       return true
     } catch (error) {
@@ -817,7 +829,7 @@ function ChatWorkspace({
         : 'Preparing your guidance…'
 
   return (
-    <div className="app-shell" hidden={!visible}>
+    <div className="app-shell" lang={languageTag} hidden={!visible}>
       <div className="ns-ambient-canvas" aria-hidden="true" />
       <Sidebar
         open={sidebar}
@@ -927,7 +939,15 @@ function ChatWorkspace({
         {restoreStatus === 'loading' && <p className="restore-loading" role="status" lang={languageTag}>{copy.restoring}</p>}
 
         <div className="workspace-conversation" hidden={changingChat}>
-          <section className="messages" aria-label={copy.subtitle}>
+          <section
+            className="messages"
+            aria-label={copy.conversation}
+            ref={messagesViewport}
+            onScroll={event => {
+              const viewport = event.currentTarget
+              followLatest.current = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 72
+            }}
+          >
             <div className="message-column">
               {isNewChat && (
                 <div className="welcome-copy" lang={languageTag}>
@@ -1026,7 +1046,7 @@ function ChatWorkspace({
               )}
 
               {error && <div className="inline-error" role="alert">{error}</div>}
-              <div ref={bottom} />
+              <div className="sr-only" role="status">{answerReady ? copy.answerReady : ""}</div>
             </div>
           </section>
 

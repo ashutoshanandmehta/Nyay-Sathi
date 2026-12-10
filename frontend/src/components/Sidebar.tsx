@@ -47,6 +47,10 @@ export default function Sidebar({
   const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const editingRef = useRef<string | null>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (open) closeButton.current?.focus()
+  }, [open])
 
   useEffect(() => {
     if (!menuFor) return
@@ -80,19 +84,21 @@ export default function Sidebar({
   }
 
   const newChatLabel = language === 'hi' ? 'नया सवाल पूछें' : language === 'hinglish' ? 'Naya sawaal' : 'New chat'
-  const casesHeading = language === 'hi' ? 'आपके केस' : language === 'hinglish' ? 'Aapke cases' : 'Your cases'
+  const historyHeading = language === 'hi' ? 'बातचीत का इतिहास' : language === 'hinglish' ? 'Chat history' : 'Chat history'
+  const empty = language === 'hi' ? 'अभी कोई बातचीत सहेजी नहीं गई है।' : language === 'hinglish' ? 'Abhi koi chat save nahi hai.' : 'Your saved conversations will appear here.'
 
   return (
-    <aside className={`sidebar ns-glass-sidebar ${open ? 'open' : ''}`} aria-label="Conversation history">
+    <aside className={`sidebar ns-glass-sidebar ${open ? 'open' : ''}`} aria-label={historyHeading}
+      onKeyDown={event => { if (open && !menuFor && event.key === 'Escape') onClose() }}>
       <div className="brand">
         <span className="brand-lockup">
           <NyayLogoMark size={30} />
           <span className="brand-copy">
             <b className="brand-text">Nyay Saathi</b>
-            <small className="brand-sub">Legal Guide · India</small>
+            <small className="brand-sub" lang="hi">न्याय साथी</small>
           </span>
         </span>
-        <button className="mobile-close" onClick={onClose} aria-label="Close sidebar">
+        <button ref={closeButton} className="mobile-close" onClick={onClose} aria-label="Close sidebar">
           <X size={20} />
         </button>
       </div>
@@ -114,8 +120,9 @@ export default function Sidebar({
         </a>
       )}
 
-      <div className="history-label">{casesHeading}</div>
-      <nav>
+      <div className="history-label" id="sidebar-history-heading">{historyHeading}</div>
+      <nav aria-labelledby="sidebar-history-heading">
+        {items.length === 0 && <p className="sidebar-empty">{empty}</p>}
         {items.map(c => {
           const topicMeta = getTopicMeta(c.domain || c.title)
           const TopicIcon = topicMeta.icon
@@ -142,6 +149,8 @@ export default function Sidebar({
               ) : (
                 <button
                   className={`history-item ${active === c.id ? 'active' : ''}`}
+                  aria-current={active === c.id ? 'page' : undefined}
+                  title={c.title}
                   onClick={() => onSelect(c.id)}
                 >
                   <TopicIcon

@@ -1,9 +1,10 @@
-import { ArrowLeft, Briefcase, CircleHelp, Scale, UserRound } from 'lucide-react'
+import { ArrowLeft, Briefcase, CircleHelp, UserRound } from 'lucide-react'
 import { useEffect, useRef, type MouseEventHandler, type ReactNode } from 'react'
 import { ACCOUNT_HELP_COPY } from '../account-help-copy'
 import { CASES_COPY } from '../cases-copy'
 import { LANGUAGE_TAG } from '../language'
 import type { Language } from '../types'
+import { NyayLogoMark } from './NyayArt'
 import './utility-pages.css'
 
 export type UtilityPageName = 'account' | 'help' | 'cases'
@@ -67,8 +68,8 @@ export default function UtilityPage({
       <header className="utility-header">
         <div className="utility-header-inner">
           <a className="utility-brand" href={chatHref} onClick={onNavigate}>
-            <Scale size={21} aria-hidden="true" />
-            <span>Nyay Saathi</span>
+            <NyayLogoMark size={27} />
+            <span>{language === 'hi' ? 'न्याय साथी' : 'Nyay Saathi'}</span>
           </a>
           <nav className="utility-nav" aria-label={copy.navigation}>
             <a href="/cases" onClick={onNavigate} aria-current={page === 'cases' ? 'page' : undefined}>

@@ -10,16 +10,16 @@
   color: var(--evergreen);
   background:
     radial-gradient(ellipse at 100% 0%, #e6f4f0, transparent 52%),
-    #faf9f6;
+    var(--mint-surface);
 }
 
 .utility-header {
-  background: #faf9f6;
+  background: var(--glass-bg-strong);
   border-bottom: 1px solid var(--utility-border);
 }
 
 .utility-header-inner {
-  width: min(1000px, calc(100% - 40px));
+  width: min(1000px, calc(100% - 2 * var(--layout-gutter)));
   min-height: 64px;
   margin-inline: auto;
   display: flex;
@@ -40,16 +40,15 @@
 }
 
 .utility-brand { font-weight: 700; white-space: nowrap; }
-.utility-brand svg { color: var(--jade-ink); }
 .utility-nav { display: flex; align-items: center; gap: 4px; }
 .utility-nav a { padding: 7px 12px; font-size: 14px; font-weight: 600; }
 .utility-nav a[aria-current='page'] { background: var(--jade-tint); color: #235848; }
 .utility-nav a:hover, .utility-back:hover { background: #ebf2ed; }
 
-.utility-main { width: min(1000px, calc(100% - 40px)); margin-inline: auto; padding: 22px 0 48px; }
+.utility-main { width: min(1000px, calc(100% - 2 * var(--layout-gutter))); margin-inline: auto; padding: 22px 0 48px; }
 .utility-back { padding: 4px 8px; margin-left: -8px; font-size: 14px; font-weight: 600; color: #235848; }
 .utility-heading { margin: 8px 0 24px; }
-.utility-heading h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; letter-spacing: -.035em; margin: 0 0 9px; }
+.utility-heading h1 { font-size: var(--font-page-title); line-height: 1.15; letter-spacing: -.035em; margin: 0 0 9px; }
 .utility-heading h1:focus { outline: none; box-shadow: none; }
 .utility-heading p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
 

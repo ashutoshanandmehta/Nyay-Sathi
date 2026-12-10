@@ -7,10 +7,10 @@
    ========================================================================== */
 
 :root {
-  --primary: #24594C;
-  --primary-hover: #1C473C;
+  --primary: var(--emerald-deep);
+  --primary-hover: var(--forest-dark);
   --primary-soft: rgba(36, 89, 76, 0.09);
-  --evergreen: #1F2926;
+  --evergreen: var(--text-primary);
   --evergreen-2: #24594C;
   --jade: #3D8B78;
   --jade-ink: #24594C;
@@ -20,22 +20,22 @@
   --danger: #A12D2F;
   --danger-tint: #FCECEB;
 
-  --bg: #F7F5EF;
+  --bg: var(--mint-surface);
   --surface: #FFFFFF;
-  --text: #1F2926;
-  --muted: #5F6864;
+  --text: var(--text-primary);
+  --muted: var(--text-muted);
   --line: rgba(31, 41, 38, 0.11);
 
   /* Liquid Glass Tokens */
-  --glass-bg: rgba(255, 255, 255, 0.66);
-  --glass-bg-strong: rgba(255, 255, 255, 0.86);
+  --glass-bg: rgba(255, 255, 255, 0.88);
+  --glass-bg-strong: rgba(255, 255, 255, 0.94);
   --glass-bg-hover: rgba(255, 255, 255, 0.84);
   --glass-border: rgba(255, 255, 255, 0.72);
   --glass-stroke: rgba(36, 89, 76, 0.12);
   --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
   --glass-shadow: 0 10px 30px -10px rgba(24, 48, 41, 0.12), 0 2px 6px rgba(24, 48, 41, 0.04);
   --glass-shadow-lift: 0 18px 36px -12px rgba(24, 48, 41, 0.16), 0 4px 12px rgba(36, 89, 76, 0.08);
-  --glass-blur: blur(20px) saturate(165%);
+  --glass-blur: var(--nav-blur);
 
   --font-base: 16px;
 }
@@ -81,7 +81,7 @@ body {
 /* ---------- Liquid Glass Frosted Sidebar ---------- */
 .sidebar.ns-glass-sidebar {
   width: 272px;
-  background: rgba(247, 245, 239, 0.72);
+  background: rgba(244, 247, 244, 0.9);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border-right: 1px solid var(--glass-stroke);
@@ -199,7 +199,7 @@ body {
 
 .sidebar.ns-glass-sidebar .history-item b {
   color: var(--evergreen);
-  font-size: 13.5px;
+  font-size: var(--font-interface);
 }
 
 .sidebar.ns-glass-sidebar .history-item small {
@@ -414,7 +414,7 @@ body {
 }
 
 .welcome-copy h1 {
-  font-size: clamp(28px, 4.2vw, 40px);
+  font-size: var(--font-hero);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -529,7 +529,7 @@ body {
 }
 
 .bento-section-head h2 {
-  font-size: 15px;
+  font-size: var(--font-section);
   font-weight: 700;
   color: var(--evergreen);
 }
@@ -555,8 +555,6 @@ body {
   padding: 15px 16px;
   border-radius: 18px;
   background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-stroke);
   box-shadow: var(--glass-shine), 0 6px 18px -10px rgba(24, 48, 41, 0.14);
   text-align: left;
@@ -586,14 +584,14 @@ body {
 .bento-arrow {
   color: var(--muted);
   opacity: 0.65;
-  transform: none !important;
+  transform: none;
   transition: transform 0.16s ease, color 0.16s ease, opacity 0.16s ease;
 }
 
 .bento-card:hover .bento-arrow {
   color: var(--primary);
   opacity: 1;
-  transform: translate(2px, -2px) !important;
+  transform: translate(2px, -2px);
 }
 
 .bento-card-copy {
@@ -603,14 +601,14 @@ body {
 }
 
 .bento-card-copy .starter-title {
-  font-size: 14.5px;
+  font-size: var(--font-card-title);
   font-weight: 700;
   color: var(--evergreen);
   line-height: 1.3;
 }
 
 .bento-card-hint {
-  font-size: 12.5px;
+  font-size: var(--font-caption);
   line-height: 1.4;
   color: var(--muted);
 }
@@ -657,21 +655,20 @@ body {
 
 .user-message-text {
   margin: 0 !important;
-  font-size: 16px;
+  font-size: var(--font-body);
   line-height: 1.6;
   color: var(--evergreen);
   white-space: pre-wrap;
 }
 
 .message.assistant .message-body {
-  background: var(--glass-bg-strong);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--surface);
+  overflow-wrap: anywhere;
   border: 1px solid var(--glass-stroke);
   box-shadow: var(--glass-shine), 0 8px 24px -14px rgba(24, 48, 41, 0.1);
   border-radius: 20px;
   padding: 18px 22px;
-  font-size: 16.5px;
+  font-size: var(--font-body);
   line-height: 1.7;
   color: var(--text);
 }
@@ -684,7 +681,9 @@ body {
 }
 
 .prose-content {
-  font-size: 16.5px;
+  min-width: 0;
+  max-width: 74ch;
+  font-size: var(--font-body);
   line-height: 1.72;
   color: var(--text);
 }
@@ -698,7 +697,7 @@ body {
 }
 
 .prose-content h2.prose-h2 {
-  font-size: 18px;
+  font-size: var(--font-section);
   font-weight: 700;
   color: var(--evergreen);
   margin: 20px 0 8px;
@@ -709,7 +708,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 16px;
+  font-size: var(--font-card-title);
   font-weight: 700;
   color: var(--primary);
   margin: 18px 0 8px;
@@ -983,8 +982,6 @@ body {
 .ns-policy-card {
   width: min(720px, 100%);
   background: var(--glass-bg-strong);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-stroke);
   box-shadow: var(--glass-shine), var(--glass-shadow);
   border-radius: 24px;
@@ -1012,7 +1009,7 @@ body {
 }
 
 .ns-policy-card h1 {
-  font-size: 26px;
+  font-size: var(--font-page-title);
   margin-bottom: 12px;
 }
 
@@ -1167,6 +1164,16 @@ body {
   .starters.bento-grid {
     grid-template-columns: 1fr;
   }
+  .starters.bento-grid button.bento-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .bento-card-top { display: contents; }
+  .bento-card-top > svg:first-child { grid-area: 1 / 1; }
+  .bento-card-copy { grid-area: 1 / 2; }
+  .bento-arrow { grid-area: 1 / 3; }
   .bento-section-head {
     flex-direction: column;
     gap: 2px;
@@ -1184,4 +1191,25 @@ body {
   .thinking-dot {
     animation: none;
   }
+}
+
+.sidebar-empty {
+  margin: 8px 10px;
+  font-size: var(--font-caption);
+  color: var(--muted);
+}
+
+.message:lang(hi) .message-body, .message:lang(hi) .prose-content { line-height: 1.8; }
+.prose-content table { display: block; max-width: 100%; overflow-x: auto; }
+.sidebar.ns-glass-sidebar .history-item,
+.sidebar.ns-glass-sidebar .sidebar-utility-links a,
+.bento-card { min-height: 44px; }
+
+@media (max-width: 800px) {
+  .sidebar.ns-glass-sidebar:not(.open) { visibility: hidden; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-bg: #fff; --glass-bg-strong: #fff; }
+  .sidebar.ns-glass-sidebar, .panel, .topbar.ns-glass-topbar { background: var(--surface); }
 }

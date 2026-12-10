@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react'
+import logo from '../assets/nyay-sathi-logo.svg'
 
 export type TopicArtKey =
   | 'police_fir'
@@ -8,83 +8,8 @@ export type TopicArtKey =
   | 'land_property'
   | 'safety_rights'
 
-/**
- * Shared SVG definitions for progressive Liquid Glass specular edge refraction.
- * Mounted once at the root; non-supporting browsers fall back cleanly to CSS blur.
- */
-export function LiquidGlassDefs() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="0"
-      height="0"
-      style={{ position: 'absolute', width: 0, height: 0, pointerEvents: 'none' }}
-    >
-      <defs>
-        <filter id="ns-glass-refract" x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.015 0.015"
-            numOctaves="1"
-            seed="7"
-            result="noise"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="noise"
-            scale="4"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
-      </defs>
-    </svg>
-  )
-}
-
-/**
- * Unified Nyay Saathi Brand Emblem: Forest-green frosted shield + balanced warm-gold scales.
- */
-export function NyayLogoMark({ size = 28, ...props }: SVGProps<SVGSVGElement> & { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 36 36"
-      fill="none"
-      aria-hidden="true"
-      {...props}
-    >
-      <defs>
-        <linearGradient id="ns-logo-bg" x1="4" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#2F6F5F" />
-          <stop offset="100%" stopColor="#1B4339" />
-        </linearGradient>
-        <linearGradient id="ns-logo-shine" x1="6" y1="3" x2="26" y2="18" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.34" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="ns-logo-gold" x1="10" y1="9" x2="26" y2="27" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F5D99B" />
-          <stop offset="100%" stopColor="#D69E49" />
-        </linearGradient>
-      </defs>
-      <rect x="2" y="2" width="32" height="32" rx="10" fill="url(#ns-logo-bg)" />
-      <rect x="2.5" y="2.5" width="31" height="31" rx="9.5" stroke="#FFFFFF" strokeOpacity="0.24" />
-      <path d="M5 10C5 6.5 7.5 4 11 4H25C28.5 4 31 6.5 31 10V13C24 16 12 16 5 13V10Z" fill="url(#ns-logo-shine)" />
-      {/* Balanced scales */}
-      <path d="M18 9.5V25.5" stroke="url(#ns-logo-gold)" strokeWidth="1.9" strokeLinecap="round" />
-      <path d="M13 25.5H23" stroke="url(#ns-logo-gold)" strokeWidth="1.9" strokeLinecap="round" />
-      <path d="M10.5 13.5H25.5" stroke="#F7F5EF" strokeWidth="1.7" strokeLinecap="round" />
-      <circle cx="18" cy="13.5" r="1.7" fill="#F5D99B" />
-      {/* Left pan */}
-      <path d="M11.5 13.8L8.8 19.6H14.2L11.5 13.8Z" stroke="#F7F5EF" strokeWidth="1.35" strokeLinejoin="round" />
-      <path d="M8.4 19.6C8.8 21.3 10 22.1 11.5 22.1C13 22.1 14.2 21.3 14.6 19.6H8.4Z" fill="url(#ns-logo-gold)" />
-      {/* Right pan */}
-      <path d="M24.5 13.8L21.8 19.6H27.2L24.5 13.8Z" stroke="#F7F5EF" strokeWidth="1.35" strokeLinejoin="round" />
-      <path d="M21.4 19.6C21.8 21.3 23 22.1 24.5 22.1C26 22.1 27.2 21.3 27.6 19.6H21.4Z" fill="url(#ns-logo-gold)" />
-    </svg>
-  )
+export function NyayLogoMark({ size = 28 }: { size?: number }) {
+  return <img className="nyay-logo-mark" src={logo} width={size} height={size} alt="" />
 }
 
 /**
