@@ -313,6 +313,35 @@ export const api = {
     const mimeType = format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     return saveOrDownloadBlob(await response.blob(), filename, mimeType)
   },
+  downloadCaseFollowUp: async (caseId: string, date: string, language: Language) => {
+    const day = new Date(date + 'T00:00:00Z')
+    if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) || !Number.isFinite(day.getTime()) ||
+        day.toISOString().slice(0, 10) !== date) {
+      throw new SafeAppError('invalid_input', language)
+    }
+
+    // Keep the event identifier stable for repeat downloads of the same day.
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(caseId + ':' + date))
+    const id = Array.from(new Uint8Array(digest, 0, 16), byte => byte.toString(16).padStart(2, '0')).join('')
+    const stamp = new Date().toISOString().replace(/[-:]|\.[0-9]{3}/g, '')
+    const summary = language === 'hi' ? 'केस पर अगला कदम' : language === 'hinglish' ? 'Case ka agla kadam' : 'Case follow-up'
+    const calendar = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Nyay Saathi//Case follow-up//EN',
+      'BEGIN:VEVENT',
+      'UID:' + id + '@nyay-saathi',
+      'DTSTAMP:' + stamp,
+      'DTSTART;VALUE=DATE:' + date.replaceAll('-', ''),
+      'DURATION:P1D',
+      'SUMMARY:' + summary,
+      'TRANSP:TRANSPARENT',
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n')
+    return saveOrDownloadBlob(new Blob([calendar], { type: 'text/calendar;charset=utf-8' }), 'nyay-saathi-follow-up-' + date + '.ics', 'text/calendar')
+  },
   downloadCaseExport: async (cid:string, format:'json'|'docx'|'pdf') => {
     const response = await apiFetch(`/api/conversations/${cid}/export/${format}`,{credentials:'include'})
     if(!response.ok)throw new Error(response.status===503?'Busy right now. Please try again shortly.':'The export could not be prepared. Please try again.')

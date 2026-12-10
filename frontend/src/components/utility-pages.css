@@ -286,3 +286,31 @@
   .utility-nav { flex-wrap: wrap; }
   .utility-nav a { min-height: 40px; }
 }
+
+
+.case-follow-up { margin-top: 12px; border-top: 1px solid var(--utility-border); }
+.case-follow-up > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: var(--font-interface);
+  cursor: pointer;
+}
+.case-follow-up-chevron { margin-inline-start: auto; }
+.case-follow-up[open] .case-follow-up-chevron { transform: rotate(180deg); }
+.case-follow-up-form { display: grid; gap: 8px; justify-items: start; }
+.case-follow-up-form p { margin: 0; }
+.case-follow-up-form input {
+  max-width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--utility-border);
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}

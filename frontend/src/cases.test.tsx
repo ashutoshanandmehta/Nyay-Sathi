@@ -57,13 +57,14 @@ it('does not create a chat on load, and only opens a new chat with a receipt for
   expect(create).not.toHaveBeenCalled()
   fireEvent.click(start)
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not confirm')
-  expect(create).toHaveBeenCalledWith('en', empty.id)
+  expect(create).toHaveBeenCalledWith('en', empty.id, expect.any(String))
   expect(start).toBeDisabled()
   expect(open).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Refresh list' }))
   const refreshed = await screen.findByRole('button', { name: 'Start chat for this case · Missing delivery' })
   fireEvent.click(refreshed)
   await waitFor(() => expect(open).toHaveBeenCalledWith(refundChat.id))
+  expect(create.mock.calls[1][2]).toBe(create.mock.calls[0][2])
 })
 
 it('opens the exact case chat and restores the other chat draft on Back', async () => {
@@ -116,4 +117,23 @@ it('does not request private cases while signed out', async () => {
   expect(await screen.findByText('Saved chats manage karne ke liye sign in karein.')).toBeVisible()
   expect(cases).not.toHaveBeenCalled()
   expect(chats).not.toHaveBeenCalled()
+})
+
+it('exports the selected follow-up date for the open case only', async () => {
+  vi.spyOn(api, 'listCases').mockResolvedValue([bank, refund])
+  vi.spyOn(api, 'list').mockResolvedValue([refundChat, bankChat])
+  const save = vi.spyOn(api, 'downloadCaseFollowUp').mockResolvedValue('follow-up.ics')
+  render(<CasesPage standaloneCases language="en" onNavigate={() => {}} onOpenChat={() => {}} />)
+
+  const panel = (await screen.findByText('Calendar follow-up')).closest('details')!
+  fireEvent.click(within(panel).getByText('Calendar follow-up'))
+  const button = within(panel).getByRole('button', { name: 'Save calendar file' })
+  expect(button).toBeDisabled()
+  fireEvent.change(within(panel).getByLabelText('Follow-up date'), { target: { value: '2026-12-17' } })
+  fireEvent.click(button)
+  await waitFor(() => expect(save).toHaveBeenCalledWith(refund.id, '2026-12-17', 'en'))
+})
+
+it('rejects dates that would roll over to a different calendar day', async () => {
+  await expect(api.downloadCaseFollowUp(refund.id, '2026-02-30', 'en')).rejects.toMatchObject({ code: 'invalid_input' })
 })

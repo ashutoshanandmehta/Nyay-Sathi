@@ -27,7 +27,7 @@ export const WELCOME_CONTENT: Record<Language, WelcomeContent> = {
     headline: 'How can we help today?',
     description: 'Ask in your own words by voice or text. Get plain-language rights and clear next steps.',
     problemTitle: 'Start with a topic',
-    problemSub: 'Or ask anything directly below',
+    problemSub: 'Pick a topic to add a question you can edit.',
     voiceHeading: 'Speak your question',
     placeholder: 'Ask a legal question or describe what happened…',
   },

@@ -1,5 +1,5 @@
-import { ArrowRight, Briefcase, FolderOpen, Plus, RotateCw, Search } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, Briefcase, CalendarDays, ChevronDown, FolderOpen, Plus, RotateCw, Search } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { ACCOUNT_HELP_COPY } from '../account-help-copy'
 import { api } from '../api'
 import { CASES_COPY } from '../cases-copy'
@@ -75,6 +75,52 @@ function rowsFor(records: CaseRecord[] | null, chats: Conversation[]): CaseRow[]
 
 const FILTERS: Filter[] = ['all', 'open', 'closed']
 
+function CaseFollowUp({ caseId, language }: { caseId: string; language: Language }) {
+  const copy = CASES_COPY[language]
+  const inputId = useId()
+  const [date, setDate] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(false)
+  const savingRef = useRef(false)
+
+  async function download(event: React.FormEvent) {
+    event.preventDefault()
+    if (!date || savingRef.current) return
+    savingRef.current = true
+    setSaving(true)
+    setError(false)
+    try {
+      await api.downloadCaseFollowUp(caseId, date, language)
+    } catch {
+      setError(true)
+    } finally {
+      savingRef.current = false
+      setSaving(false)
+    }
+  }
+
+  return (
+    <details className="case-follow-up">
+      <summary>
+        <CalendarDays size={16} aria-hidden="true" />
+        {copy.followUp}
+        <ChevronDown size={16} aria-hidden="true" className="case-follow-up-chevron" />
+      </summary>
+      <form onSubmit={download} className="case-follow-up-form">
+        <p id={inputId + '-help'}>{copy.followUpHelp}</p>
+        <label htmlFor={inputId}>{copy.followUpDate}</label>
+        <input id={inputId} type="date" required value={date} disabled={saving}
+          aria-describedby={inputId + '-help'}
+          onChange={event => { setDate(event.target.value); setError(false) }} />
+        <button type="submit" className="utility-button" disabled={saving || !date}>
+          {saving ? copy.savingCalendar : copy.downloadCalendar}
+        </button>
+        {error && <p className="utility-error" role="alert">{copy.calendarError}</p>}
+      </form>
+    </details>
+  )
+}
+
 export default function CasesPage({ language, standaloneCases, onNavigate, onOpenChat }: {
   language: Language
   standaloneCases: boolean
@@ -90,6 +136,7 @@ export default function CasesPage({ language, standaloneCases, onNavigate, onOpe
   const [createFailed, setCreateFailed] = useState(false)
   const mounted = useRef(false)
   const creationInFlight = useRef(false)
+  const caseDraft = useRef<{ id: string; caseId?: string } | null>(null)
 
   useEffect(() => {
     mounted.current = true
@@ -116,8 +163,12 @@ export default function CasesPage({ language, standaloneCases, onNavigate, onOpe
     creationInFlight.current = true
     setStarting(true)
     try {
-      const chat = await api.create(language, caseId)
+      if (!caseDraft.current || caseDraft.current.caseId !== caseId) {
+        caseDraft.current = { id: crypto.randomUUID(), caseId }
+      }
+      const chat = await api.create(language, caseId, caseDraft.current.id)
       if (!chat.id || (caseId && chat.case_id !== caseId)) throw new Error('Unexpected chat receipt')
+      caseDraft.current = null
       if (mounted.current) onOpenChat(chat.id)
     } catch {
       if (mounted.current) setCreateFailed(true)
@@ -209,6 +260,7 @@ export default function CasesPage({ language, standaloneCases, onNavigate, onOpe
                       </button>
                     ) : <p>{copy.noChat}</p>}
                   </div>
+                  {standaloneCases && isOpen && <CaseFollowUp caseId={row.id} language={language} />}
                 </li>
               )
             })}
