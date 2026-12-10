@@ -2,6 +2,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { afterAll,beforeAll,expect,it } from 'vitest'
 import repair from '../../supabase/operations/agent-runtime-repair.sql?raw'
+import createConversationOnce from '../../supabase/migrations/20261210053331_create_conversation_once.sql?raw'
 import { defaultCaseMemory } from '../../supabase/functions/nyay-api/contracts.ts'
 import { DEFAULT_RUNTIME,callReserve,runReserve } from '../../supabase/functions/nyay-api/runtime-config.ts'
 
@@ -20,6 +21,7 @@ beforeAll(async()=>{
  for(const path of Object.keys(migrations).sort())await db.exec(migrations[path])
  await db.exec(`create table public.nyay_private_files(id uuid primary key default gen_random_uuid(),owner_id uuid not null,case_id uuid,bucket_id text,storage_path text,purpose text,filename text,mime_type text,byte_length integer,sha256 text,metadata jsonb,created_at timestamptz default now());alter table public.nyay_case_documents add column storage_bucket text,add column storage_path text,add column storage_uploaded_at timestamptz;`)
  await db.exec(repair.split('-- HOSTED SCHEDULER:')[0])
+ await db.exec(createConversationOnce)
  caseId=(await sql('insert into nyay_cases(owner_id) values($1) returning id',[owner]))[0].id
  chat=(await sql('insert into nyay_conversations(owner_id,case_id) values($1,$2) returning id',[owner,caseId]))[0].id
  file=(await sql("insert into nyay_private_files(owner_id,case_id,bucket_id,storage_path,purpose,filename,mime_type,byte_length,metadata) values($1::uuid,$2,'nyay-case-evidence',$1::text||'/invoice.txt','case_evidence','invoice.txt','text/plain',16,'{\"kind\":\"agent_document_original\"}') returning id",[owner,caseId]))[0].id
@@ -106,4 +108,25 @@ it('accepts today in India after local midnight while retaining the future-date 
  expect(result.incident_date).toBe(today)
  const tomorrow=(await sql("select ((clock_timestamp() at time zone 'Asia/Kolkata')::date+1)::text tomorrow"))[0].tomorrow
  expect(await rpc('nyay_confirm_turn_context',{p_id:work.execution_id,p_token:work.lease_token,p_version:result.version,p_date:tomorrow})).toBeNull()
+})
+
+
+it('reuses a draft ID, creates one case, and keeps existing chats and cases owner-scoped', async () => {
+ const draft='33333333-3333-4333-8333-333333333333'
+ const args={p_owner:owner,p_chat:draft,p_language:'hi',p_case:null}
+ const [{count:before}]=await sql<{count:number}>('select count(*)::int count from nyay_cases where owner_id=$1',[owner])
+ const first=await rpc('nyay_create_conversation_once',args)
+ const retry=await rpc('nyay_create_conversation_once',args)
+ expect(retry).toEqual(first)
+ expect(first.id).toBe(draft)
+ expect(first.case_id).not.toBe(caseId)
+ expect(await sql('select count(*)::int count from nyay_cases where owner_id=$1',[owner])).toEqual([{count:before+1}])
+ await expect(rpc('nyay_create_conversation_once',{...args,p_owner:other})).rejects.toThrow('Case not found')
+ await expect(rpc('nyay_create_conversation_once',{...args,p_owner:other,p_chat:'44444444-4444-4444-8444-444444444444',p_case:caseId})).rejects.toThrow('Case not found')
+ expect(await sql('select count(*)::int count from nyay_cases where owner_id=$1',[other])).toEqual([{count:0}])
+ const grants=await sql<{client_access:boolean;anonymous_access:boolean;edge_access:boolean}>(
+   'select has_function_privilege($1, $4, $5) client_access, has_function_privilege($2, $4, $5) anonymous_access, has_function_privilege($3, $4, $5) edge_access',
+   ['authenticated','anon','service_role','public.nyay_create_conversation_once(uuid,uuid,text,uuid)','execute'],
+ )
+ expect(grants).toEqual([{client_access:false,anonymous_access:false,edge_access:true}])
 })

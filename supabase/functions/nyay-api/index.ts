@@ -43,6 +43,11 @@ function deriveCaseTitleFromQuery(rawQuery: string, maxLength = 52): string {
   return `${cut.replace(/[,;:\-–—]+$/, '').trim()}…`
 }
 
+const checked = <T>(response: {data:T; error:unknown}):T => {
+  if (response.error) throw new Error('Database operation failed')
+  return response.data
+}
+
 function inferLocationFromQueryText(text: string): { city?: string; district?: string; state?: string; source: 'inferred_from_text' } | null {
   const q = (text || '').toLowerCase()
   const upCities: ReadonlyArray<[RegExp, string]> = [
@@ -128,32 +133,16 @@ function createSupabaseDatabaseAdapter(supabaseUrl: string, serviceRoleKey: stri
       }
     },
 
-    async createConversation(ownerId: string, language: Language, caseId?: string | null) {
-      let cid = caseId
-      if (!cid) {
-        const { data: createdCase, error: caseErr } = await admin
-          .from('nyay_cases')
-          .insert({ owner_id: ownerId })
-          .select('*')
-          .single()
-        if (caseErr || !createdCase) throw new Error(caseErr?.message || 'Failed to create case')
-        cid = createdCase.id
-      } else {
-        const { data: foundCase } = await admin
-          .from('nyay_cases')
-          .select('id')
-          .eq('id', cid)
-          .eq('owner_id', ownerId)
-          .maybeSingle()
-        if (!foundCase) throw new Error('Case not found')
-      }
-      const { data: conv, error } = await admin
-        .from('nyay_conversations')
-        .insert({ case_id: cid, owner_id: ownerId, language })
-        .select('*')
-        .single()
-      if (error || !conv) throw new Error(error?.message || 'Failed to create conversation')
-      return conv
+    async createConversation(ownerId: string, language: Language, caseId?: string | null, draftId?: string) {
+      const { data, error } = await admin.rpc('nyay_create_conversation_once', {
+        p_owner: ownerId,
+        p_chat: draftId ?? crypto.randomUUID(),
+        p_language: language,
+        p_case: caseId ?? null,
+      })
+      if (error?.code === 'P0002') return null
+      if (error || !data) throw new Error('Could not create conversation')
+      return data
     },
 
     async listCases(ownerId: string) {
@@ -178,7 +167,7 @@ function createSupabaseDatabaseAdapter(supabaseUrl: string, serviceRoleKey: stri
     async listConversations(ownerId: string, caseId?: string | null) {
       let q = admin.from('nyay_conversations').select('*').eq('owner_id', ownerId)
       if (caseId) q = q.eq('case_id', caseId)
-      const { data } = await q.order('updated_at', { ascending: false })
+      const data = checked(await q.order('updated_at', { ascending: false }))
       const rows = (data || []) as Array<Record<string, unknown>>
       if (rows.length === 0) return rows
       const convIds = rows.map(r => String(r.id))
@@ -223,13 +212,12 @@ function createSupabaseDatabaseAdapter(supabaseUrl: string, serviceRoleKey: stri
     },
 
     async getConversation(ownerId: string, conversationId: string) {
-      const { data } = await admin
+      return checked(await admin
         .from('nyay_conversations')
         .select('*')
         .eq('id', conversationId)
         .eq('owner_id', ownerId)
-        .maybeSingle()
-      return data || null
+        .maybeSingle())
     },
 
     async renameConversation(ownerId: string, conversationId: string, title: string) {
@@ -243,13 +231,13 @@ function createSupabaseDatabaseAdapter(supabaseUrl: string, serviceRoleKey: stri
     },
 
     async deleteConversation(ownerId: string, conversationId: string) {
-      const { data } = await admin
+      const rows = checked(await admin
         .from('nyay_conversations')
         .delete()
         .eq('id', conversationId)
         .eq('owner_id', ownerId)
-        .select('id')
-      return Boolean(data && data.length > 0)
+        .select('id'))
+      return Boolean(rows?.length)
     },
 
     async loadCaseMemory(ownerId: string, caseId: string) {
@@ -611,6 +599,7 @@ function createSupabaseDatabaseAdapter(supabaseUrl: string, serviceRoleKey: stri
           ? (String(convSnap.language) as Language)
           : 'en'
       const created = await this.createConversation(ownerId, lang, null)
+      if (!created) throw new Error('Could not restore chat')
       const caseId = String(created.case_id)
       const memSnap = (snapshot.case_memory || {}) as CaseMemoryModel
       await admin.from('nyay_case_memory').upsert(
@@ -1130,10 +1119,6 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
       ...init, signal: init?.signal ? AbortSignal.any([init.signal,AbortSignal.timeout(4_000)]) : AbortSignal.timeout(4_000),
     })},
   })
-  const checked = <T>(response: {data:T; error:unknown}):T => {
-    if (response.error) throw new Error('Database operation failed')
-    return response.data
-  }
   const embeddingUrl = Deno.env.get('NYAY_LEGAL_EMBEDDING_URL') || ''
   const embeddingKey = Deno.env.get('NYAY_LEGAL_EMBEDDING_KEY') || ''
   const openAiEmbeddingKey = Deno.env.get('OPENAI_EMBEDDING_API_KEY') || serverOpenAiKey || ''
@@ -1209,66 +1194,6 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
     retrieve,
     authenticate:db.authenticate,
     authenticateWorker:async token=>Boolean(checked(await admin.rpc('nyay_worker_authorized',{p_token:token}))),
-    fastStream: {
-      db,
-      retrieve,
-      inferLocation: inferLocationFromQueryText,
-      async lookupAuthorities(query, location, region) {
-        const authCategory = inferAuthorityCategoryFromText(query)
-        const authRows = (await admin.rpc('legal_lookup_authorities', {
-          p_category: authCategory,
-          p_state: location?.state || region || null,
-          p_district: location?.district || location?.city || null,
-          p_limit: 4,
-        }).then(r => (r.error ? [] : (r.data || []))).catch(() => [])) as Array<Record<string, unknown>>
-        return authRows
-          .filter(a => typeof a.official_url === 'string' && String(a.official_url).startsWith('https://'))
-          .map(a => {
-            const phones = Array.isArray(a.phone_numbers) && a.phone_numbers.length
-              ? `Helpline: ${(a.phone_numbers as string[]).join(', ')}. `
-              : ''
-            const svcs = Array.isArray(a.services) && a.services.length
-              ? `Services: ${(a.services as string[]).join('; ')}. `
-              : ''
-            const offline = a.offline_channel ? `Offline channel: ${String(a.offline_channel)}. ` : ''
-            return {
-              passageId: String(a.authority_id),
-              documentId: 'verified-legal-authorities-v2',
-              title: String(a.name || 'Verified Official Authority'),
-              text: `${phones}${svcs}${offline}Official portal: ${String(a.official_url)}. Jurisdiction: ${String(a.jurisdiction || a.state || 'India')}.`.slice(0, 2800),
-              locator: String(a.district ? `${a.state} — ${a.district}` : (a.state || 'India')),
-              officialUrl: String(a.official_url),
-              authority: String(a.name || 'Official Authority'),
-              region: String(a.state || 'India'),
-              validFrom: '2026-01-01',
-              validUntil: null,
-              dateIndependent: true,
-              version: 'v2.0',
-              acquiredAt: String(a.last_verified_at || new Date().toISOString()),
-              reviewState: 'approved' as const,
-              limitations: ['Verified official portal/helpline; confirm local police station/court jurisdiction based on where the incident occurred.'],
-              relatedPassageIds: [],
-            }
-          })
-      },
-      async autoTitle(owner, chat, content) {
-        const { data } = await admin
-          .from('nyay_conversations')
-          .select('title')
-          .eq('id', chat)
-          .eq('owner_id', owner)
-          .maybeSingle()
-        const currentTitle = String(data?.title || '')
-        if (DEFAULT_CASE_TITLES.has(currentTitle.trim().toLowerCase())) {
-          const derived = deriveCaseTitleFromQuery(content)
-          await admin
-            .from('nyay_conversations')
-            .update({ title: derived, updated_at: new Date().toISOString() })
-            .eq('id', chat)
-            .eq('owner_id', owner)
-        }
-      },
-    },
     async autoTitle(owner, chat, content) {
       const { data } = await admin
         .from('nyay_conversations')

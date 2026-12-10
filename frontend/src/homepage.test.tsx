@@ -37,14 +37,14 @@ it('starts with Liquid Glass welcome composer and Bento topic cards, then collap
   expect(draft).toHaveValue('नमस्ते\nFIR क्या होती है और अगर पुलिस FIR दर्ज करने से मना करे तो क्या करें?')
   expect(stream).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'भेजें' }))
-  expect(stream).toHaveBeenCalledWith('home', 'नमस्ते\nFIR क्या होती है और अगर पुलिस FIR दर्ज करने से मना करे तो क्या करें?', 'hi', expect.any(String), [], expect.any(Function))
+  expect(stream).toHaveBeenCalledWith('home', 'नमस्ते\nFIR क्या होती है और अगर पुलिस FIR दर्ज करने से मना करे तो क्या करें?', 'hi', expect.any(String), [], expect.any(Function), 0, null, expect.any(AbortSignal))
   expect(mic().closest('.composer')).not.toBeNull()
   expect(screen.queryByRole('heading',{name:'अपना विषय चुनें'})).not.toBeInTheDocument()
   expect(view.container.querySelectorAll('.mic-button')).toHaveLength(1)
   await act(async()=>finish())
   fireEvent.click(screen.getAllByRole('button',{name:/नया सवाल पूछें|New chat/})[0])
-  await waitFor(()=>expect(create).toHaveBeenCalledWith('hi'))
   await waitFor(()=>expect(mic().closest('.welcome-composer')).not.toBeNull())
+  expect(create).not.toHaveBeenCalled()
 })
 
 it('retries the requested chat after a failed restore without creating another chat', async () => {

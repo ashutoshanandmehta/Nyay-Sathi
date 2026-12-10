@@ -126,6 +126,12 @@ export default function AccountPage({
           <PageLanguage id="account-language" language={language} onLanguageChange={onLanguageChange} withDescription />
         </section>
       </div>
+      {identity.kind === 'signed-in' && (
+        <section className="utility-card utility-chats" aria-labelledby="account-connections-heading">
+          <h2 id="account-connections-heading">{copy.connectedApps}</h2>
+          <p>{copy.connectedAppsUnavailable}</p>
+        </section>
+      )}
       <section className="utility-card utility-chats" aria-labelledby="account-chats-heading">
         <span className="utility-icon"><MessageSquare size={20} aria-hidden="true" /></span>
         <h2 id="account-chats-heading">{copy.chats}</h2>

@@ -89,7 +89,7 @@ export interface AdmitTurnResult {
 
 export interface DatabasePort {
   authenticate(token: string | null): Promise<AuthenticatedUser | null>
-  createConversation(ownerId: string, language: Language, caseId?: string | null): Promise<Record<string, unknown>>
+  createConversation(ownerId: string, language: Language, caseId?: string | null, draftId?: string): Promise<Record<string, unknown> | null>
   listCases(ownerId: string): Promise<Array<Record<string, unknown>>>
   getCase(ownerId: string, caseId: string): Promise<Record<string, unknown> | null>
   listConversations(ownerId: string, caseId?: string | null): Promise<Array<Record<string, unknown>>>
@@ -1470,6 +1470,8 @@ export function createNyayApiHandler(deps: {
       })
     }
 
+    const chatUuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+
     // Conversations endpoints (/api/conversations)
     if (req.method === 'GET' && path === '/api/conversations') {
       const caseId = url.searchParams.get('case_id')
@@ -1477,17 +1479,20 @@ export function createNyayApiHandler(deps: {
     }
 
     if (req.method === 'POST' && path === '/api/conversations') {
-      const body = (await req.json().catch(() => ({}))) as { language?: Language; case_id?: string }
+      const body = await req.json().catch(() => null) as { language?: Language; case_id?: unknown; draft_id?: unknown } | null
+      if (!body || (body.case_id != null && (typeof body.case_id !== 'string' || !chatUuid.test(body.case_id))) ||
+          (body.draft_id != null && (typeof body.draft_id !== 'string' || !chatUuid.test(body.draft_id)))) {
+        return json(req, traceId, { code: 'invalid_input' }, 422)
+      }
       const lang: Language = body.language && ['en', 'hi', 'hinglish'].includes(body.language) ? body.language : 'en'
       try {
-        const created = await deps.db.createConversation(ownerId, lang, body.case_id || null)
-        return json(req, traceId, created, 200)
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (msg.includes('Case not found')) {
-          return json(req, traceId, { detail: 'Case not found' }, 404)
-        }
-        return json(req, traceId, { detail: msg }, 400)
+        const created = await deps.db.createConversation(
+          ownerId, lang, typeof body.case_id === 'string' ? body.case_id : null,
+          typeof body.draft_id === 'string' ? body.draft_id : undefined,
+        )
+        return created ? json(req, traceId, created) : json(req, traceId, { code: 'not_found' }, 404)
+      } catch {
+        return json(req, traceId, { code: 'service_unavailable' }, 503)
       }
     }
 
@@ -1514,6 +1519,7 @@ export function createNyayApiHandler(deps: {
     const convMatch = path.match(/^\/api\/conversations\/([^/]+)$/)
     if (convMatch) {
       const conversationId = convMatch[1]
+      if (!chatUuid.test(conversationId)) return json(req, traceId, { code: 'not_found' }, 404)
       if (req.method === 'GET') {
         const conv = await deps.db.getConversation(ownerId, conversationId)
         if (!conv) return json(req, traceId, { detail: 'Conversation not found' }, 404)
@@ -1577,11 +1583,7 @@ export function createNyayApiHandler(deps: {
       if (req.method === 'DELETE') {
         const ok = await deps.db.deleteConversation(ownerId, conversationId)
         if (!ok) return json(req, traceId, { detail: 'Conversation not found' }, 404)
-        return json(req, traceId, {
-          deleted: true,
-          cryptographic_key_destroyed: true,
-          physical_purge_scheduled: true,
-        })
+        return json(req, traceId, { deleted: true })
       }
     }
 

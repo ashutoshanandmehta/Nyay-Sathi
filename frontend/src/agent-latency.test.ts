@@ -64,3 +64,19 @@ it('passes the previous assistant question and remedy but never promotes unknown
  expect(input.evidence.current_source).toBeUndefined()
  expect(work.checkpoint.evidence).toEqual([])
 })
+
+
+it('routes the streaming endpoint through the metered durable admission contract', async () => {
+ const rpc=vi.fn(async()=>({execution_id:'execution',status:'queued'}))
+ const handle=createResumableHandler({rpc:rpc as any,provider,key:'fixture',scheduleSecret:'',webhookSecret:'',
+  authenticate:async()=>({id:'owner'}),read:async()=>null,events:async()=>[],
+  retrieve:async()=>({passages:[],limitations:[]}),prepare:async()=>context()},
+  async()=>new Response(null,{status:204}))
+ const response=await handle(new Request('http://localhost/api/conversations/11111111-1111-4111-8111-111111111111/turns/stream',{
+  method:'POST',headers:{Authorization:'Bearer fixture','Content-Type':'application/json'},
+  body:JSON.stringify({content:'Could this refund procedure apply?',language:'en',request_id:'request-fixture',attachment_ids:[]}),
+ }))
+ expect(response.status).toBe(202)
+ expect(rpc).toHaveBeenCalledWith('nyay_resume_admit',expect.objectContaining({p_owner:'owner',p_reserve:expect.any(Number)}))
+ expect(provider.submit).not.toHaveBeenCalled()
+})

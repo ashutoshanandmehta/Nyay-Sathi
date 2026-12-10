@@ -120,8 +120,10 @@ function BlockCard({
   onOpenCase,
   sources,
   onSources,
+  showTitle = true,
 }:{
   block:ResolutionBlock
+  showTitle?: boolean
   onOpenCase?:()=>void
   sources?:Source[]
   onSources:(s:Source[], focus?:number)=>void
@@ -140,7 +142,7 @@ function BlockCard({
 
   return (
     <section className={`res-block res-block-${block.block_type}`} data-block-type={block.block_type}>
-      <div className="res-block-head">
+      {showTitle && <div className="res-block-head">
         <div className="res-block-type-chip" style={{ color: blockMeta.colorVar }}>
           <BlockIcon size={16} aria-hidden="true" />
           <strong>{block.title}</strong>
@@ -149,7 +151,7 @@ function BlockCard({
           <GroundingIcon size={12} aria-hidden="true" />
           <span>{groundingMeta.label}</span>
         </span>
-      </div>
+      </div>}
       {block.block_type === 'document' ? (
         <div className="res-document-box">
           {block.document_title && <div className="res-document-title"><strong>{block.document_title}</strong></div>}
@@ -258,11 +260,11 @@ export default function MessageView({
                   )}
                   <span>
                     {isStreaming && !answerText
-                      ? (usedWebSearch ? 'Searching live official web sources…' : 'Thinking…')
+                      ? (usedWebSearch ? 'Searching the web…' : 'Thinking…')
                       : usedWebSearch && thinkingSummary
-                        ? 'Reasoned & checked live web sources'
+                        ? 'Web search and response summary'
                         : usedWebSearch
-                          ? 'Checked live web sources'
+                          ? 'Web search used'
                           : 'Reasoning'}
                   </span>
                   {thinkingSummary && (
@@ -286,10 +288,17 @@ export default function MessageView({
                 <p>{item.text}</p>
               </div>
             ))}
-            {!isStreaming && visibleBlocks?.length ? (
+            {visibleBlocks?.length ? (
               <div className="response-blocks">
                 {visibleBlocks.map(block => (
-                  <BlockCard key={block.block_id} block={block} sources={message.metadata?.sources} onSources={onSources} onOpenCase={onOpenCase} />
+                  block.block_type === 'alternatives' ? (
+                    <details key={block.block_id} className="response-more">
+                      <summary>{block.title}</summary>
+                      <BlockCard block={block} sources={message.metadata?.sources} onSources={onSources} onOpenCase={onOpenCase} showTitle={false} />
+                    </details>
+                  ) : (
+                    <BlockCard key={block.block_id} block={block} sources={message.metadata?.sources} onSources={onSources} onOpenCase={onOpenCase} />
+                  )
                 ))}
               </div>
             ) : (

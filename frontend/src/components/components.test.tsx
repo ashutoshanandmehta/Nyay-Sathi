@@ -19,7 +19,7 @@ describe('chat interface',()=>{
   it('renders collapsible OpenAI reasoning and live web search disclosure when present',()=>{
     cleanup()
     render(<MessageView message={{id:'think1',role:'assistant',content:'Latest RBI rule explained.',created_at:'',status:'complete',metadata:{thinking_summary:'Checking whether 2026 RBI circular applies to UPI disputes.',used_web_search:true}}} onSources={()=>{}}/>)
-    const toggle=screen.getByRole('button',{name:/Reasoned & checked live web sources/})
+    const toggle=screen.getByRole('button',{name:/Web search and response summary/})
     expect(toggle).toHaveAttribute('aria-expanded','false')
     expect(screen.queryByText(/2026 RBI circular/)).toBeNull()
     fireEvent.click(toggle)
@@ -363,7 +363,7 @@ describe('sidebar case actions',()=>{
     vi.spyOn(api,'bootstrap').mockResolvedValue({ai_configured:true,devspace_enabled:true,privacy_notice:'',disclaimer:''})
     vi.spyOn(api,'list').mockImplementation(async()=>remaining)
     const detail=vi.spyOn(api,'detail').mockImplementation(async id=>detailFor(id) as never)
-    vi.spyOn(api,'remove').mockImplementation(async id=>{remaining=remaining.filter(c=>c.id!==id);return {}})
+    vi.spyOn(api,'remove').mockImplementation(async id=>{remaining=remaining.filter(c=>c.id!==id);return {deleted:true}})
     vi.spyOn(window,'confirm').mockReturnValue(true)
     render(<App/>)
     await waitFor(()=>expect(detail).toHaveBeenCalledWith('c1'))

@@ -41,7 +41,7 @@ import {
   shouldShowLocationChip,
   type CoarseUserLocation,
 } from './utils/locationPrompt'
-import type { Conversation, Detail, Language, Message, Source, SafetyMessage, StreamEvent } from './types'
+import type { Conversation, Detail, Language, Message, ResolutionBlock, Source, SafetyMessage, StreamEvent } from './types'
 
 function buildEmptyDetail(conversation: Conversation): Detail {
   return {
@@ -340,6 +340,7 @@ function ChatWorkspace({
   const [streamingThinking, setStreamingThinking] = useState('')
   const [streamingWebSearch, setStreamingWebSearch] = useState(false)
   const [streamingSources, setStreamingSources] = useState<Source[]>([])
+  const [streamingBlocks, setStreamingBlocks] = useState<ResolutionBlock[]>([])
   const [error, setError] = useState('')
   const [menu, setMenu] = useState(false)
   const pending = useRef<PendingTurn | null>(null)
@@ -356,8 +357,8 @@ function ChatWorkspace({
   const pendingCreations = useRef(new Map<string, Promise<Conversation>>())
   const deletedIds = useRef(new Set<string>())
   const deletingIds = useRef(new Set<string>())
-  const selection = useRef({ id: '', composer: 'init' })
-  const [composerKey, setComposerKey] = useState('init')
+  const [composerKey, setComposerKey] = useState(() => 'draft-' + crypto.randomUUID())
+  const selection = useRef({ id: '', composer: composerKey })
   const [userLocation, setUserLocation] = useState<CoarseUserLocation | null>(null)
   const [locating, setLocating] = useState(false)
   const [dismissedLocationChats, setDismissedLocationChats] = useState<Record<string, boolean>>({})
@@ -424,6 +425,14 @@ function ChatWorkspace({
       setStreamingWebSearch(true)
     } else if (event.type === 'sources' && Array.isArray(event.rich_sources)) {
       setStreamingSources(event.rich_sources)
+    } else if (event.type === 'answer_block' && event.block) {
+      const block = event.block
+      if (block.publication_status === 'approved' || block.publication_status === 'partial') {
+        setStreamingBlocks(previous => [
+          ...previous.filter(item => item.block_id !== block.block_id),
+          block,
+        ])
+      }
     } else if (event.type === 'safety' && event.content_id && event.text && event.request_id) {
       const item: SafetyMessage = {
         type: 'safety',
@@ -466,7 +475,7 @@ function ChatWorkspace({
     } else if (target && target !== selection.current.id) {
       void select(target)
     }
-  }, [visible, requestedChatId, deletedChatId])
+  }, [visible, requestedChatId])
 
   useEffect(() => {
     if (!visible || !followLatest.current) return
@@ -476,7 +485,7 @@ function ChatWorkspace({
       if (followLatest.current) viewport.scrollTop = viewport.scrollHeight
     })
     return () => cancelAnimationFrame(frame)
-  }, [visible, detail?.messages, streamingContent, streamingThinking, streamingChat])
+  }, [visible, detail?.messages, streamingContent, streamingThinking, streamingBlocks, streamingChat])
 
   function handleLanguageSelect(newLang: Language) {
     onLanguageChange(newLang)
@@ -566,7 +575,7 @@ function ChatWorkspace({
     let creation = pendingCreations.current.get(key)
     if (!creation) {
       const sequence = loadSequence.current
-      creation = api.create(chatLanguage).then(created => {
+      creation = api.create(chatLanguage, undefined, key.slice('draft-'.length)).then(created => {
         if (workspaceClosed.current) return created
         setItems(current => current.some(chat => chat.id === created.id) ? current : [created, ...current])
         if (selection.current.composer === key && loadSequence.current === sequence) {
@@ -612,6 +621,7 @@ function ChatWorkspace({
       setSidebar(false)
       setRestoreStatus('ready')
       onChatOpened(id)
+      if (d.messages.at(-1)?.role === 'user') void recoverRunningTurn(id, sequence)
     } catch (error) {
       if (!current()) return
       if (error instanceof SafeAppError && error.code === 'not_found') {
@@ -625,7 +635,7 @@ function ChatWorkspace({
   }
 
   function startTurn() {
-    if (turnInFlight.current || restoreStatus === 'loading') return null
+    if (turnInFlight.current) return null
     const turn = { conversationId: selection.current.id, controller: new AbortController() }
     turnInFlight.current = turn
     followLatest.current = true
@@ -635,6 +645,7 @@ function ChatWorkspace({
     setStreamingThinking('')
     setStreamingWebSearch(false)
     setStreamingSources([])
+    setStreamingBlocks([])
     setError('')
     return turn
   }
@@ -648,6 +659,35 @@ function ChatWorkspace({
     setStreamingThinking('')
     setStreamingWebSearch(false)
     setStreamingSources([])
+    setStreamingBlocks([])
+  }
+
+  async function recoverRunningTurn(id: string, sequence: number) {
+    if (turnInFlight.current) return
+    let turn: ActiveTurn | null = null
+    try {
+      const saved = await api.activeTurn(id)
+      if (!saved || workspaceClosed.current || loadSequence.current !== sequence || selection.current.id !== id) return
+      turn = startTurn()
+      if (!turn) return
+      setStreamingChat(id)
+      await api.resumeTurn(id, saved.request_id, event => {
+        if (turn?.controller.signal.aborted || workspaceClosed.current) return
+        if (event.type !== 'safety' || selection.current.id === id) onStreamEvent(event)
+      }, 0, false, turn.controller.signal)
+      if (turn.controller.signal.aborted || workspaceClosed.current) return
+      const result = await api.detail(id)
+      if (turn.controller.signal.aborted || workspaceClosed.current) return
+      setDetail(current => current?.conversation.id === id ? result : current)
+      if (selection.current.id === id) setAnswerReady(true)
+    } catch (error) {
+      if (turn && !turn.controller.signal.aborted && !workspaceClosed.current && selection.current.id === id) {
+        if (error instanceof SafeAppError && error.code === 'not_found') forgetChat(id)
+        else setError(getSafeErrorMessage(error, language, 'turn_failed'))
+      }
+    } finally {
+      if (turn) finishTurn(turn)
+    }
   }
 
   async function deliverTurn(turn: ActiveTurn, request: PendingTurn, derivedTitle?: string | null) {
@@ -689,12 +729,13 @@ function ChatWorkspace({
   }
 
   async function send(text: string, files: string[] = [], locationOverride?: CoarseUserLocation | null) {
+    if (restoreStatus === 'loading') return false
     const turn = startTurn()
     if (!turn) return false
     const key = selection.current.composer
     const activeLang = languageChosen ? language : detectLanguage(text) ?? language
     try {
-      const cid = await ensureConversation(key, activeLang)
+      const cid = selection.current.id || await ensureConversation(key, activeLang)
       if (turn.controller.signal.aborted || deletedIds.current.has(cid)) return false
       turn.conversationId = cid
       const prior = pending.current
@@ -748,11 +789,18 @@ function ChatWorkspace({
   async function deleteCase(id: string) {
     if (deletingIds.current.has(id) || !confirm(ACCOUNT_HELP_COPY[language].confirmRemove)) return
     deletingIds.current.add(id)
+    const selectionAtRequest = loadSequence.current
     try {
       await api.remove(id)
       if (!workspaceClosed.current) {
+        const index = items.findIndex(chat => chat.id === id)
+        const available = items.filter(chat => chat.id !== id && !deletedIds.current.has(chat.id))
+        const next = selection.current.id === id && loadSequence.current === selectionAtRequest
+          ? available[index] ?? available[index - 1]
+          : undefined
         forgetChat(id)
         onChatDeleted(id)
+        if (next) await select(next.id)
       }
     } catch (error) {
       if (error instanceof SafeAppError && error.code === 'not_found') forgetChat(id)
@@ -806,7 +854,7 @@ function ChatWorkspace({
   )
 
   const activeStream = sending && streamingChat === active
-  const liveStreamingMessage: Message | null = activeStream && (streamingContent || streamingThinking || streamingWebSearch)
+  const liveStreamingMessage: Message | null = activeStream && (streamingContent || streamingThinking || streamingWebSearch || streamingBlocks.length)
     ? {
         id: 'streaming-assistant',
         role: 'assistant',
@@ -815,6 +863,7 @@ function ChatWorkspace({
         created_at: new Date().toISOString(),
         metadata: {
           sources: streamingSources,
+          resolution_blocks: streamingBlocks,
           ...(streamingThinking ? { thinking_summary: streamingThinking } : {}),
           ...(streamingWebSearch ? { used_web_search: true } : {}),
         },
@@ -1034,7 +1083,7 @@ function ChatWorkspace({
                 )
               })()}
 
-              {activeStream && !streamingContent && !streamingThinking && !streamingWebSearch && (
+              {activeStream && !streamingContent && !streamingThinking && !streamingWebSearch && !streamingBlocks.length && (
                 <div className="thinking ns-calm-pulse" role="status">
                   <span className="thinking-pulse-track" aria-hidden="true">
                     <span className="thinking-dot" />

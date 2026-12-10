@@ -174,7 +174,7 @@ it('retains an unsent chat draft when navigating and keeps the chosen language f
   expect(draft).toHaveValue('I returned a purchase and need a refund.')
   fireEvent.click(screen.getByRole('button', { name: 'Bhejein' }))
   expect(streamTurn).toHaveBeenCalledWith(
-    conversation.id, 'I returned a purchase and need a refund.', 'hinglish', expect.any(String), [], expect.any(Function),
+    conversation.id, 'I returned a purchase and need a refund.', 'hinglish', expect.any(String), [], expect.any(Function), 0, null, expect.any(AbortSignal),
   )
   await waitFor(() => expect(draft).toBeEnabled())
   expect(localStorage.getItem('nyay_preferred_language')).toBe('hinglish')

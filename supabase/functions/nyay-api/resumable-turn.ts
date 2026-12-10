@@ -137,9 +137,8 @@ function publication(state:TurnCheckpoint, candidate:AgentAnswer, review?:AgentR
   const registry=evidenceRegistry(state)
   const hasReview=Boolean(review)
   const verified=hasReview && review!.cross_block_coherent===true && review!.primary_question_answered && review!.next_action_useful
-  // Fast MVP publication: when semantic review was performed, apply its verdicts;
-  // otherwise accept all non-blocked claims so valid legal explanations (e.g. "what is FIR?")
-  // are never wiped out into a generic refusal.
+  // Without a coherent review, publish only mechanically accepted intake,
+  // practical precautions and facts reported by the user.
   const accepted: Record<string, string> = verified
     ? propagateDependencies(candidate,applyReviewVerdicts(review!,state.pending || [],candidate,registry))
     : Object.fromEntries(

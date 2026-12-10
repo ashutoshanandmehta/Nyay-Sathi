@@ -85,7 +85,8 @@ async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
   let response: Response
   try {
     response = await apiFetch(url, { ...init, headers, credentials: 'include' })
-  } catch {
+  } catch (error) {
+    if (error instanceof SafeAppError) throw error
     throw new SafeAppError('network_error')
   }
   if (!response.ok) {
@@ -195,7 +196,14 @@ export const api = {
   knowledgeBase: () => call<KnowledgeBase>('/api/system/knowledge-base'),
   agentWorkflow: () => call<AgentWorkflow>('/api/system/agent-workflow'),
   list: () => call<Conversation[]>('/api/conversations'),
-  create: (language: Language, caseId?: string) => call<Conversation>('/api/conversations', {method:'POST', body:JSON.stringify(caseId ? {language, case_id: caseId} : {language})}),
+  create: (language: Language, caseId?: string, draftId?: string) => call<Conversation>('/api/conversations', {
+    method: 'POST',
+    body: JSON.stringify({
+      language,
+      ...(caseId ? { case_id: caseId } : {}),
+      ...(draftId && backendConfig().mode === 'supabase' ? { draft_id: draftId } : {}),
+    }),
+  }),
   detail: (id: string) => call<Detail>(`/api/conversations/${id}`),
   rename: (id: string, title: string) => call(`/api/conversations/${id}`, {method:'PATCH', body:JSON.stringify({title})}),
   remove: async (id: string) => {

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient, type SupportedStorage } from '@supabase/supabase-js'
+import { SafeAppError } from './errors'
 
 export interface NativeSecureStorageBridge {
   getItem(key: string): Promise<string | null> | string | null
@@ -54,7 +55,6 @@ export const secureAuthStorage: SupportedStorage = {
 }
 
 let client: SupabaseClient | undefined
-let initializing: Promise<string> | undefined
 
 export function getSupabaseClient(url: string, key: string): SupabaseClient {
   client ||= createClient(url, key, {
@@ -70,25 +70,9 @@ export function getSupabaseClient(url: string, key: string): SupabaseClient {
 }
 
 export async function supabaseAccessToken(url: string, key: string): Promise<string> {
-  const sb = getSupabaseClient(url, key)
-  // Bootstrap/list can run together. Create only one guest identity per install.
-  if (!initializing) {
-    initializing = (async () => {
-      const { data, error } = await sb.auth.getSession()
-      if (error) throw new Error('Could not restore your session. Please retry.')
-      if (data.session) return data.session.access_token
-      const signed = await sb.auth.signInAnonymously()
-      if (signed.error || !signed.data.session) {
-        throw new Error('Could not start your session. Check that anonymous sign-in is enabled.')
-      }
-      return signed.data.session.access_token
-    })()
-  }
-  try {
-    return await initializing
-  } finally {
-    initializing = undefined
-  }
+  const { data, error } = await getSupabaseClient(url, key).auth.getSession()
+  if (error || !data.session || data.session.user.is_anonymous) throw new SafeAppError('auth_required')
+  return data.session.access_token
 }
 
 /**
@@ -126,6 +110,5 @@ export async function upgradeGuestAccount(
 
 export function resetSupabaseSessionForTesting(): void {
   client = undefined
-  initializing = undefined
   memoryFallback.clear()
 }
