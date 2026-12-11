@@ -259,7 +259,7 @@ export interface MechanicalCheckResult {
   pending: string[]
 }
 
-export function mechanicalChecks(answer: AgentAnswer, registry: EvidenceRegistry): MechanicalCheckResult {
+export function mechanicalChecks(answer: AgentAnswer, registry: EvidenceRegistry, standalonePublic = false): MechanicalCheckResult {
   const blocked: Record<string, string> = {}
   const approved: Record<string, string> = {}
   const pending: string[] = []
@@ -273,6 +273,9 @@ export function mechanicalChecks(answer: AgentAnswer, registry: EvidenceRegistry
     let reason: string | null = null
     const needsLegalAuthority =
       claim.kind === 'legal' || claim.kind === 'procedure' || claim.grounding === 'verified_legal_source'
+    const publicFact = standalonePublic && claim.kind === 'factual' && claim.block_type === 'direct_answer' &&
+      claim.grounding === 'practical_precaution' && !claim.in_document && !needsSemanticReview(claim.text) &&
+      answer.tasks.some(task => task.task_id === claim.task_id && task.domain === 'general' && task.case_link === 'unrelated')
 
     if (eids.some(k => !(k in registry.entries))) {
       reason = 'unknown_evidence'
@@ -298,6 +301,7 @@ export function mechanicalChecks(answer: AgentAnswer, registry: EvidenceRegistry
       } else if (
         claim.kind !== 'question' &&
         eids.length === 0 &&
+        !publicFact &&
         !(
           claim.kind === 'practical' &&
           claim.grounding === 'practical_precaution' &&
@@ -804,6 +808,7 @@ export function assembleResolutionBlocks(options: {
   language: Language
   safetyMessages?: Array<Record<string, unknown>>
   urgentContinuation?: boolean
+  reviewedLayout?: boolean
 }): {
   content: string
   blocks: ResolutionBlock[]
@@ -818,7 +823,9 @@ export function assembleResolutionBlocks(options: {
     Boolean(options.urgentContinuation) ||
     (options.safetyMessages || []).some(m => isPhysicalLibertyCategory(m.category as string))
 
-  const order = isUrgent ? URGENT_BLOCK_ORDER : NON_URGENT_BLOCK_ORDER
+  const order = isUrgent ? URGENT_BLOCK_ORDER : [...new Set<BlockType>([
+    'direct_answer', ...(options.reviewedLayout ? answer.layout?.order ?? [] : []), ...NON_URGENT_BLOCK_ORDER,
+  ])]
 
   // If any in_document claim was rejected, withhold all document claims so no incomplete draft is saved/shown.
   const anyDocumentRejected = answer.claims.some(c => (c.in_document || c.kind === 'document') && !(c.claim_id in accepted))
@@ -932,6 +939,20 @@ export function assembleResolutionBlocks(options: {
           : 'practical_precaution'
 
     const joinedContent = renderedClaims.join('\n\n')
+    // A table must account for every approved cell and its original citation.
+    // Keep the complete prose fallback if a cell is missing or the shape is unsafe.
+    const comparison = options.reviewedLayout && btype === 'alternatives' ? answer.layout?.comparison : undefined
+    const cellIds = comparison?.flatMap(row => [row.option, row.details]) ?? []
+    const cells = new Map(claims.map((claim, i) => [claim.claim_id, renderedClaims[i]]))
+    const table = comparison && comparison.length >= 2 && cellIds.length === claims.length &&
+      new Set(cellIds).size === claims.length && cellIds.every(id => cells.has(id)) &&
+      new Set(claims.map(claim => claim.task_id)).size === 1
+      ? {
+          headers: ({ en: ['Option', 'What to consider'], hi: ['विकल्प', 'ध्यान देने योग्य बातें'],
+            hinglish: ['Option', 'Kya dhyaan rakhein'] } satisfies Record<Language, [string, string]>)[language],
+          rows: comparison.map(({ option, details }): [string, string] => [cells.get(option)!, cells.get(details)!]),
+        }
+      : undefined
     blocks.push({
       block_id: `block-${btype}`,
       block_type: btype,
@@ -944,6 +965,7 @@ export function assembleResolutionBlocks(options: {
       revision: 1,
       publication_status: 'approved',
       ...(docTitle ? { document_title: docTitle } : {}),
+      ...(table ? { table } : {}),
     })
   }
 

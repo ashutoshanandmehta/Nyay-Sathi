@@ -1,4 +1,5 @@
-import type { AgentWorkflow, CaseRecord, Conversation, Detail, DevspaceData, DevspaceSaveResult, DevspaceValue, DocumentAnalysis, DriveFolderInfo, DriveManifestRecord, EscalationBundle, GmailApproval, GmailDispatch, GmailEvidenceMessage, GoogleProviderConnection, KnowledgeBase, Language, PracticeScenario, PracticeSession, PracticeTurn, RoleplayChatResponse, RoleplaySetup, RoleplayStartResponse, StreamEvent, SubmissionAuditStep, UserActionItem, VerifiedContact } from './types'
+import type { AgentWorkflow, CaseRecord, Conversation, Detail, DevspaceData, DevspaceSaveResult, DevspaceValue, DocumentAnalysis, DriveFolderInfo, DriveManifestRecord, EscalationBundle, GmailApproval, GmailDispatch, GmailEvidenceMessage, GoogleProviderConnection, KnowledgeBase, Language, PracticeScenario, PracticeSession, PracticeTurn, RoleplayChatResponse, RoleplaySetup, RoleplayStartResponse, Source, StreamEvent, SubmissionAuditStep, UserActionItem, VerifiedContact } from './types'
+import type { ReplySubmission } from '../../supabase/functions/nyay-api/adaptive-contract'
 import { apiFetch } from './byok'
 import { backendConfig } from './backend'
 import { SafeAppError, mapHttpStatusToErrorCode } from './errors'
@@ -119,7 +120,7 @@ function sanitizeProgressPayload(raw: Partial<StreamEvent>): Partial<StreamEvent
   let stage = 'researching'
   if (APPROVED_PROGRESS_STAGES.has(rawStage)) {
     stage = rawStage
-  } else if (['saving', 'routing', 'context', 'intake', 'triage', 'checks'].includes(rawStage)) {
+  } else if (['accepted', 'saving', 'routing', 'context', 'intake', 'triage', 'checks'].includes(rawStage)) {
     stage = 'understanding'
   } else if (['review', 'assess_information', 'repair', 'revision', 'revise', 'applicability'].includes(rawStage)) {
     stage = 'verifying'
@@ -137,32 +138,55 @@ function sanitizeProgressPayload(raw: Partial<StreamEvent>): Partial<StreamEvent
   }
 }
 
-type ResumableStatus = {request_id:string; execution_id:string; status:string; error_detail?:{detail?:string}}
+type ResumableStatus = {request_id:string; execution_id:string; status:string; event_transport?:string; error_detail?:{detail?:string}}
 type ReplayEvent = {seq:number; kind:string; request_id:string; execution_id:string; payload:Partial<StreamEvent>}
+type ReplayPage = {turn:ResumableStatus;events:ReplayEvent[];sources?:Source[]}
 const turnPath = (chat:string, request:string) => `/api/conversations/${chat}/turns/${encodeURIComponent(request)}`
 
-async function followTurn(chat:string, request:string, progress:(event:StreamEvent)=>void, cursor=0,fastStart=false,signal?:AbortSignal) {
-  let failures=0
-  let reads=0
-  for (;;) {
-    if (signal?.aborted) throw new SafeAppError('request_failed')
-    const timeout = AbortSignal.timeout(10_000)
-    const readSignal = signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal ?? timeout
-    let page:{turn:ResumableStatus;events:ReplayEvent[]}
-    try {
-      page=await call(`${turnPath(chat,request)}/events?after_seq=${cursor}`,{signal:readSignal})
-      failures=0
-    } catch (error) {
-      if(signal?.aborted || ++failures>=5 || (error instanceof SafeAppError && error.code === 'not_found')) throw error
-      await new Promise(resolve=>setTimeout(resolve,1000*failures))
-      continue
+async function readTurnStream(path: string, apply: (page: ReplayPage) => boolean, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(19_000)
+  const readSignal = signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal ?? timeout
+  const response = await apiFetch(path, {credentials:'include',signal:readSignal})
+  if (response.status === 401 || response.status === 404) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
+  if (!response.ok || !response.headers.get('content-type')?.includes('application/x-ndjson') || !response.body) {
+    await response.body?.cancel()
+    return 'fallback'
+  }
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let received = false
+  let buffer = ''
+  try {
+    for (;;) {
+      const {done, value} = await reader.read()
+      if (done) return received && !buffer.trim() ? 'resume' : 'fallback'
+      buffer += decoder.decode(value, {stream:true})
+      if (buffer.length > 2_000_000) return 'fallback'
+      for (let newline = buffer.indexOf('\n'); newline >= 0; newline = buffer.indexOf('\n')) {
+        const frame = buffer.slice(0, newline)
+        buffer = buffer.slice(newline + 1)
+        if (!frame.trim()) continue
+        received = true
+        if (apply(JSON.parse(frame))) return 'complete'
+      }
     }
+  } finally {
+    await reader.cancel().catch(() => undefined)
+  }
+}
+
+async function followTurn(chat:string, request:string, progress:(event:StreamEvent)=>void, cursor=0,fastStart=false,signal?:AbortSignal,transport?:string) {
+  const eventsPath = () => `${turnPath(chat,request)}/events?after_seq=${cursor}`
+  const apply = (page: ReplayPage) => {
+    if (page.sources?.length) progress({stage:'sources',type:'sources',rich_sources:page.sources,request_id:request})
     for(const event of page.events) {
       if(event.seq<=cursor) continue
       cursor=event.seq
       if(event.kind==='progress') {
         const clean = sanitizeProgressPayload(event.payload || {})
-        progress({stage:clean.stage || 'researching',...clean,
+        progress({stage:clean.stage || 'researching',...clean,type:'progress',
+          question_form:event.payload?.question_form,
+          approved_text:event.payload?.approved_text,
           request_id:event.request_id,execution_id:event.execution_id,seq:event.seq})
       } else if(event.kind==='safety' || event.kind==='answer_block') {
         progress({stage:event.kind,...event.payload,
@@ -170,13 +194,45 @@ async function followTurn(chat:string, request:string, progress:(event:StreamEve
           request_id:event.request_id,execution_id:event.execution_id,seq:event.seq})
       }
     }
-    if(page.events.length===100) continue
-    if(page.turn.status==='completed') return
+    if(page.events.length===100) return false
+    if(page.turn.status==='completed') return true
     if(['interrupted','failed'].includes(page.turn.status)) {
       throw new SafeAppError('turn_failed')
     }
+    return false
+  }
+  // The event cursor belongs to the saved turn. Neither reconnects nor
+  // fallback reads submit a model request again.
+  while (transport === 'ndjson-v1' && !signal?.aborted) {
+    try {
+      const before = cursor
+      const result = await readTurnStream(eventsPath() + '&transport=ndjson-v1', apply, signal)
+      if (result === 'complete') return
+      if (result === 'fallback' || cursor === before) break
+    } catch (error) {
+      if (error instanceof SafeAppError && ['auth_required','not_found','turn_failed'].includes(error.code)) throw error
+      break
+    }
+  }
+  let failures=0
+  let reads=0
+  for (;;) {
+    if (signal?.aborted) throw new SafeAppError('request_failed')
+    const timeout = AbortSignal.timeout(10_000)
+    const readSignal = signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal ?? timeout
+    let page: ReplayPage
+    try {
+      page=await call(eventsPath(), {signal:readSignal})
+      failures=0
+    } catch (error) {
+      if(signal?.aborted || ++failures>=5 || (error instanceof SafeAppError && error.code === 'not_found')) throw error
+      await new Promise(resolve=>setTimeout(resolve,1000*failures))
+      continue
+    }
+    if (apply(page)) return
+    if (page.events.length === 100) continue
     reads++
-    await new Promise(resolve=>setTimeout(resolve,fastStart&&reads<4?250:1500))
+    await new Promise(resolve=>setTimeout(resolve,fastStart&&reads<4?300:reads<4?650:1500))
   }
 }
 
@@ -233,6 +289,7 @@ export const api = {
     afterSeq=0,
     userLocation?: { city?: string; district?: string; state?: string; source?: 'browser_geolocation' | 'manual' } | null,
     signal?: AbortSignal,
+    reply?: ReplySubmission,
   ) => {
     const turnBody = {
       content,
@@ -242,6 +299,7 @@ export const api = {
       ...(userLocation && (userLocation.city || userLocation.district || userLocation.state)
         ? { user_location: userLocation }
         : {}),
+      ...(reply ? { reply_submission: reply } : {}),
     }
     const query = afterSeq > 0 ? `?after_seq=${afterSeq}` : ''
     const response = await apiFetch(`/api/conversations/${id}/turns/stream${query}`, {method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(csrf()),...(afterSeq > 0 ? {'Last-Event-ID': String(afterSeq)} : {})},body:JSON.stringify(turnBody),signal})
@@ -249,7 +307,8 @@ export const api = {
       const contentType = response.headers.get('content-type') || ''
       if (response.status === 202 || contentType.includes('application/json')) {
         if (!response.ok) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
-        return followTurn(id, requestId, progress, afterSeq, content.trim().length <= 80 && attachmentIds.length === 0, signal)
+        const admitted = await response.json().catch(() => null)
+        return followTurn(id, requestId, progress, afterSeq, content.trim().length <= 80 && attachmentIds.length === 0, signal, admitted?.event_transport)
       }
     }
     if(!response.ok) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))

@@ -25,6 +25,7 @@ import { CasePanel, Drawer, Sources } from './components/Drawer'
 import HelpPage from './components/HelpPage'
 import LanguageIntroModal from './components/LanguageIntroModal'
 import MessageView from './components/MessageView'
+import type { ReplyDraft } from './components/ReplyQuestions'
 import { NyayLogoMark } from './components/NyayArt'
 import PracticePanel from './components/PracticePanel'
 import Sidebar from './components/Sidebar'
@@ -42,6 +43,7 @@ import {
   type CoarseUserLocation,
 } from './utils/locationPrompt'
 import type { Conversation, Detail, Language, Message, ResolutionBlock, Source, SafetyMessage, StreamEvent } from './types'
+import type { ReplyForm, ReplySubmission } from '../../supabase/functions/nyay-api/adaptive-contract'
 
 function buildEmptyDetail(conversation: Conversation): Detail {
   return {
@@ -307,6 +309,7 @@ type PendingTurn = {
   language: Language
   attachments: string[]
   location: CoarseUserLocation | null
+  reply?: ReplySubmission
 }
 
 type ActiveTurn = { conversationId: string; controller: AbortController }
@@ -341,6 +344,9 @@ function ChatWorkspace({
   const [streamingWebSearch, setStreamingWebSearch] = useState(false)
   const [streamingSources, setStreamingSources] = useState<Source[]>([])
   const [streamingBlocks, setStreamingBlocks] = useState<ResolutionBlock[]>([])
+  const [streamingForm, setStreamingForm] = useState<ReplyForm>()
+  const [streamingStage, setStreamingStage] = useState('understanding')
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, ReplyDraft>>({})
   const [error, setError] = useState('')
   const [menu, setMenu] = useState(false)
   const pending = useRef<PendingTurn | null>(null)
@@ -417,7 +423,11 @@ function ChatWorkspace({
   }
 
   function onStreamEvent(event: StreamEvent) {
-    if (event.type === 'delta' && typeof event.delta === 'string') {
+    if (event.type === 'progress') {
+      setStreamingStage(event.stage)
+      if (event.question_form) setStreamingForm(event.question_form)
+      if (typeof event.approved_text === 'string') setStreamingContent(event.approved_text)
+    } else if (event.type === 'delta' && typeof event.delta === 'string') {
       setStreamingContent(prev => prev + event.delta)
     } else if (event.type === 'thinking' && typeof event.delta === 'string') {
       setStreamingThinking(prev => prev + event.delta)
@@ -485,7 +495,7 @@ function ChatWorkspace({
       if (followLatest.current) viewport.scrollTop = viewport.scrollHeight
     })
     return () => cancelAnimationFrame(frame)
-  }, [visible, detail?.messages, streamingContent, streamingThinking, streamingBlocks, streamingChat])
+  }, [visible, detail?.messages, streamingContent, streamingThinking, streamingBlocks, streamingForm, streamingChat])
 
   function handleLanguageSelect(newLang: Language) {
     onLanguageChange(newLang)
@@ -646,6 +656,8 @@ function ChatWorkspace({
     setStreamingWebSearch(false)
     setStreamingSources([])
     setStreamingBlocks([])
+    setStreamingForm(undefined)
+    setStreamingStage('understanding')
     setError('')
     return turn
   }
@@ -660,6 +672,7 @@ function ChatWorkspace({
     setStreamingWebSearch(false)
     setStreamingSources([])
     setStreamingBlocks([])
+    setStreamingForm(undefined)
   }
 
   async function recoverRunningTurn(id: string, sequence: number) {
@@ -674,7 +687,7 @@ function ChatWorkspace({
       await api.resumeTurn(id, saved.request_id, event => {
         if (turn?.controller.signal.aborted || workspaceClosed.current) return
         if (event.type !== 'safety' || selection.current.id === id) onStreamEvent(event)
-      }, 0, false, turn.controller.signal)
+      }, 0, false, turn.controller.signal, saved.event_transport)
       if (turn.controller.signal.aborted || workspaceClosed.current) return
       const result = await api.detail(id)
       if (turn.controller.signal.aborted || workspaceClosed.current) return
@@ -699,8 +712,9 @@ function ChatWorkspace({
         if (turn.controller.signal.aborted || workspaceClosed.current) return
         if (event.type !== 'safety' || selection.current.id === cid) onStreamEvent(event)
       }
+      const intake: [ReplySubmission?] = request.reply ? [request.reply] : []
       await api.streamTurn(cid, request.text, request.language, request.id, request.attachments,
-        onProgress, 0, request.location, turn.controller.signal)
+        onProgress, 0, request.location, turn.controller.signal, ...intake)
       if (turn.controller.signal.aborted || workspaceClosed.current) return false
       const result = await api.detail(cid)
       if (turn.controller.signal.aborted || workspaceClosed.current) return false
@@ -708,15 +722,31 @@ function ChatWorkspace({
         result.conversation = { ...result.conversation, title: derivedTitle }
       }
       if (pending.current === request) pending.current = null
-      draftAttachments.current.delete(cid)
-      if (selection.current.id === cid) draftAttachments.current.delete(selection.current.composer)
+      if (request.reply) {
+        const formId = request.reply.form_id
+        setReplyDrafts(prev => {
+          const next = {...prev}
+          delete next[formId]
+          return next
+        })
+      } else {
+        draftAttachments.current.delete(cid)
+        if (selection.current.id === cid) draftAttachments.current.delete(selection.current.composer)
+      }
       setDetail(d => d?.conversation.id === cid ? result : d)
       if (selection.current.id === cid) setAnswerReady(true)
       void refresh().catch(() => undefined)
       return true
     } catch (error) {
       if (turn.controller.signal.aborted || workspaceClosed.current) return false
-      if (error instanceof SafeAppError && error.code === 'not_found') forgetChat(cid)
+      if (!request.reply && error instanceof SafeAppError && error.code === 'not_found') forgetChat(cid)
+      if (request.reply && selection.current.id === cid) {
+        const saved = await api.detail(cid).catch(() => null)
+        if (turn.controller.signal.aborted || workspaceClosed.current) return false
+        if (saved?.messages.some(message => message.metadata?.reply_form_id === request.reply?.form_id)) {
+          setDetail(current => current?.conversation.id === cid ? saved : current)
+        }
+      }
       if (selection.current.id === cid || !selection.current.id) {
         setError(getSafeErrorMessage(error, request.language, 'turn_failed'))
       }
@@ -728,7 +758,7 @@ function ChatWorkspace({
     }
   }
 
-  async function send(text: string, files: string[] = [], locationOverride?: CoarseUserLocation | null) {
+  async function send(text: string, files: string[] = [], locationOverride?: CoarseUserLocation | null, reply?: ReplySubmission) {
     if (restoreStatus === 'loading') return false
     const turn = startTurn()
     if (!turn) return false
@@ -739,15 +769,15 @@ function ChatWorkspace({
       if (turn.controller.signal.aborted || deletedIds.current.has(cid)) return false
       turn.conversationId = cid
       const prior = pending.current
-      const request = prior?.caseId === cid && prior.text === text
+      const request = !reply && !prior?.reply && prior?.caseId === cid && prior.text === text
         && prior.attachments.length === files.length && prior.attachments.every((id, i) => id === files[i])
         ? prior
         : {
-            id: crypto.randomUUID(), text, caseId: cid, language: activeLang, attachments: files,
+            id: reply ? `reply_${reply.form_id}` : crypto.randomUUID(), text, caseId: cid, language: activeLang, attachments: files, reply,
             location: locationOverride !== undefined ? locationOverride : userLocation,
           }
       const currentConv = items.find(c => c.id === cid) || detail?.conversation
-      const derivedTitle = isDefaultCaseTitle(currentConv?.title) ? deriveCaseTitleFromQuery(text) : null
+      const derivedTitle = !reply && isDefaultCaseTitle(currentConv?.title) ? deriveCaseTitleFromQuery(text) : null
       const snippet = text.trim().replace(/\s+/g, ' ').slice(0, 90)
       setItems(previous => previous.map(item => item.id === cid ? {
         ...item,
@@ -854,7 +884,7 @@ function ChatWorkspace({
   )
 
   const activeStream = sending && streamingChat === active
-  const liveStreamingMessage: Message | null = activeStream && (streamingContent || streamingThinking || streamingWebSearch || streamingBlocks.length)
+  const liveStreamingMessage: Message | null = activeStream && (streamingContent || streamingThinking || streamingWebSearch || streamingBlocks.length || streamingForm)
     ? {
         id: 'streaming-assistant',
         role: 'assistant',
@@ -864,18 +894,22 @@ function ChatWorkspace({
         metadata: {
           sources: streamingSources,
           resolution_blocks: streamingBlocks,
+          question_form: streamingForm,
           ...(streamingThinking ? { thinking_summary: streamingThinking } : {}),
           ...(streamingWebSearch ? { used_web_search: true } : {}),
         },
       }
     : null
 
-  const waitingCopy =
-    language === 'hi'
-      ? 'जवाब तैयार हो रहा है…'
-      : language === 'hinglish'
-        ? 'Jawab taiyaar ho raha hai…'
-        : 'Preparing your guidance…'
+  const sentForms = new Set(messages.flatMap(message => message.metadata?.reply_form_id ? [message.metadata.reply_form_id] : []))
+  const visibleMessages = liveStreamingMessage && (!streamingForm || !messages.some(message => message.metadata?.question_form?.id === streamingForm.id))
+    ? [...messages, liveStreamingMessage] : messages
+  const progressCopy: Record<Language, Record<string,string>> = {
+    en: { understanding: 'Reading your question…', researching: 'Checking relevant sources…', verifying: 'Reviewing the answer…', preparing: 'Preparing your reply…' },
+    hi: { understanding: 'आपका सवाल पढ़ रहे हैं…', researching: 'संबंधित स्रोत जाँच रहे हैं…', verifying: 'जवाब की समीक्षा हो रही है…', preparing: 'जवाब तैयार हो रहा है…' },
+    hinglish: { understanding: 'Aapka sawaal padh rahe hain…', researching: 'Sambandhit sources check kar rahe hain…', verifying: 'Jawab review ho raha hai…', preparing: 'Jawab taiyaar ho raha hai…' },
+  }
+  const waitingCopy = progressCopy[language][streamingStage] ?? progressCopy[language].preparing
 
   return (
     <div className="app-shell" lang={languageTag} hidden={!visible}>
@@ -1015,23 +1049,28 @@ function ChatWorkspace({
                 </div>
               )}
 
-              {messages.map(m => (
-                <MessageView
-                  key={m.id}
-                  message={m}
-                  onSources={(s, focus) => { setSources(s); setSourceFocus(focus); setPanel('sources') }}
-                  onRetry={m.status === 'failed' ? retry : undefined}
-                  onSpeech={m.role === 'assistant' ? () => speech(m) : undefined}
-                  onOpenCase={() => setPanel('case')}
-                />
-              ))}
-
-              {liveStreamingMessage && (
-                <MessageView
-                  message={liveStreamingMessage}
-                  onSources={(s, focus) => { setSources(s); setSourceFocus(focus); setPanel('sources') }}
-                />
-              )}
+              {visibleMessages.map(m => {
+                const form = m.metadata?.question_form
+                return (
+                  <MessageView
+                    key={form?.id ?? m.id}
+                    message={m}
+                    language={language}
+                    onSources={(s, focus) => { setSources(s); setSourceFocus(focus); setPanel('sources') }}
+                    onRetry={m.status === 'failed' ? retry : undefined}
+                    onSpeech={m.role === 'assistant' && m.status === 'complete' ? () => speech(m) : undefined}
+                    onOpenCase={() => setPanel('case')}
+                    replyDraft={form ? replyDrafts[form.id] : undefined}
+                    replySent={Boolean(form && sentForms.has(form.id))}
+                    replyBusy={sending || changingChat}
+                    onReplyDraft={form ? draft => setReplyDrafts(previous => ({...previous, [form.id]:draft})) : undefined}
+                    onSubmitReply={form ? reply => {
+                      const prompt = { en: 'Answers to your questions', hi: 'आपके सवालों के जवाब', hinglish: 'Aapke sawaalon ke jawab' }[form.language]
+                      void send(prompt, [], null, reply)
+                    } : undefined}
+                  />
+                )
+              })}
 
               {safety
                 .filter(item => !messages.some(m => m.metadata?.safety_messages?.some(s => s.request_id === item.request_id && s.content_id === item.content_id)))
@@ -1050,7 +1089,7 @@ function ChatWorkspace({
               {!sending && (() => {
                 const lastUserMsg = [...messages].reverse().find(m => m.role === 'user')
                 const lastAssistantMsg = [...messages].reverse().find(m => m.role === 'assistant')
-                if (!shouldShowLocationChip({
+                if (lastAssistantMsg?.metadata?.question_form || !shouldShowLocationChip({
                   lastUserText: lastUserMsg?.content || '',
                   lastAssistantText: lastAssistantMsg?.content || '',
                   userLocation,
@@ -1106,6 +1145,7 @@ function ChatWorkspace({
             welcome={isNewChat}
             language={language}
             disabled={sending || restoreStatus === 'loading' || changingChat}
+            allowDraftWhileBusy={activeStream && Boolean(streamingForm) && restoreStatus === 'ready' && !changingChat}
             initial={textDrafts.current.get(active || composerKey)}
             initialAttachments={draftAttachments.current.get(active || composerKey)}
             suspended={!visible || changingChat}

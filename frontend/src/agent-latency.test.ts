@@ -14,9 +14,9 @@ const context=():PreparedContext=>({memory:memory(),requestId:'fixture',region:n
 const job=(content:string):TurnWork=>({execution_id:'execution',owner_id:'owner',lease_token:'lease',stage:'prepare',attempts:1,checkpoint:{input:{content,language:'en',attachment_ids:[]},runtime:DEFAULT_RUNTIME}})
 const provider:BackgroundProvider={submit:vi.fn(async()=>{throw new Error('Unexpected provider call')}),collect:vi.fn(async()=>{throw new Error('Unexpected collection')}),cancel:vi.fn(async()=>undefined)}
 
-it('only direct greetings/thanks use the approved no-model route',()=>{
- for(const text of ['hi','Hello!','नमस्ते 🙏','धन्यवाद','thanks'])expect(routineReply(text,'en',[])).not.toBeNull()
- for(const text of ['hi my account was hacked','thanks, can I sue?','yes','ok','₹5,000','last month','not sure','help'])expect(routineReply(text,'en',[])).toBeNull()
+it('uses the approved no-model route for standalone greetings, definitions and suggestions',()=>{
+ for(const text of ['hi','Hello!','नमस्ते 🙏','धन्यवाद','thanks','What’s a refund reference?','What should I do first if my refund hasn’t arrived?'])expect(routineReply(text,'en',[])).not.toBeNull()
+ for(const text of ['hi my account was hacked','thanks, can I sue?','What is a refund reference and what deadline applies?','yes','ok','₹5,000','last month','not sure','help'])expect(routineReply(text,'en',[])).toBeNull()
  expect(routineReply('hi','en',['document-id'])).toBeNull()
 })
 

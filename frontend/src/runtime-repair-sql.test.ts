@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { afterAll,beforeAll,expect,it } from 'vitest'
 import repair from '../../supabase/operations/agent-runtime-repair.sql?raw'
 import createConversationOnce from '../../supabase/migrations/20261210053331_create_conversation_once.sql?raw'
+import adaptiveReplyIntake from '../../supabase/migrations/20261211133823_adaptive_reply_intake.sql?raw'
 import { defaultCaseMemory } from '../../supabase/functions/nyay-api/contracts.ts'
 import { DEFAULT_RUNTIME,callReserve,runReserve } from '../../supabase/functions/nyay-api/runtime-config.ts'
 
@@ -22,11 +23,48 @@ beforeAll(async()=>{
  await db.exec(`create table public.nyay_private_files(id uuid primary key default gen_random_uuid(),owner_id uuid not null,case_id uuid,bucket_id text,storage_path text,purpose text,filename text,mime_type text,byte_length integer,sha256 text,metadata jsonb,created_at timestamptz default now());alter table public.nyay_case_documents add column storage_bucket text,add column storage_path text,add column storage_uploaded_at timestamptz;`)
  await db.exec(repair.split('-- HOSTED SCHEDULER:')[0])
  await db.exec(createConversationOnce)
+ await db.exec(adaptiveReplyIntake)
  caseId=(await sql('insert into nyay_cases(owner_id) values($1) returning id',[owner]))[0].id
  chat=(await sql('insert into nyay_conversations(owner_id,case_id) values($1,$2) returning id',[owner,caseId]))[0].id
  file=(await sql("insert into nyay_private_files(owner_id,case_id,bucket_id,storage_path,purpose,filename,mime_type,byte_length,metadata) values($1::uuid,$2,'nyay-case-evidence',$1::text||'/invoice.txt','case_evidence','invoice.txt','text/plain',16,'{\"kind\":\"agent_document_original\"}') returning id",[owner,caseId]))[0].id
 },60_000)
 afterAll(async()=>{await db?.close()})
+
+it('admits one private form receipt per published source and records replay timing', async () => {
+ const source = '33333333-3333-4333-8333-333333333333'
+ const formOwner = '44444444-4444-4444-8444-444444444444'
+ await sql('insert into auth.users values ($1)',[formOwner])
+ const [caseRow] = await sql('insert into nyay_cases(owner_id) values($1) returning id',[formOwner])
+ const [conversation] = await sql('insert into nyay_conversations(owner_id,case_id) values($1,$2) returning id',[formOwner,caseRow.id])
+ const result = {assistant_message:{metadata:{question_form:{id:source,topic_id:source,revision:1}}}}
+ await sql("insert into nyay_turn_executions(id,owner_id,conversation_id,request_id,status,payload_hash,result,created_at) values($1,$2,$3,'form-source','completed','fixture',$4,now()- interval '2 seconds')",[source,formOwner,conversation.id,result])
+ await sql("insert into nyay_turn_events(execution_id,owner_id,request_id,seq,kind,payload) values($1,$2,'form-source',1,'progress',$3),($1,$2,'form-source',2,'result','{}')",[source,formOwner,{question_form:{id:source}}])
+ const answers = [{question_id:'refund_started', status:'answered', value:'no', attempt:1}]
+ const args = {p_owner:formOwner,p_chat:conversation.id,p_request:'reply_'+source,
+  p_payload:{content:'No',language:'en',attachment_ids:[],submitted_intake:{form_id:source,topic_id:source,answers}},
+  p_reserve:runReserve(DEFAULT_RUNTIME),p_runtime:DEFAULT_RUNTIME}
+ expect(await rpc('nyay_resume_admit_form',{...args,p_owner:other})).toEqual({error:'not_found'})
+ expect(await rpc('nyay_resume_admit_form',{...args,p_request:'new-attempt'})).toEqual({error:'invalid_form'})
+ const first = await rpc('nyay_resume_admit_form',args)
+ expect(first.status).toBe('queued')
+ expect(await rpc('nyay_resume_admit_form',args)).toEqual(first)
+ expect(await rpc('nyay_resume_admit_form',{...args,p_payload:{...args.p_payload,content:'New answer'}})).toEqual({error:'request_conflict'})
+ const messages = await sql("select metadata from nyay_messages where owner_id=$1 and role='user'",[formOwner])
+ expect(messages).toEqual([{metadata:{reply_form_id:source,reply_answers:answers}}])
+ const [budget] = await sql('select estimated_spend_usd,requests_count from nyay_usage_budgets where owner_id=$1',[formOwner])
+ expect(budget.requests_count).toBe(1)
+ expect(Number(budget.estimated_spend_usd)).toBeCloseTo(runReserve(DEFAULT_RUNTIME))
+ const timingArgs = {p_owner:formOwner,p_chat:conversation.id,p_request:'form-source'}
+ expect(await rpc('nyay_reply_timing',timingArgs)).toMatchObject({first_useful_ms:expect.any(Number),completed_ms:expect.any(Number),first_reviewed_ms:null})
+ expect(await rpc('nyay_reply_timing',{...timingArgs,p_owner:other})).toBeNull()
+ await db.exec('set role authenticated')
+ try {
+  await expect(rpc('nyay_resume_admit_form',args)).rejects.toThrow('permission denied')
+ } finally {
+  await db.exec('reset role')
+ }
+ await sql("select nyay_resume_cancel($1,$2,$3)",[formOwner,conversation.id,args.p_request])
+})
 
 it('admits idempotently, rejects another owner and reserves shared spend exactly once',async()=>{
  expect(await rpc('nyay_resume_next_delay')).toBeNull()

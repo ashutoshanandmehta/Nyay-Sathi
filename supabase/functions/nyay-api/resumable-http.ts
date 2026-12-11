@@ -5,6 +5,8 @@ import { runOneTurnStep, type TurnInput, type TurnWork, type TurnWorkStore, type
 import type { RetrieveEvidence } from './retrieval-port.ts'
 import { DEFAULT_RUNTIME, runReserve, runtimeConfig, type RuntimeConfig } from './runtime-config.ts'
 import { operationalLog } from './observability.ts'
+import type { ReplyForm } from './adaptive-contract.ts'
+import { readReplySubmission, validateReply, type SubmittedIntake } from './reply-forms.ts'
 
 type Rpc = <T>(name:string,args?:Record<string,unknown>)=>Promise<T>
 interface VisibleTurn {execution_id:string; status:string; result?:unknown; error_detail?:unknown}
@@ -13,6 +15,7 @@ interface Dependencies {
   rpc:Rpc
   authenticate:(token:string|null)=>Promise<{id:string}|null>
   read:(owner:string,chat:string,requestId?:string)=>Promise<VisibleTurn|null>
+  readForm?:(owner:string,chat:string,id:string)=>Promise<{form:ReplyForm;topic:string;previous?:SubmittedIntake['answers']}|null>
   events:(owner:string,executionId:string,after:number)=>Promise<EventRow[]>
   prepare:(job:TurnWork)=>Promise<PreparedContext>
   retrieve:RetrieveEvidence
@@ -27,6 +30,9 @@ interface Dependencies {
 }
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const requestId=/^[A-Za-z0-9_-]{1,100}$/
+const terminalStatuses = new Set(['completed','failed','interrupted'])
+const eventTransport = 'ndjson-v1'
+const encoder = new TextEncoder()
 
 export function turnWorkStore(rpc:Rpc):TurnWorkStore {
   return {
@@ -54,6 +60,59 @@ export function turnWorkStore(rpc:Rpc):TurnWorkStore {
 
 export function createResumableHandler(deps:Dependencies, fallback:(req:Request)=>Promise<Response>) {
   const runtime=runtimeConfig(deps.runtime || DEFAULT_RUNTIME)
+  async function replayPage(turn: VisibleTurn, owner: string, chat: string, id: string, after: number) {
+    const events = await deps.events(owner,turn.execution_id,after)
+    const hasBlocks = events.some(event => event.kind === 'answer_block')
+    // A completion between the initial status query and the event query still
+    // returns the citations with the blocks from that same transaction.
+    const committed = hasBlocks
+      ? turn.result || events.find(event => event.kind === 'result')?.payload || (await deps.read(owner,chat,id))?.result
+      : undefined
+    const sources = (committed as {sources?:unknown}|undefined)?.sources
+    const {result: _result, ...status} = turn
+    return {turn:status,events,...(Array.isArray(sources) && sources.length ? {sources} : {})}
+  }
+
+  function streamReplay(request: Request, owner: string, chat: string, id: string, initial: VisibleTurn, after: number, headers: Headers) {
+    let cursor = after
+    let first: VisibleTurn | undefined = initial
+    let delay = 0
+    let reads = 0
+    let cancelled = false
+    const until = performance.now() + 15_000
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay))
+        if (cancelled) return
+        if (request.signal.aborted || performance.now() >= until) {
+          controller.close()
+          return
+        }
+        try {
+          const turn = first ?? await deps.read(owner,chat,id)
+          first = undefined
+          if (!turn || request.signal.aborted) {
+            if (!cancelled) controller.close()
+            return
+          }
+          const page = await replayPage(turn,owner,chat,id,cursor)
+          if (cancelled) return
+          controller.enqueue(encoder.encode(JSON.stringify(page) + '\n'))
+          cursor = page.events.at(-1)?.seq ?? cursor
+          if (page.events.length < 100 && terminalStatuses.has(page.turn.status)) controller.close()
+          delay = page.events.length === 100 ? 0 : ++reads < 4 ? 500 : 1500
+        } catch {
+          // The client can resume from the last fully parsed page.
+          if (!cancelled) controller.close()
+        }
+      },
+      cancel() { cancelled = true },
+    })
+    headers.set('Content-Type', 'application/x-ndjson; charset=utf-8')
+    headers.set('Cache-Control', 'no-store, no-transform')
+    headers.set('X-Accel-Buffering', 'no')
+    return new Response(body, {headers})
+  }
   const startWorker = () => {
     const work = async () => {
       const store = turnWorkStore(deps.rpc)
@@ -163,21 +222,38 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
           attachment_ids:[...new Set<string>(body.attachment_ids)].sort(),
           ...(hasValidLoc ? { user_location: userLocation } : {}),
         }
+        const isForm = Object.hasOwn(body, 'reply_submission')
+        if (isForm) {
+          const submission = readReplySubmission(body.reply_submission)
+          if (!submission || body.request_id !== `reply_${submission.form_id}` || payload.attachment_ids.length || hasValidLoc) {
+            return json({detail:'Invalid form submission'},422)
+          }
+          const saved = await deps.readForm?.(owner.id, chat, submission.form_id)
+          if (!saved) return json({detail:'Form not found'},404)
+          const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+          const reply = validateReply(saved.form, submission, saved.topic, today, saved.previous)
+          if (!reply) return json({detail:'Check the answers and try again'},422)
+          payload.content = reply.content
+          payload.language = saved.form.language
+          payload.submitted_intake = reply.intake
+        } else if (body.request_id.startsWith('reply_')) {
+          return json({detail:'Invalid turn identifier'},422)
+        }
         // Both transports use the same durable, budgeted publication path.
         // Freeze model settings and reserve bounded Standard-priced work. Terminal
         // settlement releases unused budget; ambiguous calls retain a per-call reserve.
-        const result=await deps.rpc<VisibleTurn & {error?:string}>('nyay_resume_admit',{
+        const result=await deps.rpc<VisibleTurn & {error?:string}>(isForm ? 'nyay_resume_admit_form' : 'nyay_resume_admit',{
           p_owner:owner.id,p_chat:chat,p_request:body.request_id,p_payload:payload,
           p_reserve:runReserve(runtime),p_runtime:runtime,
         })
         if(result.error) return json({detail:result.error},
           result.error==='not_found'?404:result.error==='budget'?429:409)
-        if(deps.autoTitle) {
+        if(deps.autoTitle && !isForm) {
           const title=deps.autoTitle(owner.id,chat,payload.content).catch(()=>undefined)
           ;(globalThis as unknown as {EdgeRuntime?:{waitUntil:(p:Promise<unknown>)=>void}}).EdgeRuntime?.waitUntil(title)
         }
-        startWorker()
-        return json(result,202)
+        if (['queued', 'running', 'reviewed'].includes(result.status)) startWorker()
+        return json({...result,event_transport:eventTransport},202)
       }
       if(request.method==='POST' && operation==='cancel' && requestId.test(id)) {
         return await deps.rpc<boolean>('nyay_resume_cancel',{p_owner:owner.id,p_chat:chat,p_request:id})
@@ -186,17 +262,23 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
       if(request.method==='GET' && (action==='active' || id && requestId.test(id))) {
         const turn=await deps.read(owner.id,chat,action==='active'?undefined:id)
         if(!turn) return action==='active'?json({turn:null}):json({detail:'Turn not found'},404)
-        if(operation==='metrics') return json(await deps.rpc('nyay_run_observability',{
-          p_owner:owner.id,p_chat:chat,p_request:id,
-        }))
+        if(operation==='metrics') {
+          const args = {p_owner:owner.id,p_chat:chat,p_request:id}
+          const [run, reply_timing] = await Promise.all([
+            deps.rpc<Record<string, unknown>>('nyay_run_observability',args),
+            deps.rpc('nyay_reply_timing',args),
+          ])
+          return json({...run,reply_timing})
+        }
         if(operation==='events') {
           const after=Number(url.searchParams.get('after_seq') || 0)
           if(!Number.isSafeInteger(after) || after<0) return json({detail:'Invalid event cursor'},422)
           // Reads never claim jobs or wait for a model. Durable admission and the
           // recovery scheduler own execution, including after the browser closes.
-          return json({turn,events:await deps.events(owner.id,turn.execution_id,after)})
+          if (url.searchParams.get('transport') === eventTransport) return streamReplay(request,owner.id,chat,id,turn,after,headers)
+          return json(await replayPage(turn,owner.id,chat,id,after))
         }
-        return json({turn})
+        return json({turn:action==='active' ? {...turn,event_transport:eventTransport} : turn})
       }
       return json({detail:'Unsupported turn operation'},405)
     } catch {

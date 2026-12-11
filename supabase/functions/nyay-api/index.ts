@@ -8,13 +8,15 @@ import { selectDocumentExcerpts } from './document-context.ts'
 
 import { createClient } from 'jsr:@supabase/supabase-js@2.119.1'
 import type { CaseMemoryModel, Language } from './contracts.ts'
-import { normalizeCaseMemory } from './contracts.ts'
+import type { ReplyForm } from './adaptive-contract.ts'
+import { defaultCaseMemory, normalizeCaseMemory } from './contracts.ts'
 import type { AdmitTurnResult, AuthenticatedUser, DatabasePort } from './handler.ts'
 import { createNyayApiHandler } from './handler.ts'
 import { OpenAiResponsesProvider } from './openai-provider.ts'
 import { OpenAiBackgroundProvider } from './background-provider.ts'
 import { createResumableHandler } from './resumable-http.ts'
 import { prepareSafety } from './resumable-turn.ts'
+import type { SubmittedIntake } from './reply-forms.ts'
 import { DEFAULT_RUNTIME, runtimeConfig } from './runtime-config.ts'
 import { createOpenAiQueryEmbedder, createRequiredSemanticRetriever, createVersionedQueryEmbedder } from './semantic-retrieval.ts'
 import { LEGAL_CORPUS_COVERAGE_DECLARATION, type SupabaseHybridRpcRow } from './legal-retrieval.ts'
@@ -1221,6 +1223,25 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
       const row=checked(await query.maybeSingle())
       return row ? {...row,execution_id:row.id} : null
     },
+    async readForm(owner, chat, id) {
+      const source = checked(await admin.from('nyay_turn_executions').select('result,user_message_id')
+        .eq('id', id).eq('owner_id', owner).eq('conversation_id', chat).eq('status', 'completed').maybeSingle())
+      if (!source) return null
+      const form = source.result?.assistant_message?.metadata?.question_form as ReplyForm | undefined
+      if (!form || form.id !== id || form.revision !== 1 || !Array.isArray(form.questions)) return null
+      const root = form.topic_id === id ? source : checked(await admin.from('nyay_turn_executions').select('user_message_id')
+        .eq('id', form.topic_id).eq('owner_id', owner).eq('conversation_id', chat).eq('status', 'completed').maybeSingle())
+      if (!root?.user_message_id) return null
+      const topicMessage = admin.from('nyay_messages').select('content')
+        .eq('id', root.user_message_id).eq('owner_id', owner).eq('conversation_id', chat).eq('role', 'user').maybeSingle()
+      const parentAnswers = form.topic_id === id ? null : admin.from('nyay_messages').select('metadata')
+        .eq('id', source.user_message_id).eq('owner_id', owner).eq('conversation_id', chat).eq('role','user').maybeSingle()
+      const [topicResult, parentResult] = await Promise.all([topicMessage, parentAnswers])
+      const userMessage = checked(topicResult)
+      if (!userMessage) return null
+      const previous = parentResult ? checked(parentResult)?.metadata?.reply_answers as SubmittedIntake['answers'] | undefined : undefined
+      return {form, topic: userMessage.content, previous}
+    },
     async events(owner,id,after) {
       return checked(await admin.from('nyay_turn_events')
         .select('seq,kind,payload,execution_id,request_id,block_id')
@@ -1235,18 +1256,22 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
         .eq('id',turn.conversation_id).eq('owner_id',job.owner_id).single())
       if(!chat) throw new Error('Missing conversation')
       const caseId=chat.case_id
-      const selectedIds=job.checkpoint.input.attachment_ids
+      const input=job.checkpoint.input
+      const intake=input.submitted_intake
+      const isolated=job.checkpoint.standalonePublic || Boolean(intake)
+      const selectedIds=input.attachment_ids
+      const empty = {data:[],error:null}
       const [caseResult, memoryResult, historyResult, docsResult, safetyResult,selectedDocsResult]=await Promise.all([
         admin.from('nyay_cases').select('jurisdiction,incident_date').eq('id',caseId).eq('owner_id',job.owner_id).single(),
         admin.from('nyay_case_memory').select('memory,version,summary,staged_patches,case_proposals,quality_review_consent')
           .eq('case_id',caseId).eq('owner_id',job.owner_id).maybeSingle(),
-        admin.from('nyay_messages').select('id,role,content').eq('conversation_id',turn.conversation_id)
+        isolated ? empty : admin.from('nyay_messages').select('id,role,content').eq('conversation_id',turn.conversation_id)
           .eq('owner_id',job.owner_id).neq('request_id',turn.request_id)
           .order('created_at',{ascending:false}).limit(8),
-        admin.from('nyay_case_documents').select('id,filename,extracted_text,consent_status,metadata,version,analysis_status,extraction_status')
+        isolated ? empty : admin.from('nyay_case_documents').select('id,filename,extracted_text,consent_status,metadata,version,analysis_status,extraction_status')
           .eq('case_id',caseId).eq('owner_id',job.owner_id).eq('consent_status','consented')
           .order('created_at',{ascending:false}).limit(16),
-        admin.from('nyay_turn_events').select('payload,nyay_turn_executions!inner(conversation_id)')
+        isolated ? empty : admin.from('nyay_turn_events').select('payload,nyay_turn_executions!inner(conversation_id)')
           .eq('owner_id',job.owner_id).eq('kind','safety')
           .eq('nyay_turn_executions.conversation_id',turn.conversation_id)
           .order('created_at',{ascending:false}).limit(5),
@@ -1255,7 +1280,6 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
       ])
       const caseRow=checked(caseResult)
       if(!caseRow) throw new Error('Missing case')
-      const input=job.checkpoint.input
       const memoryRow=checked(memoryResult)
       const version=memoryRow?.version || 0
       let memory={
@@ -1267,8 +1291,8 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
       const documents=[...new Map([...(checked(selectedDocsResult)||[]),...(checked(docsResult)||[])].map(d=>[d.id,d])).values()]
       const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
       const lastQuestion=history.filter(m=>m.role==='assistant').at(-1)?.content||''
-      const literalDate=explicitIncidentDate(input.content,today,lastQuestion)
-      const literalRegion=explicitIncidentRegion(input.content,lastQuestion)
+      const literalDate=isolated ? null : explicitIncidentDate(input.content,today,lastQuestion)
+      const literalRegion=isolated ? null : explicitIncidentRegion(input.content,lastQuestion)
       const newRegion=literalRegion&&(!caseRow.jurisdiction||caseRow.jurisdiction==='India')?literalRegion:null
       if(literalDate && !caseRow.incident_date || newRegion) {
         const updated=checked(await admin.rpc('nyay_confirm_turn_context',{p_id:job.execution_id,p_token:job.lease_token,p_version:version,p_date:!caseRow.incident_date?literalDate:null,p_region:newRegion}))
@@ -1277,17 +1301,28 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
         caseRow.jurisdiction=updated.jurisdiction
         memory={...memory,version:updated.version,memory:normalizeCaseMemory(updated.memory,updated.version)}
       }
-      const textLoc = inferLocationFromQueryText(input.content)
-      const currentLocation = textLoc || input.user_location || null
+      const topic = intake?.topic || input.content
+      const locationAnswer = intake?.answers.find(answer => answer.question_id === 'incident_location')
+      const reportedLocation = locationAnswer?.status === 'answered' && typeof locationAnswer.value === 'string'
+        ? locationAnswer.value : ''
+      const intakeRegion = explicitIncidentRegion(reportedLocation, 'In which state did the incident happen?')
+      const dateAnswer = intake?.answers.find(answer => answer.question_id === 'incident_date')
+      const intakeIncidentDate = intake
+        ? dateAnswer?.status === 'answered' && typeof dateAnswer.value === 'string'
+          ? dateAnswer.value : explicitIncidentDate(topic, today)
+        : undefined
+      const textLoc = job.checkpoint.standalonePublic ? null : inferLocationFromQueryText(reportedLocation || topic)
+      const currentLocation = job.checkpoint.standalonePublic ? null : textLoc || input.user_location || null
       const caseRegion =
         (caseRow.jurisdiction && caseRow.jurisdiction !== 'India' ? caseRow.jurisdiction : null) ||
         null
-      const retrievalRegion = caseRegion || currentLocation?.state || null
+      const applicabilityRegion = intake ? intakeRegion || explicitIncidentRegion(topic) : caseRegion
+      const retrievalRegion = applicabilityRegion || currentLocation?.state || null
 
       // Fetch verified official authorities (state + national) from public.legal_authorities
       // so state-specific portals/helplines are grounded evidence that passes verification!
-      const authCategory = inferAuthorityCategoryFromText(input.content)
-      const authRows = (await Promise.resolve(admin.rpc('legal_lookup_authorities', {
+      const authCategory = inferAuthorityCategoryFromText(topic)
+      const authRows = job.checkpoint.standalonePublic ? [] : (await Promise.resolve(admin.rpc('legal_lookup_authorities', {
         p_category: authCategory,
         p_state: currentLocation?.state || retrievalRegion || null,
         p_district: currentLocation?.district || currentLocation?.city || null,
@@ -1327,15 +1362,16 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
       return {
         memory, requestId:turn.request_id,
         region:caseRegion,
+        applicabilityRegion,
         retrievalRegion,
         currentLocation,
         verifiedAuthorities,
-        incidentDate:caseRow.incident_date,asOfDate:today,
+        incidentDate:caseRow.incident_date,intakeIncidentDate,asOfDate:today,
         recentDialogue:history.map(m=>({...m,content:m.content.length>900?m.content.slice(0,350)+'\n[earlier detail omitted]\n'+m.content.slice(-500):m.content})),
         priorMessages:history.filter(m=>m.role==='user').slice(-3).map(m=>({id:m.id,content:m.content.slice(0,1000)})),
         documentStatuses:documents.map(d=>({filename:d.filename,status:d.analysis_status,extraction_status:d.extraction_status})),
         attachments:selectDocumentExcerpts(documents,[input.content,...history.filter(m=>m.role==='user').slice(-2).map(m=>m.content)].join(' '),selectedIds),
-        ...await prepareSafety(input.content,input.language,memory.memory,
+        ...await prepareSafety(topic,input.language,isolated ? defaultCaseMemory() : memory.memory,
           (checked(safetyResult) || []).map(e=>e.payload)),
       }
     },

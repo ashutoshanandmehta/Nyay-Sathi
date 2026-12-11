@@ -1,4 +1,5 @@
-import type { AgentAnswer, AgentReview, CaseMemoryModel, Language, RepairPatch, ResearchRequest } from './contracts.ts'
+import { defaultCaseMemory, type AgentAnswer, type AgentReview, type CaseMemoryModel, type Language, type RepairPatch, type ResearchRequest } from './contracts.ts'
+import type { ReplyForm } from './adaptive-contract.ts'
 import type { DatabasePort } from './handler.ts'
 import type { EvidencePassage } from './knowledge.ts'
 import { applicablePassages, retrievalDateBasis, type RetrievedPassage, type RetrieveEvidence } from './retrieval-port.ts'
@@ -12,7 +13,8 @@ import type { WireResponse } from './responses-wire.ts'
 import type { StepObservation } from './observability.ts'
 import { buildSafetyEvent, classifyUrgentContext, detectIndiaContext } from './safety.ts'
 import { boundedCaseContext, publicIssueQuery, questionSlot, updateQuestionLedger, type DialogueItem } from './case-context.ts'
-import { routineReply } from './fast-route.ts'
+import { isStandalonePublicQuery, routineReply } from './fast-route.ts'
+import { buildReplyForm, type SubmittedIntake } from './reply-forms.ts'
 import { applyReviewVerdicts, assembleResolutionBlocks, authorizeCasePatches, EvidenceRegistry, mechanicalChecks, propagateDependencies } from './verification.ts'
 
 export interface UserLocationHint {
@@ -21,16 +23,24 @@ export interface UserLocationHint {
   state?: string
   source?: 'browser_geolocation' | 'manual' | 'inferred_from_text'
 }
-export interface TurnInput {content:string; language:Language; attachment_ids:string[]; user_location?:UserLocationHint}
+export interface TurnInput {
+  content: string
+  language: Language
+  attachment_ids: string[]
+  user_location?: UserLocationHint
+  submitted_intake?: SubmittedIntake
+}
 export type TurnMemory = Awaited<ReturnType<DatabasePort['loadCaseMemory']>>
 export interface PreparedContext {
   memory: TurnMemory
   requestId: string
   /** Matches nullif(nyay_cases.jurisdiction, 'India') for DB optimistic-lock check at publish time. */
   region: string | null
+  applicabilityRegion?: string | null
   /** Location-enriched state hint (from case jurisdiction, query text, or opt-in geolocation) for retrieval and guidance. */
   retrievalRegion?: string | null
   incidentDate: string | null
+  intakeIncidentDate?: string | null
   asOfDate: string
   priorMessages: Array<{id:string;content:string}>
   recentDialogue?: DialogueItem[]
@@ -44,6 +54,8 @@ export interface PreparedContext {
 export interface TurnCheckpoint {
   input: TurnInput
   route?: 'fast' | 'verified' | 'research'
+  standalonePublic?: boolean
+  form?: ReplyForm
   runtime?:RuntimeConfig
   submissionCount?:number
   context?: PreparedContext
@@ -128,7 +140,8 @@ function evidenceRegistry(state:TurnCheckpoint) {
   }))
   return new EvidenceRegistry({
     current_message:state.input.content, prior_user_messages:context.priorMessages,
-    memory:context.memory.memory, attachments:context.attachments, passages,
+    memory:state.standalonePublic || state.input.submitted_intake ? defaultCaseMemory() : context.memory.memory,
+    attachments:context.attachments, passages,
   })
 }
 
@@ -137,23 +150,26 @@ function publication(state:TurnCheckpoint, candidate:AgentAnswer, review?:AgentR
   const registry=evidenceRegistry(state)
   const hasReview=Boolean(review)
   const verified=hasReview && review!.cross_block_coherent===true && review!.primary_question_answered && review!.next_action_useful
+  const mechanical=verified ? {} : mechanicalChecks(candidate,registry).approved
   // Without a coherent review, publish only mechanically accepted intake,
   // practical precautions and facts reported by the user.
   const accepted: Record<string, string> = verified
     ? propagateDependencies(candidate,applyReviewVerdicts(review!,state.pending || [],candidate,registry))
-    : Object.fromEntries(
+    : propagateDependencies(candidate, Object.fromEntries(
         candidate.claims
           .filter(c => c.kind!=='legal' && c.kind!=='procedure' && c.grounding!=='verified_legal_source' && (c.kind === 'question' || c.kind === 'practical' || c.grounding === 'reported_by_user') && (!state.blocked || !state.blocked[c.claim_id]))
+          .filter(c => state.route === 'fast' || Object.hasOwn(mechanical,c.claim_id) && (!state.standalonePublic || c.kind === 'question'))
           .map(c => [c.claim_id, c.grounding || 'procedural_approved'])
-      )
+      ))
   let questionKept=false
   for(const claim of candidate.claims.filter(c=>c.kind==='question' && c.claim_id in accepted)) {
     const previous=updateQuestionLedger(context.memory.memory,context.recentDialogue||[],state.input.content,context.requestId).find(q=>q.slot===questionSlot(claim.text) && ['answered','declined','response_received'].includes(String(q.status)))
     if(questionKept || previous) delete accepted[claim.claim_id]
     else questionKept=true
   }
+  if (state.form) candidate = { ...candidate, claims: candidate.claims.filter(claim => claim.kind !== 'question') }
   const authorization=authorizeCasePatches({
-    answer:verified ? candidate : {...candidate,case_patches:[]},
+    answer:verified && !state.standalonePublic && !state.input.submitted_intake ? candidate : {...candidate,case_patches:[]},
     review:review || {claims:[],patch_verdicts:[],primary_question_answered:true,next_action_useful:true,cross_block_coherent:true,repair_instructions:[]},
     registry,
     currentMemory:context.memory.memory, requestId:context.requestId,
@@ -161,8 +177,11 @@ function publication(state:TurnCheckpoint, candidate:AgentAnswer, review?:AgentR
   const assembled=assembleResolutionBlocks({
     answer:candidate, accepted, registry, language:state.input.language,
     safetyMessages:context.safety ? [context.safety] : [], urgentContinuation:context.urgent,
+    reviewedLayout:verified,
   })
-  authorization.updatedMemory.pending_questions=state.route==='fast' ? context.memory.memory.pending_questions : updateQuestionLedger(context.memory.memory,context.recentDialogue||[],state.input.content,context.requestId,{...candidate,claims:candidate.claims.filter(c=>c.claim_id in accepted)})
+  authorization.updatedMemory.pending_questions=state.route==='fast' || state.standalonePublic || state.input.submitted_intake || state.form
+    ? context.memory.memory.pending_questions
+    : updateQuestionLedger(context.memory.memory,context.recentDialogue||[],state.input.content,context.requestId,{...candidate,claims:candidate.claims.filter(c=>c.claim_id in accepted)})
   // Truthful status: only 'supported' if independently verified and no required claims withheld.
   // When unreviewed or partial, truthfully report 'partial'.
   const hasUnreviewedLegalClaims = candidate.claims.some(
@@ -178,14 +197,18 @@ function publication(state:TurnCheckpoint, candidate:AgentAnswer, review?:AgentR
     deterministic_response:deterministic,
     approved_claim_count: Object.keys(accepted).length,
   }
+  const intakeOnly = Boolean(state.form && assembled.publicationStatus === 'fallback' && !candidate.claims.length)
+  const blocks = intakeOnly ? [] : assembled.blocks
   return {
     expected_version:context.memory.version, memory:authorization.updatedMemory,
     expected_region:context.region, expected_incident_date:context.incidentDate,
     used_attachment_ids:[...new Set(context.attachments.map(item=>item.id))],
     staged:[...context.memory.staged_patches,...authorization.stagedPatches],
     proposals:[...context.memory.case_proposals,...authorization.caseProposals],
-    content:assembled.content,
-    metadata:{publication_status:status,sources:assembled.sources,resolution_blocks:assembled.blocks,
+    content:intakeOnly ? state.form!.questions.map(question => question.label).join('\n') : assembled.content,
+    metadata:{publication_status:intakeOnly ? 'awaiting_input' : status,sources:assembled.sources,resolution_blocks:blocks,
+      ...(state.form ? { question_form: state.form } : {}),
+      ...(deterministic ? { public_share: true } : {}),
       safety_messages:context.safety ? [context.safety] : [],verification,retrieval_limitations:state.limitations,
       evidence_versions:(state.evidence || []).filter(p=>assembled.sources.some(source=>source.passage_id===p.passageId))
         .map(p=>({passage_id:p.passageId,version:p.version,authority:p.authority,acquired_at:p.acquiredAt}))},
@@ -211,15 +234,23 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
     return changed
   }
   let failureCode='step_failed'
-  const submitNext=(model:ModelInput)=> {
+  const submitNext=(model:ModelInput,event?:Record<string,unknown>)=> {
     state.model={...model,runtime:runtimeConfig(state.runtime || DEFAULT_RUNTIME)}
     delete state.responseId
     delete state.intent
     delete state.submittedAt
     delete state.collectionErrors
-    return advance('submit',{event:stageEvent(model.stage==='primary'?'generate':model.stage)})
+    return advance('submit',{event:event || stageEvent(model.stage==='primary' ? state.standalonePublic ? 'publishing' : 'generate' : model.stage)})
   }
-  const dateBasis=() => retrievalDateBasis(state.input.content,state.context!.incidentDate)
+  const topic=() => state.input.submitted_intake?.topic || state.input.content
+  const region=() => {
+    const context = state.context!
+    if (state.standalonePublic) return null
+    return context.applicabilityRegion === undefined ? context.region : context.applicabilityRegion
+  }
+  const incidentDate=() => state.context!.intakeIncidentDate === undefined
+    ? state.context!.incidentDate : state.context!.intakeIncidentDate
+  const dateBasis=() => retrievalDateBasis(topic(),incidentDate())
   const retrieve=async (query:string, limit=6) => {
     const context=state.context!
     const basis=dateBasis()
@@ -228,45 +259,49 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
       state.limitations=[...new Set([...(state.limitations || []),
         'Incident date is unconfirmed. Current-law candidates are for discovery only and cannot support incident-specific legal claims until the date is established.'])]
     }
-    const request={dateBasis:effectiveBasis,query:query.slice(0,6000),region:context.retrievalRegion ?? context.region,incidentDate:context.incidentDate,
+    const request={dateBasis:effectiveBasis,query:query.slice(0,6000),region:context.retrievalRegion ?? region(),incidentDate:incidentDate(),
       asOfDate:context.asOfDate,limit,signal:AbortSignal.timeout(6_000)}
     const result=await deps.retrieve(request)
     state.limitations=[...new Set([...(state.limitations || []),...result.limitations])].slice(0,12)
     const found=applicablePassages(result,request)
     if(basis==='incident_date_required') { state.candidateEvidence=found; return [] }
-    const publishable=found.filter(p=>p.sourceTier!=='editorial' && (p.region==='India'||p.region===context.region))
+    const publishable=found.filter(p=>p.sourceTier!=='editorial' && (p.region==='India'||p.region===region()))
     state.candidateEvidence=found.filter(p=>!publishable.includes(p))
     return publishable
   }
   try {
     if (job.stage==='prepare') {
+      state.standalonePublic=!state.input.submitted_intake && isStandalonePublicQuery(state.input.content,state.input.attachment_ids)
       state.context=await deps.prepare(job)
-      const routine=!state.context.urgent && routineReply(state.input.content,state.input.language,state.input.attachment_ids)
+      const routine=!state.context.urgent && !state.input.submitted_intake && routineReply(state.input.content,state.input.language,state.input.attachment_ids)
       if(routine) {
         state.route='fast'
         state.evidence=[]
         state.answer=routine
         state.publication=publication(state,routine)
-        await advance('ready',{event:{stage:'preparing',status:'complete',detail:'Preparing your reply'}})
+        await advance('ready',{event:{...stageEvent('publishing'),approved_text:state.publication.content}})
       } else {
         state.route='verified'
         await advance('retrieve',{event:state.context.safety || {stage:'understanding',status:'complete',detail:'Understanding your question'}})
       }
     } else if(job.stage==='retrieve') {
-      const query=publicIssueQuery(state.input.content,state.context!.priorMessages,state.context!.memory.memory.domain)
+      const domain=state.input.submitted_intake ? 'unknown' : state.context!.memory.memory.domain
+      const query=state.standalonePublic ? '' : publicIssueQuery(topic(),state.context!.priorMessages,domain)
       state.evidence=query ? await retrieve(query) : []
-      const authorityEvidence=(state.context!.verifiedAuthorities||[]).filter(a=>(a.region==='India'||a.region===state.context!.region)&&!state.evidence!.some(p=>p.passageId===a.passageId))
+      const authorityEvidence=(state.context!.verifiedAuthorities||[]).filter(a=>(a.region==='India'||a.region===region())&&!state.evidence!.some(p=>p.passageId===a.passageId))
       state.evidence=[...state.evidence,...authorityEvidence].slice(0,10)
       const loc = state.context!.currentLocation || null
       const locationGuidanceRule = 'Current location is a hint, not confirmed incident jurisdiction. Ask for the incident city/state only when it materially affects the next step. Do not assume jurisdiction from location permission. Use only supplied, applicable evidence for laws, deadlines and official contact details; never invent local phone numbers or addresses.'
       await submitNext({stage:'primary',input:messageInput({
-        user_message:state.input.content, language:state.input.language, region:state.context!.region,
+        user_message:state.input.content, language:state.input.language, region:region(),
+        ...(state.standalonePublic ? { standalone_public_knowledge: true } : {}),
+        ...(state.input.submitted_intake ? { submitted_intake: state.input.submitted_intake } : {}),
         current_user_location:loc,
         location_guidance_rule:locationGuidanceRule,
-        incident_date:state.context!.incidentDate, date_basis:dateBasis(),
+        incident_date:state.standalonePublic ? null : incidentDate(), date_basis:dateBasis(),
         law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null, evidence:evidenceRegistry(state).entries,
         limitations:state.limitations,
-        case_context:boundedCaseContext(state.context!,state.input.content),
+        case_context:state.standalonePublic || state.input.submitted_intake ? null : boundedCaseContext(state.context!,state.input.content),
         candidate_sources_not_applicable_yet:(state.candidateEvidence||[]).map(p=>({title:p.title,text:p.text,valid_from:p.validFrom,valid_until:p.validUntil,restriction:'Discovery only. Provenance or applicability is unverified. These entries are not citable legal authority.'})),
       })})
     } else if(job.stage==='submit') {
@@ -287,7 +322,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
       } else {
         state.responseId = String(submitRes)
       }
-      if (!await advance('collect',{event:stageEvent('waiting_for_model')})) {
+      if (!await advance('collect',{event:stageEvent(state.model?.stage === 'review' ? 'review' : state.standalonePublic ? 'publishing' : 'waiting_for_model')})) {
         if(state.responseId) await deps.provider.cancel(deps.key,state.responseId).catch(()=>undefined)
       }
     } else if(job.stage==='submitting') {
@@ -371,7 +406,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
         const existing=state.evidence || []
         const room=Math.max(0,8-existing.length)
         // Give the retriever the remaining capacity so it returns whole companion sets.
-        const publicQuery=publicIssueQuery(request.questions.map(q=>q.query).join(' '),state.context!.priorMessages,state.context!.memory.memory.domain)
+        const publicQuery=state.standalonePublic ? '' : publicIssueQuery(request.questions.map(q=>q.query).join(' '),state.context!.priorMessages,state.input.submitted_intake ? 'unknown' : state.context!.memory.memory.domain)
         const found=room && publicQuery && !state.toolRounds ? await retrieve(publicQuery,room) : []
         const additions=found.filter(p=>!existing.some(e=>e.passageId===p.passageId))
         state.evidence=[...existing,...additions]
@@ -385,9 +420,16 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
     } else if(job.stage==='check') {
       const answer=state.answer!
       assertAnswer(answer)
-      const {blocked}=mechanicalChecks(answer,evidenceRegistry(state))
+      const {blocked}=mechanicalChecks(answer,evidenceRegistry(state),state.standalonePublic)
       state.blocked=blocked
       state.pending=answer.claims.filter(c=>!Object.hasOwn(blocked,c.claim_id)).map(c=>c.claim_id)
+      if (!state.context!.urgent && !state.standalonePublic && answer.tasks.some(task =>
+        task.domain !== 'general' && task.case_link !== 'unrelated')) {
+        state.form=buildReplyForm(job.execution_id,answer.questions ?? [],state.input.language,state.input.submitted_intake)
+      }
+      // The same server-authored form goes in the durable progress event and the
+      // final message. The browser can fill it while review runs.
+      const intakeEvent = state.form ? { question_form: state.form } : {}
 
       // Determine if focused semantic review is required:
       // Triggered for newly generated substantive legal rights, limitation deadlines,
@@ -400,14 +442,15 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
       if ((needsSemanticReview || answer.case_patches?.length) && state.pending.length > 0) {
         await submitNext({stage:'review',input:messageInput({
           answer,pending_claim_ids:state.pending,evidence:evidenceRegistry(state).entries,
-          incident_date:state.context!.incidentDate,date_basis:dateBasis(),
-          law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null,region:state.context!.region,
-        })})
+          incident_date:state.standalonePublic ? null : incidentDate(),date_basis:dateBasis(),
+          ...(state.standalonePublic ? { standalone_public_knowledge: true } : {}),
+          law_as_of_date:dateBasis()==='general_current_law' ? state.context!.asOfDate : null,region:region(),
+        })},{ ...stageEvent('review'), ...intakeEvent })
       } else {
         // Routine procedural assistance (NCH guidance, questions, practical steps)
         // publishes directly after mechanical checks without an extra model call.
         state.publication = publication(state, answer, undefined)
-        await advance('ready', { event: stageEvent('publishing') })
+        await advance('ready', { event: { ...stageEvent('publishing'), ...intakeEvent } })
       }
     } else if(job.stage==='ready') {
       if(!await deps.store.advance(job,'publish',state.publication!)) outcome='fenced'

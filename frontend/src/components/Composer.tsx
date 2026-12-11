@@ -28,8 +28,8 @@ export type ComposerAttachment = {
   privacyCount?: number
 }
 
-export default function Composer({disabled, initial='', initialAttachments=[], conversationId, caseId, resolveUploadTarget, onSend, onUpload, onRemove, onDraftChange, welcome=false, language='en', suspended=false}:{
-  welcome?:boolean;disabled:boolean;initial?:string;initialAttachments?:ComposerAttachment[];conversationId?:string;caseId?:string;language?:Language;suspended?:boolean;
+export default function Composer({disabled, allowDraftWhileBusy=false, initial='', initialAttachments=[], conversationId, caseId, resolveUploadTarget, onSend, onUpload, onRemove, onDraftChange, welcome=false, language='en', suspended=false}:{
+  welcome?:boolean;disabled:boolean;allowDraftWhileBusy?:boolean;initial?:string;initialAttachments?:ComposerAttachment[];conversationId?:string;caseId?:string;language?:Language;suspended?:boolean;
   resolveUploadTarget?: () => Promise<string>;
   onDraftChange?:(text:string)=>void;onSend:(text:string,attachmentIds?:string[])=>Promise<boolean>;onUpload:(id:string,name:string,status:string,conversationId:string)=>void;onRemove?:(id:string)=>void
 }) {
@@ -223,7 +223,7 @@ export default function Composer({disabled, initial='', initialAttachments=[], c
         <Paperclip size={19} aria-hidden="true" />
         <input className="attachment-input" type="file" multiple aria-label={copy.attach} disabled={disabled||uploading} accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.txt" onChange={e=>{void uploadFiles(e.target.files);e.target.value=''}}/>
       </label>
-      <textarea ref={input} value={text} disabled={disabled} placeholder={currentContent.placeholder} aria-label={copy.message} rows={1}
+      <textarea ref={input} value={text} disabled={disabled && !allowDraftWhileBusy} placeholder={currentContent.placeholder} aria-label={copy.message} rows={1}
         onFocus={()=>{void prewarm()}}
         onPaste={handlePaste}
         onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();submit()}}}/>

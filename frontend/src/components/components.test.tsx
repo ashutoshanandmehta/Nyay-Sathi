@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { api } from '../api'
+import { buildShareText } from '../answer-share'
 import AgentFlowWidget from './AgentFlowWidget'
 import Composer from './Composer'
 import DevSpacePanel from './DevSpacePanel'
@@ -138,16 +139,13 @@ describe('numbered citations',()=>{
     fireEvent.click(screen.getByRole('button',{name:'Source 2: Madras High Court'}))
     expect(onSources).toHaveBeenCalledWith(cited,2)
   })
-  it('copies plain numbers with a numbered source list',async()=>{
-    cleanup()
-    const writeText=vi.fn().mockResolvedValue(undefined);Object.defineProperty(navigator,'clipboard',{value:{writeText},configurable:true})
-    render(<MessageView message={{id:'c',role:'assistant',content,created_at:'',status:'complete',metadata:{sources:cited}}} onSources={()=>{}}/>)
-    fireEvent.click(screen.getByRole('button',{name:/^Copy$/}))
-    await waitFor(()=>expect(writeText).toHaveBeenCalled())
-    const copied=writeText.mock.calls[0][0] as string
-    expect(copied).toContain('offence. [1]\n\nA court may be approached. [1][2]')
-    expect(copied).toContain('Sources:\n[1] BNSS 2023 — Section 173 — https://www.indiacode.nic.in/bnss.pdf\n[2] Madras High Court')
-    expect(copied).not.toContain('#cite-')
+  it('previews plain citation numbers with a numbered source list, including older citation records',()=>{
+    const preview = buildShareText({
+      id:'c',role:'assistant',content,created_at:'',status:'complete',metadata:{sources:cited},
+    },'full',true,'en')
+    expect(preview).toContain('offence. [1]\n\nA court may be approached. [1][2]')
+    expect(preview).toContain('Sources\n[1] BNSS 2023 · Section 173 · https://www.indiacode.nic.in/bnss.pdf\n[2] Madras High Court')
+    expect(preview).not.toContain('#cite-')
   })
   it('keeps older messages with legacy source text readable',()=>{
     cleanup()

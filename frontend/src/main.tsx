@@ -13,5 +13,6 @@ import './styles/nyay-sathi-kit.css'
 import './styles.css'
 import './liquid-glass.css'
 import './motion.css'
+import './styles/adaptive-reply.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

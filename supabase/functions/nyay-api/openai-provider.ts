@@ -5,6 +5,7 @@ import { completed, structured, validate, type WireResponse } from './responses-
 import type { AgentAnswer, AgentReview, RepairPatch, ResearchRequest } from './contracts.ts'
 import type { AiProviderPort, PrimaryStepOutput } from './handler.ts'
 import { retrieveCertifiedPassages } from './knowledge.ts'
+import { QUESTION_KEYS } from './adaptive-contract.ts'
 
 export const PRIMARY_TOOLS = [
   {
@@ -188,6 +189,38 @@ export const AGENT_ANSWER_SCHEMA = {
   },
 }
 
+const adaptiveProperties = {
+  questions: { type: 'array', maxItems: 4, items: { type: 'string', enum: QUESTION_KEYS } },
+  layout: {
+    type: 'object',
+    properties: {
+      order: { type: 'array', maxItems: 8, items: AGENT_ANSWER_SCHEMA.schema.properties.claims.items.properties.block_type },
+      comparison: {
+        type: 'array', maxItems: 5,
+        items: {
+          type: 'object',
+          properties: { option: { type: 'string' }, details: { type: 'string' } },
+          required: ['option', 'details'],
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ['order', 'comparison'],
+    additionalProperties: false,
+  },
+}
+
+const adaptiveSchema = {
+  ...AGENT_ANSWER_SCHEMA.schema,
+  properties: { ...AGENT_ANSWER_SCHEMA.schema.properties, ...adaptiveProperties },
+}
+
+export const ADAPTIVE_ANSWER_SCHEMA = {
+  ...AGENT_ANSWER_SCHEMA,
+  name: 'adaptive_answer',
+  schema: { ...adaptiveSchema, required: [...adaptiveSchema.required, 'questions', 'layout'] },
+}
+
 export const AGENT_REVIEW_SCHEMA = {
   type: 'json_schema',
   name: 'agent_review',
@@ -273,7 +306,8 @@ export function parsePrimary(data: WireResponse): PrimaryStepOutput {
       usage: data.usage,
     }
   }
-  const parsed = structured<AgentAnswer>(data, AGENT_ANSWER_SCHEMA.schema)
+  // Responses already in flight may use the previous schema.
+  const parsed = structured<AgentAnswer>(data, adaptiveSchema)
   return {
     kind: 'answer',
     answer: parsed,

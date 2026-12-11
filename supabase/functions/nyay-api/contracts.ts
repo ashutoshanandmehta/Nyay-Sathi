@@ -1,5 +1,6 @@
 // Shared contracts and wire schemas for Nyay Saathi Supabase Edge runtime (nyay-api).
 // Pure TypeScript, zero Node-only dependencies (compatible with Deno 2 and Vitest).
+import type { QuestionKey, ReplyTable } from './adaptive-contract.ts'
 
 export type Language = 'en' | 'hi' | 'hinglish'
 
@@ -113,6 +114,11 @@ export interface AgentAnswer {
   case_stage?: string
   next_action?: string
   risk?: 'ordinary' | 'elevated' | 'urgent'
+  questions?: QuestionKey[]
+  layout?: {
+    order: BlockType[]
+    comparison: Array<{ option: string; details: string }>
+  }
 }
 
 export interface ClaimVerdict {
@@ -178,6 +184,7 @@ export interface ResolutionBlock {
   revision: number
   publication_status: 'approved' | 'partial'
   document_title?: string | null
+  table?: ReplyTable
 }
 
 export interface SourceCitation {

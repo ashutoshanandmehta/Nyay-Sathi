@@ -71,8 +71,13 @@ export function updateQuestionLedger(memory:CaseMemoryModel,history:DialogueItem
   const active=[...ledger].reverse().find(q=>q.status==='asked')
   if(active && active.asked_at_turn!==requestId) {
     const declined=/^(?:i (?:do not|don't) know|not sure|skip|prefer not|pata nahi|nahin pata|पता नहीं|नहीं पता)[.!\s]*$/iu.test(current.trim())
-    active.status=declined?'declined':'response_received'
-    active.answer_source_ids=[`request:${requestId}`]
+    const slot = active.slot || questionSlot(active.text)
+    const dateReply = ['incident_date', 'complaint_date'].includes(slot) && /\d/u.test(current) && Boolean(explicitIncidentDate(current, '9999-12-31', active.text))
+    const regionReply = slot === 'jurisdiction' && Boolean(explicitIncidentRegion(current, active.text))
+    if (declined || dateReply || regionReply) {
+      active.status=declined?'declined':'response_received'
+      active.answer_source_ids=[`request:${requestId}`]
+    }
   }
   if(answer) {
     const question=answer.claims.find(c=>c.kind==='question')
@@ -139,7 +144,7 @@ export function boundedCaseContext(context:{memory:{memory:CaseMemoryModel;summa
     contradictions:memory.contradictions.filter(c=>!c.resolved).slice(0,4),
     actions_completed:memory.actions_completed.slice(-5),
     document_processing:context.documentStatuses||[],
-    policy:'Answer the active question in context. Do not repeat answered, supplied, or declined requests. Ask at most one missing fact that changes the next action. Dates and allegations are user reports, not adjudicated facts.',
+    policy:'Address the latest request. Use relevant context and ask only for facts that change the next action. Dates and allegations are user reports, not adjudicated facts.',
   }
 }
 

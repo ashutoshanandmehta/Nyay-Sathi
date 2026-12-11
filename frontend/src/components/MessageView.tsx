@@ -11,16 +11,22 @@ import {
   RotateCcw,
   Route,
   Scale,
+  Send,
+  Share2,
   Siren,
   Sparkles,
   Volume2,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { BLOCK_TYPE_ICONS, GROUNDING_ICONS } from '../icons'
-import type { Message, ResolutionBlock, Source } from '../types'
+import type { Language, Message, ResolutionBlock, Source } from '../types'
+import type { ReplySubmission } from '../../../supabase/functions/nyay-api/adaptive-contract'
 import { NyayLogoMark } from './NyayArt'
+import ReplyQuestions, { replyActions, type ReplyDraft } from './ReplyQuestions'
+import ShareAnswer from './ShareAnswer'
+import { SHARE_COPY } from '../answer-share'
 
 // The backend writes in-text citations as "[1](#cite-1)", numbered to match source.citation_number.
 const CITE_HREF = /^#cite-(\d+)$/
@@ -152,7 +158,21 @@ function BlockCard({
           <span>{groundingMeta.label}</span>
         </span>
       </div>}
-      {block.block_type === 'document' ? (
+      {block.table ? (
+        <div className="reply-table-scroll" role="region" aria-label={block.title} tabIndex={0}>
+          <table className="reply-table">
+            <thead><tr>{block.table.headers.map(header => <th key={header} scope="col">{header}</th>)}</tr></thead>
+            <tbody>
+              {block.table.rows.map(([option, details], index) => (
+                <tr key={index}>
+                  <th scope="row"><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(sources, onSources)}>{option}</ReactMarkdown></th>
+                  <td><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(sources, onSources)}>{details}</ReactMarkdown></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : block.block_type === 'document' ? (
         <div className="res-document-box">
           {block.document_title && <div className="res-document-title"><strong>{block.document_title}</strong></div>}
           <pre>{block.content}</pre>
@@ -204,15 +224,30 @@ export default function MessageView({
   onRetry,
   onSpeech,
   onOpenCase,
+  language = 'en',
+  replyDraft = {},
+  replySent = false,
+  replyBusy = false,
+  onReplyDraft,
+  onSubmitReply,
 }: {
   message: Message
   onSources: (s: Source[], focus?: number) => void
   onRetry?: () => void
   onSpeech?: () => void
   onOpenCase?: () => void
+  language?: Language
+  replyDraft?: ReplyDraft
+  replySent?: boolean
+  replyBusy?: boolean
+  onReplyDraft?: (draft: ReplyDraft) => void
+  onSubmitReply?: (reply: ReplySubmission) => void
 }) {
   const [copied, setCopied] = useState(false)
   const [thinkingOpen, setThinkingOpen] = useState(false)
+  const [sharing, setSharing] = useState(false)
+  const shareCopy = SHARE_COPY[language]
+  const formElementId = useId()
 
   async function copy() {
     await navigator.clipboard.writeText(plainCitations(message.content, message.metadata?.sources))
@@ -231,7 +266,16 @@ export default function MessageView({
     message.content,
   ).trim()
   const visibleBlocks = blocks?.filter(block => !block.publication_status || block.publication_status === 'approved' || block.publication_status === 'partial')
+  const singleParagraph = visibleBlocks?.length === 1 && visibleBlocks[0].block_type === 'direct_answer' &&
+    visibleBlocks[0].items?.length <= 1 && message.metadata?.publication_status !== 'partial'
   const needsConfirmation = message.metadata?.events?.some(event => event.status === 'confirmation_required')
+  const form = message.role === 'assistant' ? message.metadata?.question_form : undefined
+  const formActions = form ? replyActions(form, replyDraft) : undefined
+  const canSubmit = !isStreaming && !replyBusy && !replySent && Boolean(formActions?.count)
+  const sources = message.metadata?.sources ?? []
+  function submit() {
+    if (canSubmit && form && formActions) onSubmitReply?.({form_id:form.id, revision:form.revision, answers:formActions.answers})
+  }
 
   return (
     <article className={`message ${message.role} ${isStreaming ? 'is-streaming' : ''}`}>
@@ -288,10 +332,10 @@ export default function MessageView({
                 <p>{item.text}</p>
               </div>
             ))}
-            {visibleBlocks?.length ? (
+            {visibleBlocks?.length && !singleParagraph ? (
               <div className="response-blocks">
                 {visibleBlocks.map(block => (
-                  block.block_type === 'alternatives' ? (
+                  block.block_type === 'alternatives' && !block.table ? (
                     <details key={block.block_id} className="response-more">
                       <summary>{block.title}</summary>
                       <BlockCard block={block} sources={message.metadata?.sources} onSources={onSources} onOpenCase={onOpenCase} showTitle={false} />
@@ -301,17 +345,20 @@ export default function MessageView({
                   )
                 ))}
               </div>
-            ) : (
+            ) : (answerText || singleParagraph) && message.metadata?.publication_status !== 'awaiting_input' ? (
               <div className="prose-content">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   skipHtml
                   components={citationComponents(message.metadata?.sources, onSources)}
                 >
-                  {enhanceListReadability(formatInlineCitations(answerText))}
+                  {enhanceListReadability(formatInlineCitations(singleParagraph ? visibleBlocks[0].content : answerText))}
                 </ReactMarkdown>
                 {isStreaming && <span className="streaming-cursor" aria-hidden="true" />}
               </div>
+            ) : null}
+            {form && !replySent && onReplyDraft && (
+              <ReplyQuestions id={formElementId} form={form} draft={replyDraft} onChange={onReplyDraft} onSubmit={submit} />
             )}
           </div>
         ) : (
@@ -333,19 +380,35 @@ export default function MessageView({
           </small>
         )}
 
-        {!isStreaming && (
+        {(!isStreaming || form) && (
           <div className="message-actions">
-            <button type="button" onClick={copy}>
-              {copied ? <Check size={15} /> : <Copy size={15} />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
-            </button>
-            {message.metadata?.sources?.length ? (
-              <button type="button" onClick={() => onSources(message.metadata.sources!)}>
+            {(sources.length > 0 || form) && (
+              <button type="button" onClick={() => onSources(sources)} disabled={!sources.length}>
                 <BookOpen size={15} aria-hidden="true" />
-                <span>Sources · {message.metadata.sources.length}</span>
+                <span>{shareCopy.sources}{sources.length ? ` · ${sources.length}` : ''}</span>
               </button>
-            ) : null}
-            {onSpeech && message.role === 'assistant' && (
+            )}
+            {formActions && (replySent ? (
+              <span className="reply-sent"><Check size={15} aria-hidden="true" /> {formActions.sent}</span>
+            ) : onSubmitReply && (
+              <button type="submit" form={formElementId} className="reply-send" disabled={!canSubmit}>
+                <Send size={15} aria-hidden="true" />
+                <span>{formActions.label}</span>
+              </button>
+            ))}
+            {message.role === 'assistant' && message.status === 'complete' && (
+              <button type="button" onClick={() => setSharing(true)}>
+                <Share2 size={15} aria-hidden="true" />
+                <span>{shareCopy.title}</span>
+              </button>
+            )}
+            {message.role === 'user' && (
+              <button type="button" onClick={copy}>
+                {copied ? <Check size={15} /> : <Copy size={15} />}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
+              </button>
+            )}
+            {onSpeech && message.role === 'assistant' && !isStreaming && answerText && (
               <button type="button" onClick={onSpeech}>
                 <Volume2 size={15} />
                 <span>Listen</span>
@@ -359,6 +422,7 @@ export default function MessageView({
             )}
           </div>
         )}
+        {sharing && <ShareAnswer message={message} language={language} onClose={() => setSharing(false)} />}
       </div>
     </article>
   )

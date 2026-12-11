@@ -1,0 +1,129 @@
+.reply-questions {
+  margin-top: 16px;
+  padding: clamp(12px, 3.5vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.reply-questions h3, .reply-share h2 {
+  margin: 0;
+  font-size: 1.06rem;
+  line-height: 1.4;
+}
+
+.reply-questions > p, .reply-question > p, .reply-share > p {
+  margin: 4px 0 12px;
+  font-size: .875rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.reply-question {
+  margin: 14px 0 0;
+  padding: 0 0 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+.reply-question:last-child { border-bottom: 0; padding-bottom: 0; }
+.reply-question legend { padding: 0; font-weight: 700; line-height: 1.4; }
+.reply-options, .reply-skip-actions, .reply-share footer, .reply-share-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.reply-options label, .reply-share-consent {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  min-height: 40px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.reply-options label:has(:checked), .reply-share-options button[aria-pressed="true"] {
+  border-color: var(--jade-ink);
+  background: var(--jade-tint);
+  color: var(--evergreen);
+}
+
+.reply-questions input[type="radio"], .reply-questions input[type="checkbox"], .reply-share input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--jade-ink);
+}
+
+.reply-question input[type="text"], .reply-question input[type="date"], .reply-question textarea, .reply-share textarea {
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  padding: 9px 10px;
+  min-height: 42px;
+  max-width: 100%;
+  width: min(100%, 32rem);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.reply-skip-actions { margin-top: 5px; }
+.reply-skip-actions button, .reply-share button {
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  padding: 6px 8px;
+  min-height: 36px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.reply-skip-actions button[aria-pressed="true"] { border-color: var(--line); background: var(--bg); color: var(--text); }
+.message-actions button.reply-send, .reply-share footer button:not([disabled]) { background: var(--evergreen); color: white; }
+.message-actions button.reply-send:disabled, .reply-share button:disabled { opacity: .58; cursor: default; }
+.reply-sent { display: inline-flex; align-items: center; gap: 4px; padding: 6px; font-size: .82rem; color: var(--success); }
+
+.reply-table-scroll { max-width: 100%; overflow-x: auto; }
+.reply-table { width: 100%; border-collapse: collapse; font-size: .875rem; line-height: 1.5; }
+.reply-table th, .reply-table td {
+  padding: 10px 8px;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.reply-table thead { background: var(--bg); }
+.reply-table tbody th { width: 30%; }
+.reply-table p { margin: 0; }
+.reply-table tr:last-child td, .reply-table tbody tr:last-child th { border-bottom: 0; }
+
+.reply-share {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 24px));
+  max-height: min(90dvh, 40rem);
+  overflow-y: auto;
+  padding: clamp(14px, 4vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+}
+.reply-share::backdrop { background: rgb(14 26 22 / .54); }
+.reply-share header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.reply-share .reply-dialog-close { font-size: 1.4rem; min-width: 36px; cursor: pointer; }
+.reply-share-options { margin-bottom: 12px; }
+.reply-share-options button { border-color: var(--line); }
+.reply-share-consent { margin-bottom: 12px; font-size: .875rem; }
+.reply-share textarea { width: 100%; background: var(--bg); line-height: 1.55; font-size: .9rem; resize: vertical; }
+.reply-share footer { margin-top: 9px; justify-content: flex-end; }
+.reply-share footer span { margin-right: auto; font-size: .8rem; }
+.reply-share :focus-visible, .reply-questions :focus-visible, .reply-table-scroll:focus-visible { outline: 2px solid var(--jade-ink); outline-offset: 2px; }
