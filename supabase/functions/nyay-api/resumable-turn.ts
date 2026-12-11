@@ -7,7 +7,7 @@ import { AGENT_REPAIR_SCHEMA, AGENT_REVIEW_SCHEMA, parsePrimary } from './openai
 import { LegalEmbeddingUnavailable } from './semantic-retrieval.ts'
 import { structured } from './responses-wire.ts'
 import type { BackgroundProvider, ModelInput } from './background-provider.ts'
-import { ProviderHttpError } from './background-provider.ts'
+import { extractWebPassagesFromResponse, ProviderHttpError } from './background-provider.ts'
 import { DEFAULT_RUNTIME, MAX_SUBMISSIONS, runtimeConfig, type RuntimeConfig } from './runtime-config.ts'
 import type { WireResponse } from './responses-wire.ts'
 import type { StepObservation } from './observability.ts'
@@ -356,6 +356,39 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
           state.route='research'
           await advance('tools',{event:stageEvent('research')})
         } else {
+          const webPassages = extractWebPassagesFromResponse(response, state.context!.asOfDate, (state.evidence || []).length)
+            .filter(p => !(state.evidence || []).some(e => e.officialUrl === p.officialUrl))
+          if (webPassages.length) {
+            state.evidence = [...(state.evidence || []), ...webPassages].slice(0, 12)
+            state.limitations = [...new Set([...(state.limitations || []), ...webPassages.flatMap(p => p.limitations)])].slice(0, 12)
+            const byUrl = new Map(webPassages.map(p => [p.officialUrl.replace(/\/$/, ''), p.passageId]))
+            const byHost = new Map<string, string>()
+            for (const p of webPassages) {
+              try {
+                const host = new URL(p.officialUrl).hostname
+                if (!byHost.has(host)) byHost.set(host, p.passageId)
+              } catch { /* ignore */ }
+            }
+            const fallbackWebId = webPassages[0].passageId
+            for (const claim of output.answer.claims) {
+              const mapped = (claim.evidence_ids || []).map(id => {
+                if (typeof id !== 'string') return id
+                const trimmed = id.trim().replace(/\/$/, '')
+                if (byUrl.has(trimmed)) return byUrl.get(trimmed)!
+                if (/^https?:\/\//i.test(trimmed)) {
+                  try {
+                    const host = new URL(trimmed).hostname
+                    if (byHost.has(host)) return byHost.get(host)!
+                  } catch { /* ignore */ }
+                }
+                return id
+              })
+              claim.evidence_ids = [...new Set(mapped)]
+              if (!claim.evidence_ids.length && (claim.kind === 'legal' || claim.kind === 'procedure')) {
+                claim.evidence_ids = [fallbackWebId]
+              }
+            }
+          }
           state.answer=output.answer
           if(state.context!.urgent) state.answer.risk='urgent'
           // Only server-authored routine replies bypass generation/review.
@@ -406,9 +439,17 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
         const existing=state.evidence || []
         const room=Math.max(0,8-existing.length)
         // Give the retriever the remaining capacity so it returns whole companion sets.
-        const publicQuery=state.standalonePublic ? '' : publicIssueQuery(request.questions.map(q=>q.query).join(' '),state.context!.priorMessages,state.input.submitted_intake ? 'unknown' : state.context!.memory.memory.domain)
+        const rawQueries=request.questions.map(q=>q.query).join(' ')
+        const publicQuery=state.standalonePublic ? '' : publicIssueQuery(rawQueries,state.context!.priorMessages,state.input.submitted_intake ? 'unknown' : state.context!.memory.memory.domain)
         const found=room && publicQuery && !state.toolRounds ? await retrieve(publicQuery,room) : []
-        const additions=found.filter(p=>!existing.some(e=>e.passageId===p.passageId))
+        let additions=found.filter(p=>!existing.some(e=>e.passageId===p.passageId))
+        if (!additions.length && room && !state.standalonePublic && dateBasis() !== 'incident_date_required' && deps.provider.webSearch) {
+          const webQuery = (publicQuery || rawQueries.replace(/\S+@\S+/g, '').replace(/\b\d{6,}\b/g, '').trim()).slice(0, 300)
+          if (webQuery) {
+            const webFound = await deps.provider.webSearch(deps.key, webQuery, state.context!.asOfDate, state.runtime)
+            additions = webFound.filter(p => !existing.some(e => e.passageId === p.passageId || e.officialUrl === p.officialUrl)).slice(0, room)
+          }
+        }
         state.evidence=[...existing,...additions]
         result={status:additions.length ? 'ok' : 'no_additional_support',evidence:additions,limitations:state.limitations}
       }

@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { QuestionKey, ReplyAnswer, ReplyForm, ReplyQuestion } from '../../../supabase/functions/nyay-api/adaptive-contract'
+import type { QuestionKey, ReplyAnswer, ReplyForm, ReplyQuestion, ReplySubmission } from '../../../supabase/functions/nyay-api/adaptive-contract'
 
 export type ReplyDraft = Partial<Record<QuestionKey, ReplyAnswer>>
 
@@ -38,6 +38,25 @@ export function replyActions(form: ReplyForm, draft: ReplyDraft) {
   })
   const count = answers.filter(answer => answer.status !== 'skipped').length
   return { answers, count, label: copy[form.language].send(count), sent: copy[form.language].sent }
+}
+
+const receiptStatuses = {
+  en: { skipped: 'Skipped', unsure: 'Not sure', declined: 'Prefer not to answer' },
+  hi: { skipped: 'छोड़ा', unsure: 'पता नहीं', declined: 'जवाब नहीं देना चाहते' },
+  hinglish: { skipped: 'Skip kiya', unsure: 'Pata nahi', declined: 'Jawab nahi dena' },
+} as const
+
+export function formatReplySubmission(form: ReplyForm, submission: ReplySubmission): string {
+  const byId = new Map(submission.answers.map(answer => [answer.question_id, answer]))
+  const statuses = receiptStatuses[form.language]
+  return form.questions.map(question => {
+    const answer = byId.get(question.id) ?? { question_id: question.id, status: 'skipped' as const }
+    const labelFor = (value: string) => question.options?.find(option => option.id === value)?.label || value
+    const value = answer.status === 'answered'
+      ? [answer.value].flat().map(labelFor).join(', ')
+      : statuses[answer.status]
+    return `${question.label} — ${value}`
+  }).join('\n')
 }
 
 function QuestionField({ question, language, answer, setAnswer }: {

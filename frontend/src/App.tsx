@@ -25,7 +25,7 @@ import { CasePanel, Drawer, Sources } from './components/Drawer'
 import HelpPage from './components/HelpPage'
 import LanguageIntroModal from './components/LanguageIntroModal'
 import MessageView from './components/MessageView'
-import type { ReplyDraft } from './components/ReplyQuestions'
+import { formatReplySubmission, type ReplyDraft } from './components/ReplyQuestions'
 import { NyayLogoMark } from './components/NyayArt'
 import PracticePanel from './components/PracticePanel'
 import Sidebar from './components/Sidebar'
@@ -1065,7 +1065,7 @@ function ChatWorkspace({
                     replyBusy={sending || changingChat}
                     onReplyDraft={form ? draft => setReplyDrafts(previous => ({...previous, [form.id]:draft})) : undefined}
                     onSubmitReply={form ? reply => {
-                      const prompt = { en: 'Answers to your questions', hi: 'आपके सवालों के जवाब', hinglish: 'Aapke sawaalon ke jawab' }[form.language]
+                      const prompt = formatReplySubmission(form, reply)
                       void send(prompt, [], null, reply)
                     } : undefined}
                   />
