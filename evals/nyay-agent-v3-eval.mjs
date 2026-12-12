@@ -277,29 +277,45 @@ async function runTurn(fetchStage, conversationPath, prompt, language, attachmen
     assistant = saved.turn?.result?.assistant_message
   }
 
-  const metrics = await (await fetchStage(turnPath + '/metrics', { timeout: 20_000 })).json()
-  const run = metrics.run ?? metrics
-  const accountedUsd = run.accounted_usd == null ? NaN : Number(run.accounted_usd)
-  const reservedUsd = run.reserved_usd == null ? NaN : Number(run.reserved_usd)
+  // Calls started after the answer (case-memory extraction) hold their reserve until they settle.
+  // Wait a bounded time for them; anything still unconfirmed afterwards stops the run as before.
+  let metrics, run, usage
+  for (let attempt = 0; attempt < 16; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, Number(process.env.NYAY_V3_EVAL_SETTLE_POLL_MS) || 2_000))
+    metrics = await (await fetchStage(turnPath + '/metrics', { timeout: 20_000 })).json()
+    run = metrics.run ?? metrics
+    usage = runUsage(run)
+    if (usage.usageConfirmed && usage.embeddingUsageConfirmed) break
+  }
   const timing = metrics.reply_timing ?? {}
   const durableEvents = Number.isInteger(timing.event_count) ? timing.event_count :
     Number.isInteger(timing.durable_event_count) ? timing.durable_event_count : null
-  return { assistant, sources, totalMs, safetyMs, firstUsefulMs, direct, replayRequests, accountedUsd, reservedUsd, durableEvents, disconnectedAtCursor,
+  return { assistant, sources, totalMs, safetyMs, firstUsefulMs, direct, replayRequests, durableEvents, disconnectedAtCursor,
+    ...usage,
     turnStatus: status,
     pricingVersion: run.pricing_version,
     streamedUsefulContent,
     providerCalls: Array.isArray(run.calls) ? run.calls.length : null,
     embeddingCalls: Array.isArray(run.embedding_calls) ? run.embedding_calls.length : null,
     embeddingInputTokens: sumTokens(run.embedding_calls, 'input_tokens'),
+    inputTokens: sumTokens(run.calls, 'input_tokens'),
+    outputTokens: sumTokens(run.calls, 'output_tokens'),
+    reasoningTokens: sumTokens(run.calls, 'reasoning_tokens'),
+  }
+}
+
+function runUsage(run) {
+  const accountedUsd = run.accounted_usd == null ? NaN : Number(run.accounted_usd)
+  const reservedUsd = run.reserved_usd == null ? NaN : Number(run.reserved_usd)
+  return {
+    accountedUsd,
+    reservedUsd,
     embeddingUsageConfirmed: Array.isArray(run.embedding_calls) && run.embedding_calls.every(call => call.usage_confirmed === true),
     usageConfirmed: run.terminal === true && Array.isArray(run.calls) && (run.calls.length === 0
       ? accountedUsd === 0 || (Array.isArray(run.embedding_calls) && run.embedding_calls.length > 0 &&
           run.embedding_calls.every(call => call.usage_confirmed === true))
       : run.calls.every(call => call.usage_confirmed === true &&
           (call.web_search_limit === 0 || call.web_search_receipt_complete === true))),
-    inputTokens: sumTokens(run.calls, 'input_tokens'),
-    outputTokens: sumTokens(run.calls, 'output_tokens'),
-    reasoningTokens: sumTokens(run.calls, 'reasoning_tokens'),
   }
 }
 
