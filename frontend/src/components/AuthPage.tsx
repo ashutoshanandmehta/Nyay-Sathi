@@ -4,7 +4,6 @@ import { AlertCircle, LoaderCircle, Mail } from 'lucide-react'
 import { AUTH_COPY } from '../auth-copy'
 import { LANGUAGE_TAG } from '../language'
 import type { Language } from '../types'
-import { getSupabaseClient } from '../supabase-session'
 import { getSafeErrorMessage } from '../errors'
 import { NyayLogoMark } from './NyayArt'
 import AuthShowcase, { LOGIN_SHOWCASE_COPY } from './AuthShowcase'
@@ -30,6 +29,12 @@ const otpLength = Number.isInteger(configuredOtpLength) && configuredOtpLength >
   ? configuredOtpLength
   : 8
 const resendDelayMs = 60_000
+
+// Loaded on demand so the Supabase client stays out of the first JavaScript download.
+async function supabaseClient(url: string, key: string) {
+  const { getSupabaseClient } = await import('../supabase-session')
+  return getSupabaseClient(url, key)
+}
 
 function stripDigits(value: string): string {
   return value.normalize('NFKC')
@@ -213,7 +218,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, on
   }
 
   async function requestOtp(email: string) {
-    const sb = getSupabaseClient(supabaseUrl, supabaseKey)
+    const sb = await supabaseClient(supabaseUrl, supabaseKey)
     const data: Record<string, unknown> = {}
     if (mode === 'signup') {
       if (fullName.trim()) data.full_name = fullName.trim()
@@ -254,7 +259,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, on
     if (googleStatus === 'checking' || googleStatus === 'disabled' || !begin('google')) return
     setGoogleError(null)
     try {
-      const { data, error } = await getSupabaseClient(supabaseUrl, supabaseKey).auth.signInWithOAuth({
+      const { data, error } = await (await supabaseClient(supabaseUrl, supabaseKey)).auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: new URL('/', window.location.origin).href,
@@ -279,7 +284,7 @@ export default function AuthPage({ supabaseUrl, supabaseKey, onAuthenticated, on
     if (!begin('verify')) return
     setOtpError('')
     try {
-      const { data, error } = await getSupabaseClient(supabaseUrl, supabaseKey).auth.verifyOtp({
+      const { data, error } = await (await supabaseClient(supabaseUrl, supabaseKey)).auth.verifyOtp({
         email: otpEmail,
         token: otp,
         type: 'email',

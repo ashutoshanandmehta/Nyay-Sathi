@@ -31,7 +31,6 @@ import UtilityPage, { type UtilityPageName } from './components/UtilityPage'
 import { CASES_COPY } from './cases-copy'
 import { getTopicMeta } from './icons'
 import { CHAT_COPY, detectLanguage, LANGUAGE_TAG, WELCOME_CONTENT } from './language'
-import { getSupabaseClient } from './supabase-session'
 import { getSafeErrorMessage, SafeAppError } from './errors'
 import { deriveCaseTitleFromQuery, isDefaultCaseTitle } from './utils/caseTitle'
 import {
@@ -193,22 +192,29 @@ export default function App() {
 
   useEffect(() => {
     if (!isSupabaseMode || !cfg.url || !cfg.key) return
-    const sb = getSupabaseClient(cfg.url, cfg.key)
+    const { url, key } = cfg
     let current = true
     let receivedAuthEvent = false
-    void sb.auth.getSession().then(({ data, error }) => {
-      if (current && !receivedAuthEvent) applySession(error ? null : data.session)
+    let unsubscribe: (() => void) | undefined
+    // The Supabase client is loaded on demand so it stays out of the first JavaScript download.
+    void import('./supabase-session').then(({ getSupabaseClient }) => {
+      if (!current) return
+      const sb = getSupabaseClient(url, key)
+      const { data: { subscription } } = sb.auth.onAuthStateChange((_event, session) => {
+        if (!current) return
+        receivedAuthEvent = true
+        applySession(session)
+      })
+      unsubscribe = () => subscription.unsubscribe()
+      return sb.auth.getSession().then(({ data, error }) => {
+        if (current && !receivedAuthEvent) applySession(error ? null : data.session)
+      })
     }).catch(() => {
       if (current && !receivedAuthEvent) applySession(null)
     })
-    const { data: { subscription } } = sb.auth.onAuthStateChange((_event, session) => {
-      if (!current) return
-      receivedAuthEvent = true
-      applySession(session)
-    })
     return () => {
       current = false
-      subscription.unsubscribe()
+      unsubscribe?.()
     }
   }, [isSupabaseMode, cfg.url, cfg.key])
 
@@ -252,6 +258,7 @@ export default function App() {
 
   async function signOut() {
     if (!cfg.url || !cfg.key || !authSession) return
+    const { getSupabaseClient } = await import('./supabase-session')
     const { error } = await getSupabaseClient(cfg.url, cfg.key).auth.signOut({ scope: 'local' })
     if (error) throw error
     returnChat.current = { owner: null, href: '/' }

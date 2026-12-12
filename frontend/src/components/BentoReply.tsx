@@ -11,8 +11,8 @@ import {
   Table2,
 } from 'lucide-react'
 import { useState } from 'react'
-import ReactMarkdown, { type Components } from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import type { Components } from 'react-markdown'
+import Markdown from './Markdown'
 import type { BentoLayout, BentoReply as BentoReplyData, BentoStatusBadge } from '../../../supabase/functions/nyay-api/bento-contract'
 import type { Language, Source } from '../types'
 
@@ -140,13 +140,10 @@ function BentoMarkdown({
   inline?: boolean
 }) {
   return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      skipHtml
-      components={makeBentoMarkdownComponents(sources, onSources, inline)}
+    <Markdown components={makeBentoMarkdownComponents(sources, onSources, inline)}
     >
       {normalizeBentoCitations(text, sources)}
-    </ReactMarkdown>
+    </Markdown>
   )
 }
 

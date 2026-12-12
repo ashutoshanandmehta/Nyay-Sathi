@@ -126,10 +126,10 @@ describe('AuthPage (Passwordless Gmail OTP + Supabase Auth)', () => {
     render(<AuthPage supabaseUrl="https://example.supabase.co" supabaseKey="sb_publishable_test" onAuthenticated={vi.fn()} />)
     await screen.findByText(/Gmail and Calendar access are managed separately/)
     fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
-    expect(signInWithOAuth).toHaveBeenCalledWith({
+    await waitFor(() => expect(signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
       options: { redirectTo: window.location.origin + '/', queryParams: { prompt: 'select_account' } },
-    })
+    }))
   })
 
 })

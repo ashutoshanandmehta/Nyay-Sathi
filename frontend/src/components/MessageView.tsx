@@ -18,8 +18,8 @@ import {
   Volume2,
 } from 'lucide-react'
 import { lazy, Suspense, useId, useState } from 'react'
-import ReactMarkdown, { type Components } from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import type { Components } from 'react-markdown'
+import Markdown from './Markdown'
 import { BLOCK_TYPE_ICONS, GROUNDING_ICONS } from '../icons'
 import type { AnyReplySubmission, Language, Message, ResolutionBlock, Source } from '../types'
 import { NyayLogoMark } from './NyayArt'
@@ -166,8 +166,8 @@ function BlockCard({
             <tbody>
               {block.table.rows.map(([option, details], index) => (
                 <tr key={index}>
-                  <th scope="row"><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(sources, onSources)}>{option}</ReactMarkdown></th>
-                  <td><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(sources, onSources)}>{details}</ReactMarkdown></td>
+                  <th scope="row"><Markdown components={citationComponents(sources, onSources)}>{option}</Markdown></th>
+                  <td><Markdown components={citationComponents(sources, onSources)}>{details}</Markdown></td>
                 </tr>
               ))}
             </tbody>
@@ -186,7 +186,7 @@ function BlockCard({
           {block.items.map((item, idx) => (
             <li key={idx}>
               <span className="res-list-num">{idx + 1}</span>
-              <div className="res-list-text"><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(sources, onSources)}>{item}</ReactMarkdown></div>
+              <div className="res-list-text"><Markdown components={citationComponents(sources, onSources)}>{item}</Markdown></div>
             </li>
           ))}
         </ol>
@@ -195,19 +195,16 @@ function BlockCard({
           {block.items.map((item, idx) => (
             <li key={idx}>
               <span className="res-list-bullet">•</span>
-              <div className="res-list-text"><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={citationComponents(sources, onSources)}>{item}</ReactMarkdown></div>
+              <div className="res-list-text"><Markdown components={citationComponents(sources, onSources)}>{item}</Markdown></div>
             </li>
           ))}
         </ul>
       ) : (
         <div className="res-block-body">
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
-            skipHtml
-            components={citationComponents(sources, onSources)}
+          <Markdown components={citationComponents(sources, onSources)}
           >
             {enhanceListReadability(formatInlineCitations(block.content))}
-          </ReactMarkdown>
+          </Markdown>
         </div>
       )}
       {block.block_type === 'human_handoff' && onOpenCase && (
@@ -366,13 +363,10 @@ export default function MessageView({
               </div>
             ) : (answerText || singleParagraph) && message.metadata?.publication_status !== 'awaiting_input' ? (
               <div className="prose-content">
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  skipHtml
-                  components={citationComponents(message.metadata?.sources, onSources)}
+                <Markdown components={citationComponents(message.metadata?.sources, onSources)}
                 >
                   {enhanceListReadability(formatInlineCitations(singleParagraph ? visibleBlocks[0].content : answerText))}
-                </ReactMarkdown>
+                </Markdown>
                 {isStreaming && <span className="streaming-cursor" aria-hidden="true" />}
               </div>
             ) : null}

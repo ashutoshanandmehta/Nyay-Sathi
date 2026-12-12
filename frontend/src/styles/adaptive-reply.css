@@ -988,3 +988,8 @@
     background: var(--primary-hover);
   }
 }
+
+/* Plain-text answer shown for the moment before the markdown renderer chunk arrives. */
+.markdown-pending {
+  white-space: pre-wrap;
+}
