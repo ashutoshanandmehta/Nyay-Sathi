@@ -9,6 +9,8 @@ import { selectDocumentExcerpts } from './document-context.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2.119.1'
 import type { CaseMemoryModel, Language } from './contracts.ts'
 import type { ReplyForm } from './adaptive-contract.ts'
+import type { DynamicReplyForm } from './bento-contract.ts'
+import { createAgentV3TurnHandler, type AgentV3ClaimResult, type ReplayWireEvent } from './agent-v3-turn.ts'
 import { defaultCaseMemory, normalizeCaseMemory } from './contracts.ts'
 import type { AdmitTurnResult, AuthenticatedUser, DatabasePort } from './handler.ts'
 import { createNyayApiHandler } from './handler.ts'
@@ -20,7 +22,7 @@ import type { SubmittedIntake } from './reply-forms.ts'
 import { DEFAULT_RUNTIME, runtimeConfig } from './runtime-config.ts'
 import { createOpenAiQueryEmbedder, createRequiredSemanticRetriever, createVersionedQueryEmbedder } from './semantic-retrieval.ts'
 import { LEGAL_CORPUS_COVERAGE_DECLARATION, type SupabaseHybridRpcRow } from './legal-retrieval.ts'
-import type { VerifiedContactRecord } from './safety.ts'
+import { DEFAULT_VERIFIED_CONTACTS, type VerifiedContactRecord } from './safety.ts'
 
 declare const Deno: {
   env: { get(key: string): string | undefined }
@@ -1108,7 +1110,8 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
     },
   })
 
-  const enabled = Deno.env.get('NYAY_RESUMABLE_ENABLED') === 'true'
+  const agentV3Enabled = Deno.env.get('NYAY_AGENT_V3') === 'true'
+  const enabled = Deno.env.get('NYAY_RESUMABLE_ENABLED') === 'true' || (agentV3Enabled && Deno.env.get('NYAY_RESUMABLE_ENABLED') !== 'false')
   const runtime=runtimeConfig({
     model:Deno.env.get('NYAY_AGENT_MODEL') || DEFAULT_RUNTIME.model,
     reasoning:Deno.env.get('NYAY_AGENT_REASONING') || DEFAULT_RUNTIME.reasoning,
@@ -1186,8 +1189,295 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
         .abortSignal(signal)
     },
   })
+  const lookupVerifiedAuthorities = async (
+    topic: string,
+    currentLocation: { city?: string; district?: string; state?: string } | null,
+    retrievalRegion: string | null,
+  ) => {
+    const authCategory = inferAuthorityCategoryFromText(topic)
+    const authRows = (await Promise.resolve(
+      admin.rpc('legal_lookup_authorities', {
+        p_category: authCategory,
+        p_state: currentLocation?.state || retrievalRegion || null,
+        p_district: currentLocation?.district || currentLocation?.city || null,
+        p_limit: 4,
+      }),
+    )
+      .then(r => (r.error ? [] : r.data || []))
+      .catch(() => [])) as Array<Record<string, unknown>>
+
+    return authRows
+      .filter(a => typeof a.official_url === 'string' && String(a.official_url).startsWith('https://'))
+      .map(a => {
+        const phones =
+          Array.isArray(a.phone_numbers) && a.phone_numbers.length
+            ? `Helpline: ${(a.phone_numbers as string[]).join(', ')}. `
+            : ''
+        const svcs =
+          Array.isArray(a.services) && a.services.length
+            ? `Services: ${(a.services as string[]).join('; ')}. `
+            : ''
+        const offline = a.offline_channel ? `Offline channel: ${String(a.offline_channel)}. ` : ''
+        return {
+          passageId: String(a.authority_id),
+          documentId: 'verified-legal-authorities-v2',
+          title: String(a.name || 'Verified Official Authority'),
+          text: `${phones}${svcs}${offline}Official portal: ${String(a.official_url)}. Jurisdiction: ${String(a.jurisdiction || a.state || 'India')}.`.slice(
+            0,
+            2800,
+          ),
+          locator: String(a.district ? `${a.state} — ${a.district}` : a.state || 'India'),
+          officialUrl: String(a.official_url),
+          authority: String(a.name || 'Official Authority'),
+          region: String(a.state || 'India'),
+          validFrom: '2026-01-01',
+          validUntil: null,
+          dateIndependent: true,
+          version: 'v2.0',
+          acquiredAt: String(a.last_verified_at || new Date().toISOString()),
+          reviewState: 'approved' as const,
+          limitations: [
+            'Verified official portal/helpline; confirm local police station/court jurisdiction based on where the incident occurred.',
+          ],
+          relatedPassageIds: [],
+        }
+      })
+  }
+
+  const agentV3 = agentV3Enabled
+    ? createAgentV3TurnHandler({
+        apiKey: resumeKey,
+        runtime,
+        retrieve,
+        inferLocation: inferLocationFromQueryText,
+        lookupAuthorities: lookupVerifiedAuthorities,
+        async lookupSafetyContacts() {
+          const initial = Object.values(DEFAULT_VERIFIED_CONTACTS)
+          const rows = checked(await admin.from('nyay_verified_contacts')
+            .select('*').in('id', initial.map(contact=>contact.id)).abortSignal(AbortSignal.timeout(220))) as VerifiedContactRecord[]
+          return Object.fromEntries(rows.flatMap(row => {
+            const contact = initial.find(candidate => candidate.id === row.id)
+            if (!contact) return []
+            return [[contact.category, { ...row, retired: row.retired || row.destination !== contact.destination }]]
+          }))
+        },
+        async beginModelCall(executionId, ownerId, leaseToken, stage) {
+          return checked(await admin.rpc('nyay_v3_begin_call', {
+            p_owner: ownerId, p_execution: executionId, p_token: leaseToken, p_stage: stage,
+          })) as string | null
+        },
+        async recordModelCall(executionId, intent, provider) {
+          if (!provider || typeof provider !== 'object') return
+          const receipt = provider as {id?: string; status?: string; usage?: unknown}
+          if (!receipt.id || !receipt.status || !['completed','failed','incomplete','cancelled'].includes(receipt.status)) return
+          checked(await admin.rpc('nyay_record_model_response', {
+            p_id: executionId, p_intent: intent,
+            p_response: receipt.id, p_status: receipt.status, p_usage: receipt.usage ?? null,
+          }))
+        },
+        async claimTurn(ownerId, executionId) {
+          return checked(
+            await admin.rpc('nyay_v3_claim_turn', {
+              p_owner: ownerId,
+              p_execution: executionId,
+              p_lease_seconds: 120,
+            }),
+          ) as AgentV3ClaimResult
+        },
+        async loadTurnContext({ ownerId, chatId, caseId, requestId, input, isolateCaseContext }) {
+          const empty = { data: [], error: null }
+          const selectedIds = input.attachment_ids || []
+          const [caseResult, memoryResult, historyResult, docsResult, safetyResult, selectedDocsResult] =
+            await Promise.all([
+              admin.from('nyay_cases').select('jurisdiction,incident_date').eq('id', caseId).eq('owner_id', ownerId).single(),
+              admin
+                .from('nyay_case_memory')
+                .select('memory,version,summary,staged_patches,case_proposals')
+                .eq('case_id', caseId)
+                .eq('owner_id', ownerId)
+                .maybeSingle(),
+              isolateCaseContext
+                ? empty
+                : admin
+                    .from('nyay_messages')
+                    .select('id,role,content')
+                    .eq('conversation_id', chatId)
+                    .eq('owner_id', ownerId)
+                    .neq('request_id', requestId)
+                    .order('created_at', { ascending: false })
+                    .limit(8),
+              isolateCaseContext
+                ? empty
+                : admin
+                    .from('nyay_case_documents')
+                    .select('id,filename,extracted_text,consent_status,metadata,version')
+                    .eq('case_id', caseId)
+                    .eq('owner_id', ownerId)
+                    .eq('consent_status', 'consented')
+                    .order('created_at', { ascending: false })
+                    .limit(12),
+              isolateCaseContext
+                ? empty
+                : admin
+                    .from('nyay_turn_events')
+                    .select('payload,nyay_turn_executions!inner(conversation_id)')
+                    .eq('owner_id', ownerId)
+                    .eq('kind', 'safety')
+                    .eq('nyay_turn_executions.conversation_id', chatId)
+                    .order('created_at', { ascending: false })
+                    .limit(5),
+              selectedIds.length
+                ? admin
+                    .from('nyay_case_documents')
+                    .select('id,filename,extracted_text,consent_status,metadata,version')
+                    .eq('case_id', caseId)
+                    .eq('owner_id', ownerId)
+                    .eq('consent_status', 'consented')
+                    .in('id', selectedIds)
+                : Promise.resolve(empty),
+            ])
+
+          const caseRow = checked(caseResult) || { jurisdiction: null, incident_date: null }
+          const memoryRow = checked(memoryResult)
+          const version = Number(memoryRow?.version || 0)
+          const history = ((checked(historyResult) || []) as Array<{ id: string; role: string; content: string }>)
+            .reverse()
+            .filter(m => m.role === 'user' || m.role === 'assistant')
+            .map(m => ({ id: String(m.id), role: m.role as 'user' | 'assistant', content: String(m.content || '') }))
+
+          const documents = [
+            ...new Map(
+              [...(checked(selectedDocsResult) || []), ...(checked(docsResult) || [])].map(d => [d.id, d]),
+            ).values(),
+          ]
+          const today = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kolkata',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          }).format(new Date())
+
+          let effectiveIncidentDate = caseRow.incident_date ? String(caseRow.incident_date) : null
+          let effectiveJurisdiction =
+            caseRow.jurisdiction && caseRow.jurisdiction !== 'India' ? String(caseRow.jurisdiction) : null
+
+          if (!isolateCaseContext && input.submitted_intake) {
+            const dateAns = input.submitted_intake.answers.find(a => a.question_id.includes('date') && a.status === 'answered')
+            if (!effectiveIncidentDate && dateAns && dateAns.status === 'answered' && typeof dateAns.value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateAns.value)) {
+              effectiveIncidentDate = dateAns.value
+            }
+            const locAns = input.submitted_intake.answers.find(a => a.question_id.includes('location') && a.status === 'answered')
+            if (!effectiveJurisdiction && locAns && locAns.status === 'answered' && typeof locAns.value === 'string') {
+              effectiveJurisdiction = explicitIncidentRegion(locAns.value, 'In which state did the incident happen?')
+            }
+          } else if (!isolateCaseContext) {
+            const lastAssistant = history.filter(m => m.role === 'assistant').at(-1)?.content || ''
+            if (!effectiveIncidentDate) {
+              effectiveIncidentDate = explicitIncidentDate(input.content, today, lastAssistant)
+            }
+            if (!effectiveJurisdiction) {
+              effectiveJurisdiction = explicitIncidentRegion(input.content, lastAssistant)
+            }
+          }
+
+          const excerpts = selectDocumentExcerpts(
+            documents,
+            [input.content, ...history.filter(m => m.role === 'user').slice(-2).map(m => m.content)].join(' '),
+            selectedIds,
+          )
+
+          return {
+            caseId,
+            jurisdiction: effectiveJurisdiction,
+            incidentDate: effectiveIncidentDate,
+            asOfDate: today,
+            memoryVersion: version,
+            memory: isolateCaseContext ? defaultCaseMemory() : normalizeCaseMemory(memoryRow?.memory, version),
+            summary: isolateCaseContext ? '' : String(memoryRow?.summary || ''),
+            stagedPatches: Array.isArray(memoryRow?.staged_patches) ? memoryRow.staged_patches : [],
+            caseProposals: Array.isArray(memoryRow?.case_proposals) ? memoryRow.case_proposals : [],
+            priorMessages: history,
+            expectedRegion: caseRow.jurisdiction && caseRow.jurisdiction !== 'India' ? String(caseRow.jurisdiction) : null,
+            expectedIncidentDate: caseRow.incident_date ? String(caseRow.incident_date) : null,
+            attachments: excerpts.map(excerpt => ({
+              ...excerpt, version: documents.find(document => document.id === excerpt.id)?.version,
+            })),
+            priorSafetyPayloads: ((checked(safetyResult) || []) as Array<{ payload: Record<string, unknown> }>).map(
+              e => e.payload,
+            ),
+          }
+        },
+        async appendCheckpointEvent({ executionId, ownerId, leaseToken, seq, kind, payload }) {
+          return checked(
+            await admin.rpc('nyay_v3_append_event', {
+              p_execution_id: executionId,
+              p_owner_id: ownerId,
+              p_lease_token: leaseToken,
+              p_seq: seq,
+              p_kind: kind,
+              p_payload: payload,
+            }),
+          ) as number | null
+        },
+        async commitTurn(params) {
+          const result = checked(await admin.rpc('nyay_v3_publish', {
+            p_owner: params.ownerId,
+            p_execution: params.executionId,
+            p_token: params.leaseToken,
+            p_expected_version: params.expectedCaseVersion,
+            p_expected_region: params.expectedRegion ?? null,
+            p_expected_date: params.expectedIncidentDate ?? null,
+            p_expected_documents: params.documents,
+            p_content: params.assistantContent,
+            p_metadata: params.assistantMetadata,
+            p_drafts: params.drafts,
+            p_result: params.result,
+          })) as Record<string,unknown>
+          if (!result?.assistant_message) throw new Error('Missing turn publication receipt')
+          return result
+        },
+        async failTurn({ executionId, ownerId, leaseToken, seq, error }) {
+          return checked(await admin.rpc('nyay_v3_fail_turn', {
+            p_owner: ownerId, p_execution: executionId, p_token: leaseToken,
+            p_error: error, p_error_seq: seq,
+          })) as boolean
+        },
+        async loadCompletedReplay(ownerId, chatId, requestId, executionId) {
+          const [turnRes, eventsRes] = await Promise.all([
+            admin
+              .from('nyay_turn_executions')
+              .select('result')
+              .eq('id', executionId)
+              .eq('owner_id', ownerId)
+              .eq('conversation_id', chatId)
+              .maybeSingle(),
+            admin
+              .from('nyay_turn_events')
+              .select('seq,kind,payload,execution_id,request_id')
+              .eq('owner_id', ownerId)
+              .eq('execution_id', executionId)
+              .eq('publication_status', 'published')
+              .order('seq', { ascending: true })
+              .limit(30),
+          ])
+          return {
+            result: (turnRes.data?.result as Record<string, unknown> | null) || null,
+            events: ((eventsRes.data || []) as ReplayWireEvent[]).filter(e => Boolean(e.request_id || requestId)),
+          }
+        },
+        async saveAsyncCaseMemory({ownerId,caseId,expectedVersion,memory,summary,incidentDate,jurisdiction}) {
+          checked(await admin.rpc('nyay_v3_save_case_memory', {
+            p_owner:ownerId, p_case:caseId, p_version:expectedVersion, p_memory:memory, p_summary:summary,
+            p_date:incidentDate ?? null, p_region:jurisdiction ?? null,
+          }))
+        },
+      })
+    : undefined
+
   const resumable = createResumableHandler({
     key:resumeKey,
+    agentV3,
+    agentV3Enabled,
     admissionsPaused:!embedder || Deno.env.get('NYAY_PAUSE_TURN_ADMISSION')==='true',
     scheduleSecret:enabled ? (Deno.env.get('NYAY_WORKER_SECRET') || '') : '',
     webhookSecret:enabled ? (Deno.env.get('NYAY_OPENAI_WEBHOOK_SECRET') || '') : '',
@@ -1227,20 +1517,45 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
       const source = checked(await admin.from('nyay_turn_executions').select('result,user_message_id')
         .eq('id', id).eq('owner_id', owner).eq('conversation_id', chat).eq('status', 'completed').maybeSingle())
       if (!source) return null
-      const form = source.result?.assistant_message?.metadata?.question_form as ReplyForm | undefined
-      if (!form || form.id !== id || form.revision !== 1 || !Array.isArray(form.questions)) return null
+      const rawForm = (source.result?.assistant_message?.metadata?.question_form ?? source.result?.question_form) as
+        | (ReplyForm | DynamicReplyForm)
+        | undefined
+      if (!rawForm || rawForm.id !== id || rawForm.revision !== 1 || !Array.isArray(rawForm.questions) || !rawForm.questions.length) {
+        return null
+      }
+      const normalizedQuestions = rawForm.questions.map(q => {
+        const dyn = q as unknown as Record<string, unknown>
+        const reasonText =
+          typeof dyn.reason === 'string' && dyn.reason
+            ? dyn.reason
+            : typeof dyn.why_it_matters === 'string'
+              ? dyn.why_it_matters
+              : ''
+        return {
+          ...q,
+          attempt: typeof dyn.attempt === 'number' && dyn.attempt >= 1 ? dyn.attempt : 1,
+          reason: reasonText,
+          why_it_matters: typeof dyn.why_it_matters === 'string' && dyn.why_it_matters ? dyn.why_it_matters : reasonText,
+        }
+      })
+      const form = { ...rawForm, questions: normalizedQuestions } as ReplyForm | DynamicReplyForm
       const root = form.topic_id === id ? source : checked(await admin.from('nyay_turn_executions').select('user_message_id')
         .eq('id', form.topic_id).eq('owner_id', owner).eq('conversation_id', chat).eq('status', 'completed').maybeSingle())
-      if (!root?.user_message_id) return null
-      const topicMessage = admin.from('nyay_messages').select('content')
-        .eq('id', root.user_message_id).eq('owner_id', owner).eq('conversation_id', chat).eq('role', 'user').maybeSingle()
-      const parentAnswers = form.topic_id === id ? null : admin.from('nyay_messages').select('metadata')
-        .eq('id', source.user_message_id).eq('owner_id', owner).eq('conversation_id', chat).eq('role','user').maybeSingle()
+      const topicMessage = root?.user_message_id
+        ? admin.from('nyay_messages').select('content')
+            .eq('id', root.user_message_id).eq('owner_id', owner).eq('conversation_id', chat).eq('role', 'user').maybeSingle()
+        : Promise.resolve({ data: null, error: null })
+      const parentAnswers = form.topic_id === id || !source.user_message_id
+        ? null
+        : admin.from('nyay_messages').select('metadata')
+            .eq('id', source.user_message_id).eq('owner_id', owner).eq('conversation_id', chat).eq('role','user').maybeSingle()
       const [topicResult, parentResult] = await Promise.all([topicMessage, parentAnswers])
       const userMessage = checked(topicResult)
-      if (!userMessage) return null
+      const fallbackTopic = typeof (form as DynamicReplyForm).topic_summary === 'string' ? (form as DynamicReplyForm).topic_summary! : ''
+      const topic = userMessage?.content || fallbackTopic
+      if (!topic) return null
       const previous = parentResult ? checked(parentResult)?.metadata?.reply_answers as SubmittedIntake['answers'] | undefined : undefined
-      return {form, topic: userMessage.content, previous}
+      return {form, topic, previous}
     },
     async events(owner,id,after) {
       return checked(await admin.from('nyay_turn_events')
