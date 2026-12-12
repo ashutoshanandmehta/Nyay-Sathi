@@ -105,19 +105,21 @@ function stageContext() {
   }
   const base = url.origin + path
   let canaryReceiptMissing = false
-  const fetchStage = async (pathname, { method = 'GET', body, accept = 'application/json', timeout = 155_000 } = {}) => {
+  const fetchStage = async (pathname, { method = 'GET', body, accept = 'application/json', timeout = 155_000, remainingUsd } = {}) => {
     if (canaryReceiptMissing) throw new Error('Canary verification was lost. No further requests are allowed.')
     const response = await fetch(base + pathname, {
       method,
       signal: AbortSignal.timeout(timeout),
       redirect: 'error',
-      headers: { apikey, Authorization: 'Bearer ' + token, Accept: accept, ...(body && { 'Content-Type': 'application/json' }) },
+      headers: { apikey, Authorization: 'Bearer ' + token, Accept: accept, ...(body && { 'Content-Type': 'application/json' }),
+        ...(remainingUsd !== undefined && { 'X-Nyay-Eval-Remaining-Usd': remainingUsd.toFixed(9) }) },
       ...(body && { body: JSON.stringify(body) }),
     })
-    if (productionCanary && response.headers.get('X-Nyay-V3-Canary') !== '1') {
+    if (productionCanary && (response.headers.get('X-Nyay-V3-Canary') !== '1' ||
+        response.headers.get('X-Nyay-V3-Budget-Mode') !== 'per-call-v1')) {
       canaryReceiptMissing = true
       await response.body?.cancel()
-      throw new Error('Missing authenticated v3 canary receipt. Stopping further evaluation requests.')
+      throw new Error('Missing authenticated per-call v3 canary receipt. Stopping further evaluation requests.')
     }
     if (!response.ok) {
       await response.body?.cancel()
@@ -187,7 +189,7 @@ function assess(item, result) {
   }
 }
 
-async function runTurn(fetchStage, conversationPath, prompt, language, attachmentIds, disconnectAfterFirstFrame = false) {
+async function runTurn(fetchStage, conversationPath, prompt, language, attachmentIds, disconnectAfterFirstFrame, remainingUsd) {
   const requestId = 'v3_golden_' + randomUUID()
   const started = performance.now()
   const turnPath = conversationPath + '/turns/' + requestId
@@ -195,6 +197,7 @@ async function runTurn(fetchStage, conversationPath, prompt, language, attachmen
     method: 'POST',
     body: { request_id: requestId, content: prompt, language, attachment_ids: attachmentIds },
     accept: 'application/x-ndjson, application/json',
+    remainingUsd,
   })
   let cursor = 0
   let safetyMs = null
@@ -268,9 +271,8 @@ async function runTurn(fetchStage, conversationPath, prompt, language, attachmen
     if (!resumed.headers.get('Content-Type')?.includes('application/x-ndjson')) throw new Error('Replay was not NDJSON')
     await consume(resumed)
   }
-  if (status !== 'completed') throw new Error('Turn ended with status ' + status)
   const totalMs = elapsed()
-  if (!assistant) {
+  if (!assistant && status === 'completed') {
     const saved = await (await fetchStage(turnPath, { timeout: 20_000 })).json()
     assistant = saved.turn?.result?.assistant_message
   }
@@ -283,6 +285,8 @@ async function runTurn(fetchStage, conversationPath, prompt, language, attachmen
   const durableEvents = Number.isInteger(timing.event_count) ? timing.event_count :
     Number.isInteger(timing.durable_event_count) ? timing.durable_event_count : null
   return { assistant, sources, totalMs, safetyMs, firstUsefulMs, direct, replayRequests, accountedUsd, reservedUsd, durableEvents, disconnectedAtCursor,
+    turnStatus: status,
+    pricingVersion: run.pricing_version,
     streamedUsefulContent,
     providerCalls: Array.isArray(run.calls) ? run.calls.length : null,
     usageConfirmed: run.terminal === true && Array.isArray(run.calls) && (run.calls.length === 0
@@ -315,12 +319,12 @@ async function main() {
       'Isolated staging: --stage-url https://<staging-ref>.supabase.co/functions/v1/nyay-api --confirm-isolated-staging',
       'Private production canary: --stage-url https://' + productionProject + '.supabase.co' + canaryPath + ' --confirm-production-canary',
       'Canary additionally requires NYAY_V3_EVAL_SYNTHETIC_USER_ID and an authenticated canary receipt before any writes.',
-      '  --max-turns 67 --max-accounted-usd <approved-limit> --per-turn-reserve-usd <verified-server-cap>',
+      '  --max-turns 67 --max-accounted-usd <approved-limit> (isolated staging also requires --per-turn-reserve-usd <verified-server-cap>)',
       '  --report <new-file.json> --answer-evidence <new-file.jsonl> --attachments-map <synthetic-doc-map.json> [--only <scenario-id> ...]',
       'Optional --probe-reconnect adds one simple turn to the budget. It deliberately drops the stream and verifies the same execution resumes.',
       'Set NYAY_V3_EVAL_PUBLISHABLE_KEY and NYAY_V3_EVAL_USER_TOKEN in the environment.',
-      'Confirm a server-side synthetic-account budget and turn reserve before running. Never use real user data or tokens.',
-      'Turns run sequentially. The remaining budget must cover one full turn reserve before each admission.',
+      'Confirm a server-side synthetic-account budget before running. Never use real user data or tokens.',
+      'The private canary reserves each provider call against the remaining budget. Isolated staging reserves a full turn.',
       'Prepare the six TXT files from --fixtures in separate chats with ordinary synthetic-user upload and consent.',
       'Map each doc scenario ID to {"conversationId":"...","attachmentId":"..."}. Created empty chats are cleaned up.',
       'Only the initial turn POST can start work. Streams never resubmit it. Unknown accounting stops the run.',
@@ -338,14 +342,18 @@ async function main() {
 
   const { target, fetchStage } = stageContext()
   const maxTurns = requirePositive('max-turns', true)
-  const reserve = requirePositive('per-turn-reserve-usd')
+  const perCall = target === 'private-production-canary'
+  const reserve = perCall && args['per-turn-reserve-usd'] === undefined ? null : requirePositive('per-turn-reserve-usd')
   const maxUsd = requirePositive('max-accounted-usd')
+  if (!Number.isSafeInteger(Math.round(maxUsd * 1e9)) || Number(maxUsd.toFixed(9)) !== maxUsd) {
+    throw new Error('Supply a budget representable in billionths of a dollar')
+  }
   const selectedIds = new Set(args.only ?? golden.map(item => item.id))
   const selected = golden.filter(item => selectedIds.has(item.id))
   if (selected.length !== selectedIds.size || !selected.length) throw new Error('Unknown or empty scenario selection')
   const plannedTurns = selected.reduce((sum, item) => sum + 1 + Number(Boolean(item.setup)), Number(Boolean(args['probe-reconnect'])))
   if (plannedTurns > maxTurns) throw new Error('Planned turns exceed the explicit turn cap')
-  if (reserve > maxUsd) throw new Error('The evaluation budget must cover the first turn reserve')
+  if (!perCall && reserve > maxUsd) throw new Error('The evaluation budget must cover the first turn reserve')
   if (!args.report || !args['answer-evidence'] || args.report === args['answer-evidence']) throw new Error('Supply distinct report and answer evidence files')
   if (target === 'private-production-canary') {
     const health = await (await fetchStage('/api/health', { timeout: 15_000 })).json()
@@ -364,23 +372,31 @@ async function main() {
 
   const report = { startedAt: new Date().toISOString(), target, plannedCases: selected.length, plannedTurns,
     limits: { maxTurns, maxAccountedUsd: maxUsd, perTurnReserveUsd: reserve },
-    turnsStarted: 0, accountedUsd: 0, cases: [], reconnectProbe: null, stopReason: null, cleanupFailures: [] }
+    turnsStarted: 0, accountedUsd: 0, accountingComplete: true, cases: [], reconnectProbe: null, stopReason: null, cleanupFailures: [] }
   await writeFile(args.report, JSON.stringify(report, null, 2) + '\n', { flag: 'wx', mode: 0o600 })
   await writeFile(args['answer-evidence'], '', { flag: 'wx', mode: 0o600 })
-  const runBudgetedTurn = async (...parameters) => {
-    if (report.turnsStarted >= maxTurns || report.accountedUsd + reserve > maxUsd + 1e-9) {
+  const runBudgetedTurn = async (path, prompt, language, attachments, disconnect = false) => {
+    const availableUsd = (Math.round(maxUsd * 1e9) - Math.round(report.accountedUsd * 1e9)) / 1e9
+    if (report.turnsStarted >= maxTurns || availableUsd <= 0 || (!perCall && availableUsd < reserve)) {
       throw new Error('A configured budget guard stopped the run before admission')
     }
     report.turnsStarted++
-    const result = await runTurn(fetchStage, ...parameters)
-    if (!Number.isFinite(result.accountedUsd) || result.accountedUsd < 0 || !Number.isFinite(result.reservedUsd) || result.reservedUsd <= 0) {
+    report.accountingComplete = false
+    const turnLimit = perCall ? Math.min(availableUsd, reserve ?? availableUsd) : undefined
+    const result = await runTurn(fetchStage, path, prompt, language, attachments, disconnect, turnLimit)
+    if (perCall && result.pricingVersion !== '2026-12-12-standard-web-v3-per-call') throw new Error('Missing per-call runtime accounting')
+    if (!Number.isFinite(result.accountedUsd) || result.accountedUsd < 0 || !Number.isFinite(result.reservedUsd) ||
+        result.reservedUsd < 0 || (!perCall && result.reservedUsd === 0)) {
       throw new Error('Runtime accounting is missing or invalid; stop before another turn')
     }
     report.accountedUsd += result.accountedUsd
     if (!result.usageConfirmed) throw new Error('Final provider usage is unconfirmed; stop before another turn')
-    if (result.reservedUsd > reserve + 1e-9 || result.accountedUsd > result.reservedUsd + 1e-9 || report.accountedUsd > maxUsd + 1e-9) {
+    report.accountingComplete = true
+    if ((!perCall && result.reservedUsd > reserve) || (perCall && result.accountedUsd > turnLimit) ||
+        result.accountedUsd > result.reservedUsd + 1e-9 || Math.round(report.accountedUsd * 1e9) > Math.round(maxUsd * 1e9)) {
       throw new Error('Observed reservation or accounting exceeded operator-confirmed cap')
     }
+    if (result.turnStatus !== 'completed') throw new Error('Turn ended with status ' + result.turnStatus)
     return result
   }
 

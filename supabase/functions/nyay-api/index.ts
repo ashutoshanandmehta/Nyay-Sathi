@@ -1480,6 +1480,7 @@ export function serveNyayApi(canaryOwners?: ReadonlySet<string>) {
     key:resumeKey,
     agentV3,
     agentV3Enabled,
+    canaryPerCallBudget:canaryOwners !== undefined,
     admissionsPaused:!embedder || Deno.env.get('NYAY_PAUSE_TURN_ADMISSION')==='true',
     scheduleSecret:enabled ? (Deno.env.get('NYAY_WORKER_SECRET') || '') : '',
     webhookSecret:enabled ? (Deno.env.get('NYAY_OPENAI_WEBHOOK_SECRET') || '') : '',

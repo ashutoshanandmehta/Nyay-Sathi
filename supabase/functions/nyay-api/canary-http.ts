@@ -42,6 +42,7 @@ export function createCanaryHandler(
 
     const headers = new Headers(response.headers)
     headers.set('X-Nyay-V3-Canary', '1')
+    headers.set('X-Nyay-V3-Budget-Mode', 'per-call-v1')
     headers.set('Cache-Control', 'no-store')
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
   }

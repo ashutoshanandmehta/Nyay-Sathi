@@ -19,12 +19,14 @@ describe('private v3 canary gateway', () => {
       const denied = await check()
       expect(denied.status).toBe(403)
       expect(denied.headers.has('X-Nyay-V3-Canary')).toBe(false)
+      expect(denied.headers.has('X-Nyay-V3-Budget-Mode')).toBe(false)
     }
     expect(serve).not.toHaveBeenCalled()
 
     const allowed = await check()
     expect(allowed.status).toBe(200)
     expect(allowed.headers.get('X-Nyay-V3-Canary')).toBe('1')
+    expect(allowed.headers.get('X-Nyay-V3-Budget-Mode')).toBe('per-call-v1')
     expect(allowed.headers.get('Cache-Control')).toBe('no-store')
     expect(authenticate).toHaveBeenLastCalledWith('test-token')
   })

@@ -80,3 +80,45 @@ it('routes the streaming endpoint through the metered durable admission contract
  expect(rpc).toHaveBeenCalledWith('nyay_resume_admit',expect.objectContaining({p_owner:'owner',p_reserve:expect.any(Number)}))
  expect(provider.submit).not.toHaveBeenCalled()
 })
+
+it('starts the private v3 stream only after the database confirms per-call budgeting', async () => {
+  const agentV3 = vi.fn(async () => new Response(null, {status:200}))
+  const admission = {execution_id:'execution', status:'queued', v3_web_reserved:true, v3_per_call_budget:true}
+  const rpc = vi.fn(async () => admission)
+  const dependencies = {
+    rpc:rpc as Parameters<typeof createResumableHandler>[0]['rpc'], provider, key:'fixture',
+    agentV3, agentV3Enabled:true, canaryPerCallBudget:true, scheduleSecret:'', webhookSecret:'',
+    authenticate:async () => ({id:'owner'}), read:async () => null, events:async () => [],
+    retrieve:async () => ({passages:[],limitations:[]}), prepare:async () => context(),
+  }
+  const fallback = async () => new Response(null, {status:204})
+  const handle = createResumableHandler(dependencies, fallback)
+  const request = (limit?: string, accept = 'application/x-ndjson') => new Request(
+    'http://localhost/api/conversations/11111111-1111-4111-8111-111111111111/turns/stream', {
+      method:'POST', headers:{Accept:accept, ...(limit !== undefined && {'X-Nyay-Eval-Remaining-Usd':limit})},
+      body:JSON.stringify({content:'hello',language:'en',request_id:'req_budget',attachment_ids:[],
+        v3PerCallBudget:false, v3MaxTurnUsd:100}),
+    },
+  )
+  for (const invalid of ['0','0.000','-1','1e2','0.1234567891']) expect((await handle(request(invalid))).status).toBe(422)
+  expect((await handle(request(undefined,'application/json'))).status).toBe(406)
+  expect(rpc).not.toHaveBeenCalled()
+  expect((await handle(request('0.011000001'))).status).toBe(200)
+  expect(rpc).toHaveBeenLastCalledWith('nyay_resume_admit',expect.objectContaining({
+    p_reserve:0, p_runtime:{...DEFAULT_RUNTIME,v3NativeWebBudget:true,v3PerCallBudget:true,v3MaxTurnUsd:'0.011000001'},
+  }))
+  expect((await handle(request())).status).toBe(200)
+  expect(rpc).toHaveBeenLastCalledWith('nyay_resume_admit',expect.objectContaining({
+    p_reserve:0, p_runtime:{...DEFAULT_RUNTIME,v3NativeWebBudget:true,v3PerCallBudget:true},
+  }))
+  rpc.mockResolvedValueOnce({...admission,v3_per_call_budget:false})
+  expect((await handle(request('1'))).status).toBe(503)
+  rpc.mockResolvedValueOnce({...admission,v3_web_reserved:false})
+  expect((await handle(request('1'))).status).toBe(503)
+  expect(agentV3).toHaveBeenCalledTimes(2)
+  const ordinary = createResumableHandler({...dependencies,canaryPerCallBudget:false}, fallback)
+  expect((await ordinary(request('0.000000001'))).status).toBe(200)
+  expect(rpc).toHaveBeenLastCalledWith('nyay_resume_admit',expect.objectContaining({
+    p_reserve:expect.any(Number), p_runtime:{...DEFAULT_RUNTIME,v3NativeWebBudget:true},
+  }))
+})

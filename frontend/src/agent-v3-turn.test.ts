@@ -20,6 +20,7 @@ import createConversationOnceSql from '../../supabase/migrations/20261210053331_
 import adaptiveReplyIntakeSql from '../../supabase/migrations/20261211133823_adaptive_reply_intake.sql?raw'
 import hnswAndPruningSql from '../../supabase/migrations/20261211213000_hnsw_and_event_pruning.sql?raw'
 import nativeWebBudgetSql from '../../supabase/migrations/20261212132800_v3_native_web_usage_budget.sql?raw'
+import perCallBudgetSql from '../../supabase/migrations/20261212144611_v3_canary_per_call_budget.sql?raw'
 
 const foundationMigrations = import.meta.glob('../../supabase/migrations/20261119*.sql', {
   query: '?raw',
@@ -273,6 +274,60 @@ function createInMemoryHarness(options?: {
     loadedIsolateFlags,
     getCommittedResult: () => committedResult,
   }
+}
+
+async function prepareV3Database(db: PGlite) {
+  await db.exec(`
+    create role anon;
+    create role authenticated;
+    create role service_role bypassrls;
+    create schema auth;
+    create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+    $$;
+    grant usage on schema public, auth to anon, authenticated, service_role;
+    insert into auth.users values ('${OWNER_ID}');
+  `)
+  for (const path of Object.keys(foundationMigrations).sort()) {
+    await db.exec(foundationMigrations[path])
+  }
+  await db.exec(`
+    create table public.nyay_private_files(
+      id uuid primary key default gen_random_uuid(),
+      owner_id uuid not null,
+      case_id uuid,
+      bucket_id text,
+      storage_path text,
+      purpose text,
+      filename text,
+      mime_type text,
+      byte_length integer,
+      sha256 text,
+      metadata jsonb,
+      created_at timestamptz default now()
+    );
+    alter table public.nyay_case_documents
+      add column storage_bucket text,
+      add column storage_path text,
+      add column storage_uploaded_at timestamptz;
+  `)
+  await db.exec(repairSql.split('-- HOSTED SCHEDULER:')[0])
+  await db.exec(createConversationOnceSql)
+  await db.exec(adaptiveReplyIntakeSql)
+
+  // Strip only the pgvector HNSW DDL block (PGlite core has no `vector` extension) while verifying the SQL string contains it
+  expect(hnswAndPruningSql).toContain(
+    'create index if not exists idx_legal_knowledge_embedding_hnsw',
+  )
+  expect(hnswAndPruningSql).toContain('using hnsw (embedding vector_cosine_ops)')
+  const pgliteMigrationSql = hnswAndPruningSql.replace(
+    /-- HNSW_VECTOR_INDEX_START[\s\S]*?-- HNSW_VECTOR_INDEX_END/,
+    '',
+  ).split('-- HOSTED SCHEDULER:')[0]
+  await db.exec(pgliteMigrationSql)
+  await db.exec(nativeWebBudgetSql.split('-- HOSTED SCHEDULER:')[0])
+  await db.exec(perCallBudgetSql)
 }
 
 describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
@@ -954,59 +1009,85 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     expect(audited.bento.caveat).toContain('sci.gov.in')
   })
 
+  it('admits the private canary without a turn hold and enforces owner, project and evaluation limits at call time', async () => {
+    const db = new PGlite()
+    try {
+      await prepareV3Database(db)
+      const sql = async <T>(q: string, args: unknown[] = []) => (await db.query<T>(q, args)).rows[0]
+      await db.query('insert into public.nyay_cases(id,owner_id) values ($1,$2)', [CASE_ID, OWNER_ID])
+      await db.query('insert into public.nyay_conversations(id,owner_id,case_id) values ($1,$2,$3)', [CHAT_ID, OWNER_ID, CASE_ID])
+      const otherOwner = '00000000-0000-4000-8000-000000000002'
+      await db.query('insert into auth.users values ($1)', [otherOwner])
+      await db.query(`insert into public.nyay_usage_budgets(owner_id,window_date,max_daily_spend_usd,estimated_spend_usd)
+        values ($1,current_date,0.2,0),($2,current_date,5,4.90)`, [OWNER_ID, otherOwner])
+      const payload = {content: 'Synthetic test request', language: 'en', attachment_ids: []}
+      const admit = (request: string, limit: number) =>
+        sql<{turn: {execution_id: string; error?: string; v3_per_call_budget?: boolean}}>(
+          'select public.nyay_resume_admit($1,$2,$3,$4::jsonb,0,$5::jsonb) as turn',
+          [OWNER_ID, CHAT_ID, request, JSON.stringify(payload), JSON.stringify({
+            ...DEFAULT_RUNTIME, v3NativeWebBudget: true, v3PerCallBudget: true, v3MaxTurnUsd: limit,
+          })])
+      const budget = () => sql<{spend: number; requests: number}>(`select estimated_spend_usd::float as spend,
+        requests_count as requests from public.nyay_usage_budgets where owner_id=$1 and window_date=current_date`, [OWNER_ID])
+      const req = 'v3-canary-budget'
+      const {turn} = await admit(req, 0.30)
+      expect(turn).toMatchObject({execution_id: expect.any(String), v3_per_call_budget: true})
+      expect((await admit(req, 0.30)).turn.execution_id).toBe(turn.execution_id)
+      expect(await budget()).toEqual({spend: 0, requests: 1})
+      const claim = async (id: string) => (await sql<{token: string}>(
+        "select public.nyay_v3_claim_turn($1,$2,120)->>'lease_token' as token", [OWNER_ID, id])).token
+      const begin = async (id: string, token: string, searches: number) => (await sql<{intent: string | null}>(
+        "select public.nyay_v3_begin_call($1,$2,$3,'primary',$4) as intent", [OWNER_ID, id, token, searches])).intent
+      const token = await claim(turn.execution_id)
+      expect(await begin(turn.execution_id, token, 0)).toBeNull()
+      await db.query('update public.nyay_usage_budgets set estimated_spend_usd=0 where owner_id=$1', [otherOwner])
+      expect(await begin(turn.execution_id, token, 0)).toBeNull() // Owner limit alone blocks the call.
+      await db.query('update public.nyay_usage_budgets set max_daily_spend_usd=5 where owner_id=$1', [OWNER_ID])
+      await db.query('update public.nyay_usage_budgets set estimated_spend_usd=4.90 where owner_id=$1', [otherOwner])
+      expect(await begin(turn.execution_id, token, 0)).toBeNull() // Project limit alone blocks the call.
+      await db.query('update public.nyay_usage_budgets set estimated_spend_usd=0 where owner_id=$1', [otherOwner])
+      expect(await begin(turn.execution_id, token, 2)).toBeNull() // Search headroom is charged only when requested.
+      expect(await budget()).toEqual({spend: 0, requests: 1})
+
+      const intent = await begin(turn.execution_id, token, 0)
+      expect(intent).toEqual(expect.any(String))
+      expect((await budget()).spend).toBe(callReserve(DEFAULT_RUNTIME))
+      const settle = (id: string, intentId: string | null, response: string, tokens: number) =>
+        db.query(`select public.nyay_v3_record_model_response($1,$2,$3,$4,'completed',$5::jsonb,0,true)`,
+          [OWNER_ID, id, intentId, response, JSON.stringify({input_tokens: tokens, output_tokens: 0})])
+      expect(await begin(turn.execution_id, token, 0)).toBeNull()
+      await settle(turn.execution_id, intent, 'resp_canary_local', 40)
+      await settle(turn.execution_id, intent, 'resp_canary_local', 40)
+      expect(await budget()).toEqual({spend: 0.0001, requests: 1})
+      const nextIntent = await begin(turn.execution_id, token, 0)
+      expect(nextIntent).toEqual(expect.any(String))
+      await settle(turn.execution_id, nextIntent, 'resp_canary_next', 43_960)
+      expect(await budget()).toEqual({spend: 0.11, requests: 1})
+      await admit(req, 3) // A retry with a larger allowance cannot expand the original 30-cent limit.
+      expect(await begin(turn.execution_id, token, 0)).toBeNull()
+      expect(await budget()).toEqual({spend: 0.11, requests: 1})
+      const cancel = (request: string) => sql<{cancelled: boolean}>(
+        'select public.nyay_resume_cancel($1,$2,$3) as cancelled', [OWNER_ID, CHAT_ID, request])
+      expect((await cancel(req)).cancelled).toBe(true)
+
+      const secondReq = 'v3-canary-missing-receipt'
+      const secondId = (await admit(secondReq, 1)).turn.execution_id
+      const secondToken = await claim(secondId)
+      const unknown = await begin(secondId, secondToken, 2)
+      expect(unknown).toEqual(expect.any(String))
+      expect((await cancel(secondReq)).cancelled).toBe(true)
+      expect((await budget()).spend).toBeCloseTo(0.11 + callReserve(DEFAULT_RUNTIME) + 2 * v3WebSearchActionReserve(DEFAULT_RUNTIME), 9)
+      await settle(secondId, unknown, 'resp_canary_late', 40)
+      expect(await budget()).toEqual({spend: 0.1101, requests: 2})
+    } finally {
+      await db.close()
+    }
+  }, 15_000)
+
   it('verifies SQL migration: bento_snapshot check constraint, lease-fenced v3 claim/append/finalize, and 7-day terminal event pruning', async () => {
     const db = new PGlite()
     try {
-      await db.exec(`
-        create role anon;
-        create role authenticated;
-        create role service_role bypassrls;
-        create schema auth;
-        create table auth.users(id uuid primary key);
-        create function auth.uid() returns uuid language sql stable as $$
-          select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-        $$;
-        grant usage on schema public, auth to anon, authenticated, service_role;
-        insert into auth.users values ('${OWNER_ID}');
-      `)
-      for (const path of Object.keys(foundationMigrations).sort()) {
-        await db.exec(foundationMigrations[path])
-      }
-      await db.exec(`
-        create table public.nyay_private_files(
-          id uuid primary key default gen_random_uuid(),
-          owner_id uuid not null,
-          case_id uuid,
-          bucket_id text,
-          storage_path text,
-          purpose text,
-          filename text,
-          mime_type text,
-          byte_length integer,
-          sha256 text,
-          metadata jsonb,
-          created_at timestamptz default now()
-        );
-        alter table public.nyay_case_documents
-          add column storage_bucket text,
-          add column storage_path text,
-          add column storage_uploaded_at timestamptz;
-      `)
-      await db.exec(repairSql.split('-- HOSTED SCHEDULER:')[0])
-      await db.exec(createConversationOnceSql)
-      await db.exec(adaptiveReplyIntakeSql)
-
-      // Strip only the pgvector HNSW DDL block (PGlite core has no `vector` extension) while verifying the SQL string contains it
-      expect(hnswAndPruningSql).toContain(
-        'create index if not exists idx_legal_knowledge_embedding_hnsw',
-      )
-      expect(hnswAndPruningSql).toContain('using hnsw (embedding vector_cosine_ops)')
-      const pgliteMigrationSql = hnswAndPruningSql.replace(
-        /-- HNSW_VECTOR_INDEX_START[\s\S]*?-- HNSW_VECTOR_INDEX_END/,
-        '',
-      ).split('-- HOSTED SCHEDULER:')[0]
-      await db.exec(pgliteMigrationSql)
-      await db.exec(nativeWebBudgetSql.split('-- HOSTED SCHEDULER:')[0])
+      await prepareV3Database(db)
 
       const sql = async <T = Record<string, unknown>>(q: string, args: unknown[] = []) =>
         (await db.query<T>(q, args)).rows

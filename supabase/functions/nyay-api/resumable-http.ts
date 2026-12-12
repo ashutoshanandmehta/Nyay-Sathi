@@ -31,6 +31,7 @@ interface Dependencies {
   autoTitle?:(owner:string, chat:string, content:string)=>Promise<void>
   agentV3?:(invocation:AgentV3Invocation)=>Promise<Response>
   agentV3Enabled?:boolean
+  canaryPerCallBudget?:boolean
 }
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const requestId=/^[A-Za-z0-9_-]{1,100}$/
@@ -264,16 +265,26 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
           deps.agentV3Enabled === true &&
           Boolean(deps.agentV3) &&
           (acceptHeader.includes('application/x-ndjson') || url.searchParams.get('direct_stream') === '1')
-        // Both transports use the same durable, budgeted publication path.
-        // Freeze model settings and reserve bounded Standard-priced work. Terminal
-        // settlement releases unused budget; ambiguous calls retain a per-call reserve.
-        const result=await deps.rpc<VisibleTurn & {error?:string; v3_web_reserved?:boolean}>(isForm ? 'nyay_resume_admit_form' : 'nyay_resume_admit',{
+        if (deps.canaryPerCallBudget && !wantsDirectNdjson) return json({detail:'The private evaluation requires a direct v3 stream'},406)
+        const canaryLimit = deps.canaryPerCallBudget ? request.headers.get('X-Nyay-Eval-Remaining-Usd') : null
+        if (canaryLimit !== null && (!/^(0|[1-9]\d*)(?:\.\d{1,9})?$/.test(canaryLimit) || !/[1-9]/.test(canaryLimit))) {
+          return json({detail:'Invalid evaluation budget'},422)
+        }
+        const budgetedRuntime = wantsDirectNdjson ? {
+          ...runtime, v3NativeWebBudget:true,
+          ...(deps.canaryPerCallBudget && {v3PerCallBudget:true}),
+          ...(canaryLimit !== null && {v3MaxTurnUsd:canaryLimit}),
+        } : runtime
+        const result=await deps.rpc<VisibleTurn & {error?:string; v3_web_reserved?:boolean; v3_per_call_budget?:boolean}>(isForm ? 'nyay_resume_admit_form' : 'nyay_resume_admit',{
           p_owner:owner.id,p_chat:chat,p_request:body.request_id,p_payload:payload,
-          p_reserve:wantsDirectNdjson ? v3RunReserve(runtime) : runReserve(runtime),
-          p_runtime:wantsDirectNdjson ? {...runtime,v3NativeWebBudget:true} : runtime,
+          p_reserve:deps.canaryPerCallBudget ? 0 : wantsDirectNdjson ? v3RunReserve(runtime) : runReserve(runtime),
+          p_runtime:budgetedRuntime,
         })
         if(result.error) return json({detail:result.error},
           result.error==='not_found'?404:result.error==='budget'?429:409)
+        if (deps.canaryPerCallBudget && (result.v3_per_call_budget !== true || result.v3_web_reserved !== true)) {
+          return json({detail:'The database did not confirm per-call v3 accounting'},503)
+        }
         if(deps.autoTitle && !isForm) {
           const title=deps.autoTitle(owner.id,chat,payload.content).catch(()=>undefined)
           ;(globalThis as unknown as {EdgeRuntime?:{waitUntil:(p:Promise<unknown>)=>void}}).EdgeRuntime?.waitUntil(title)
