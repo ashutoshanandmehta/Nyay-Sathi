@@ -1045,8 +1045,8 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
       await db.query('update public.nyay_usage_budgets set estimated_spend_usd=0 where owner_id=$1', [otherOwner])
       expect(await begin(turn.execution_id, token, 0)).toBeNull() // Owner limit alone blocks the call.
       await db.query('update public.nyay_usage_budgets set max_daily_spend_usd=5 where owner_id=$1', [OWNER_ID])
-      await db.query('update public.nyay_usage_budgets set estimated_spend_usd=4.90 where owner_id=$1', [otherOwner])
-      expect(await begin(turn.execution_id, token, 0)).toBeNull() // Project limit alone blocks the call.
+      await db.query('update public.nyay_usage_budgets set estimated_spend_usd=99.90 where owner_id=$1', [otherOwner])
+      expect(await begin(turn.execution_id, token, 0)).toBeNull() // Project limit ($100/day) alone blocks the call.
       await db.query('update public.nyay_usage_budgets set estimated_spend_usd=0 where owner_id=$1', [otherOwner])
       expect(await begin(turn.execution_id, token, 2)).toBeNull() // Search headroom is charged only when requested.
       expect(await budget()).toEqual({spend: 0, requests: 1})
@@ -1129,8 +1129,8 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
       const run = await admit(req, 0.23)
       expect(await beginEmbedding(run, 1000)).toBeNull() // Owner has only $0.00001 available.
       await db.query('update public.nyay_usage_budgets set max_daily_spend_usd=5,estimated_spend_usd=0 where owner_id=$1', [OWNER_ID])
-      await db.query('update public.nyay_usage_budgets set estimated_spend_usd=4.99999 where owner_id=$1', [otherOwner])
-      expect(await beginEmbedding(run, 1000)).toBeNull()
+      await db.query('update public.nyay_usage_budgets set estimated_spend_usd=99.99999 where owner_id=$1', [otherOwner])
+      expect(await beginEmbedding(run, 1000)).toBeNull() // Project limit ($100/day) blocks the embedding.
       await db.query('update public.nyay_usage_budgets set estimated_spend_usd=0 where owner_id=$1', [otherOwner])
       expect(await beginEmbedding(run, 4817)).toBeNull()
       expect(await beginEmbedding(run, 0)).toBeNull()

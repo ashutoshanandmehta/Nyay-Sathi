@@ -1,3 +1,4 @@
+-- Project-wide daily cap kept at production's live value ($100, set directly in production before v3).
 -- Private evaluation runs reserve each provider submission under the existing
 -- owner and project budget lock. Every other runtime retains its turn reservation.
 alter table public.nyay_runtime_runs add column eval_turn_limit_usd numeric(18,9)
@@ -24,7 +25,7 @@ begin
   if p_reserve is null or p_reserve < 0 or (p_reserve = 0 and not coalesce(p_per_call,false)) then return '{"error":"budget"}'; end if;
   -- Serialized project cap plus the existing owner budget reservation.
   perform pg_advisory_xact_lock(81923514);
-  if p_reserve > 0 and (select coalesce(sum(estimated_spend_usd),0) from public.nyay_usage_budgets where window_date=current_date) + p_reserve > 5 then
+  if p_reserve > 0 and (select coalesce(sum(estimated_spend_usd),0) from public.nyay_usage_budgets where window_date=current_date) + p_reserve > 100 then
     return '{"error":"budget"}';
   end if;
   insert into public.nyay_usage_budgets(owner_id,window_date,requests_count,estimated_spend_usd)
@@ -156,7 +157,7 @@ begin
     next_hold=r.call_reserve_usd+p_web_limit*(r.web_search_fee_usd+r.web_search_input_reserve_usd);
     if r.eval_turn_limit_usd is not null and r.accounted_usd+next_hold>r.eval_turn_limit_usd then return null; end if;
     if (select coalesce(sum(estimated_spend_usd),0) from public.nyay_usage_budgets
-      where window_date=r.budget_date)+next_hold>5 then return null; end if;
+      where window_date=r.budget_date)+next_hold>100 then return null; end if;
     update public.nyay_usage_budgets set estimated_spend_usd=estimated_spend_usd+next_hold,updated_at=clock_timestamp()
       where owner_id=p_owner and window_date=r.budget_date and estimated_spend_usd+next_hold<=max_daily_spend_usd;
     if not found then return null; end if;

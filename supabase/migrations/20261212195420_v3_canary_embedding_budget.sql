@@ -1,3 +1,4 @@
+-- Project-wide daily cap kept at production's live value ($100, set directly in production before v3).
 -- Standard text-embedding-3-small USD 0.02 per million input tokens,
 -- checked 2026-12-12 at https://developers.openai.com/api/docs/models/text-embedding-3-small .
 -- Each intent records only token counts and pricing, never the retrieval query.
@@ -52,7 +53,7 @@ begin
       else r.call_reserve_usd+p_web_limit*(r.web_search_fee_usd+r.web_search_input_reserve_usd) end;
     if r.eval_turn_limit_usd is not null and r.accounted_usd+next_hold>r.eval_turn_limit_usd then return null; end if;
     if (select coalesce(sum(estimated_spend_usd),0) from public.nyay_usage_budgets
-      where window_date=r.budget_date)+next_hold>5 then return null; end if;
+      where window_date=r.budget_date)+next_hold>100 then return null; end if;
     update public.nyay_usage_budgets set estimated_spend_usd=estimated_spend_usd+next_hold,updated_at=clock_timestamp()
       where owner_id=p_owner and window_date=r.budget_date and estimated_spend_usd+next_hold<=max_daily_spend_usd;
     if not found then return null; end if;
