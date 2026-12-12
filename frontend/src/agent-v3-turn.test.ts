@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { describe, expect, it, vi } from 'vitest'
 import {
   createAgentV3TurnHandler,
+  fitCaveat,
   runTier1ProgrammaticAudit,
   v3WebUsage,
   type AgentV3Deps,
@@ -750,10 +751,21 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     )
   })
 
+  it('shortens an over-long reviewer caveat to whole sentences', () => {
+    const first = 'Refund timelines depend on the seller policy and the payment method used for the order.'
+    const long = `${first} ${'x'.repeat(250)} trailing words`
+    expect(fitCaveat(first)).toBe(first)
+    expect(fitCaveat(long)).toBe(first)
+    expect(fitCaveat('word '.repeat(80).trim()).length).toBeLessThanOrEqual(300)
+    expect(fitCaveat('word '.repeat(80).trim())).toMatch(/word…$/)
+  })
+
+  const longCaveat = 'Conditions depend on the court and the offence. ' + 'Check the current rules with a lawyer before you act on this. '.repeat(5).trim()
   it.each([
-    ['annotate', 'caveat'],
-    ['pass', null],
-  ] as const)('publishes a safe answer when the reviewer returns %s with a caveat and section %s', async (action, section) => {
+    ['annotate', 'caveat', 'Conditions depend on the court and the offence.'],
+    ['pass', null, 'Conditions depend on the court and the offence.'],
+    ['annotate', null, longCaveat],
+  ] as const)('publishes a safe answer when the reviewer returns %s with section %s', async (action, section, caveat) => {
     // Shape observed from the production reviewer on a Hindi anticipatory-bail question.
     const bento: BentoReply = {
       layout:'bento_guidance',status_badge:'general_info',headline:'Anticipatory bail',
@@ -764,7 +776,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
       const body = JSON.parse(String(init?.body || '{}'))
       if (body.text.format.name === 'tier2_constructive_audit') {
-        return structuredReply({action,section,replacement_json:null,caveat_addition:'Conditions depend on the court and the offence.'})
+        return structuredReply({action,section,replacement_json:null,caveat_addition:caveat})
       }
       if (body.text.format.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
       return buildSseResponse(chunkBentoIntoSseEvents(bento))
@@ -781,6 +793,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     const message = result?.payload.assistant_message as {metadata:{bento:BentoReply}}
     expect(message.metadata.bento.summary).toBe('A court can grant bail before arrest.')
     expect(message.metadata.bento.caveat).toContain('Conditions depend on the court and the offence.')
+    expect(message.metadata.bento.caveat!.length).toBeLessThanOrEqual(300 + 2)
   })
 
   it('forces an answer on the final round when the model keeps calling search tools', async () => {
