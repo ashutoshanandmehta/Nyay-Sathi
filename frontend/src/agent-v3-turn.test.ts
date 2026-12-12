@@ -750,6 +750,39 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     )
   })
 
+  it.each([
+    ['annotate', 'caveat'],
+    ['pass', null],
+  ] as const)('publishes a safe answer when the reviewer returns %s with a caveat and section %s', async (action, section) => {
+    // Shape observed from the production reviewer on a Hindi anticipatory-bail question.
+    const bento: BentoReply = {
+      layout:'bento_guidance',status_badge:'general_info',headline:'Anticipatory bail',
+      summary:'A court can grant bail before arrest.',caveat:null,callout:null,
+      steps_heading:'Next steps',steps:[{title:'Speak to a lawyer',detail:'Ask about the court that can hear it.'}],
+      table:null,drawer:null,questions_heading:null,questions:[],follow_up_chips:[],cited_refs:[],
+    }
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'))
+      if (body.text.format.name === 'tier2_constructive_audit') {
+        return structuredReply({action,section,replacement_json:null,caveat_addition:'Conditions depend on the court and the offence.'})
+      }
+      if (body.text.format.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
+      return buildSseResponse(chunkBentoIntoSseEvents(bento))
+    })
+    const h = createInMemoryHarness({fetchImpl:fetchMock})
+    const res = await h.httpHandler(new Request(`http://localhost/api/conversations/${CHAT_ID}/turns/stream`, {
+      method:'POST', headers:{Authorization:`Bearer ${OWNER_ID}`,'Content-Type':'application/json',Accept:'application/x-ndjson'},
+      body:JSON.stringify({request_id:'req-annotate',content:'अग्रिम जमानत क्या है? आसान भाषा में बताइए।',
+        attachment_ids:[],language:'hi'}),
+    }))
+    const pages = await parseNdjsonStream(res)
+    expect(pages.at(-1)?.turn.status).toBe('completed')
+    const result = pages.at(-1)?.events.find(event => event.kind === 'result')
+    const message = result?.payload.assistant_message as {metadata:{bento:BentoReply}}
+    expect(message.metadata.bento.summary).toBe('A court can grant bail before arrest.')
+    expect(message.metadata.bento.caveat).toContain('Conditions depend on the court and the offence.')
+  })
+
   it.each(['revise','fail'])('guards the high-stakes publication gate when the reviewer returns %s', async mode => {
     const bento: BentoReply = {
       layout:'bento_guidance',status_badge:'general_info',headline:'Review your notice',
