@@ -1437,8 +1437,17 @@ async function runTier2ConstructiveAudit(params: {
   }
   if (payload.action === 'revise' && proposed.length >= 1 && proposed.length <= 3) {
     const revisions = proposed.map(parseRevision)
-    if (revisions.every(r => r !== null) && new Set(revisions.map(r => r!.section)).size === revisions.length) {
-      return {action:'revise', revisions:revisions as Array<{section: RevisableSection; replacement: unknown}>, caveat:caveat || null}
+    const sections = revisions.map(revision => revision?.section)
+    // A flagged section whose replacement is malformed is removed rather than discarding the whole
+    // answer; only the summary cannot be removed.
+    const usable = revisions.every(revision => revision && !(revision.invalid && revision.section === 'summary')) &&
+      new Set(sections).size === sections.length
+    if (usable) {
+      const invalid = revisions.filter(revision => revision!.invalid).map(revision => revision!.section)
+      if (invalid.length) console.warn(JSON.stringify({type:'nyay.agent_v3.review_section_removed', sections:invalid}))
+      return {action:'revise', caveat:caveat || null, revisions:revisions.map(revision => revision!.invalid
+        ? {section:revision!.section, replacement:revision!.section === 'steps' || revision!.section === 'questions' ? [] : null}
+        : {section:revision!.section, replacement:revision!.replacement})}
     }
   }
   // An unusable verdict is never treated as approval; the user gets the honest hold-back.
@@ -1447,27 +1456,28 @@ async function runTier2ConstructiveAudit(params: {
   return {action:'withhold'}
 }
 
-function parseRevision(revision: Record<string, unknown>): {section: RevisableSection; replacement: unknown} | null {
+function parseRevision(revision: Record<string, unknown>):
+    {section: RevisableSection; replacement?: unknown; invalid?: true} | null {
   const section = REVISABLE_SECTIONS.find(key => key === revision.section)
   if (!section) return null
   const raw = revision.replacement_json
   let replacement: unknown = null
   if (typeof raw === 'string') {
-    if (raw.length > 7_000) return null
+    if (raw.length > 7_000) return {section, invalid:true}
     try {
       replacement = JSON.parse(raw)
       validate(replacement, BENTO_REPLY_JSON_SCHEMA.schema.properties[section])
     } catch {
-      return null
+      return {section, invalid:true}
     }
-  } else if (raw !== null && raw !== undefined) return null
+  } else if (raw !== null && raw !== undefined) return {section, invalid:true}
   const isStringSection = section === 'summary' || section === 'headline' || section === 'caveat'
   const isArraySection = section === 'steps' || section === 'questions'
   const validShape = isStringSection
     ? (typeof replacement === 'string' && Boolean(replacement.trim()) || section !== 'summary' && replacement === null)
     : isArraySection ? Array.isArray(replacement)
       : replacement === null || typeof replacement === 'object' && !Array.isArray(replacement)
-  return validShape ? {section, replacement} : null
+  return validShape ? {section, replacement} : {section, invalid:true}
 }
 
 async function runAsyncCaseMemoryExtraction(params: {

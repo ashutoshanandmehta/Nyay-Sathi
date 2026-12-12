@@ -790,9 +790,18 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     expect(bento.steps).toEqual([{title:'Check the reply date',detail:'Find the date written in the notice.'}])
   })
 
+  it('removes a flagged section whose correction is malformed and keeps the rest of the review', async () => {
+    const bento = await reviewTurn({action:'revise', caveat_addition:null, revisions:[
+      {section:'summary', replacement_json:JSON.stringify('Read the notice for its stated reply date and get advice before that date.')},
+      {section:'steps', replacement_json:'{"title": missing quotes}'},
+    ]})
+    expect(bento.summary).toBe('Read the notice for its stated reply date and get advice before that date.')
+    expect(bento.steps).toEqual([])
+  })
+
   it.each([
     {action:'revise', caveat_addition:null, revisions:[]},
-    {action:'revise', caveat_addition:null, revisions:[{section:'steps', replacement_json:'not json'}]},
+    {action:'revise', caveat_addition:null, revisions:[{section:'summary', replacement_json:'not json'}]},
     {action:'annotate', caveat_addition:'', revisions:[]},
   ])('holds back instead of failing on an unusable review %#', async verdict => {
     const bento = await reviewTurn(verdict)
