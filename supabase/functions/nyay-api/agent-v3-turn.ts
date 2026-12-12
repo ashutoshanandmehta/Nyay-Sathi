@@ -1925,9 +1925,12 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         let usedScopedWebSearch = false
 
         // 1(d) & 1(f). Single-invocation streaming Responses API loop (up to 2 custom tool rounds)
+        let toolRoundsExhausted = false
         for (let toolRound = 0; toolRound <= 2; toolRound++) {
           if (leaseFenced) break
 
+          // The last round must answer with what has been found; another tool call there would end the turn empty.
+          const finalRound = toolRound === 2
           const reqPayload: Record<string, unknown> = {
             model: runtime.model,
             stream: true,
@@ -1935,7 +1938,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
             reasoning: { effort, summary: 'auto' },
             text: { format: BENTO_REPLY_JSON_SCHEMA },
             ...(nativeWebAllowed ? { include: ['web_search_call.action.sources'] } : {}),
-            ...(tools.length > 0 ? { tools, tool_choice: 'auto', parallel_tool_calls: false } : {}),
+            ...(tools.length > 0 ? { tools, tool_choice: finalRound ? 'none' : 'auto', parallel_tool_calls: false } : {}),
             ...(nativeWebAllowed ? {max_tool_calls:V3_WEB_SEARCH_CALLS_PER_RESPONSE} : {}),
             max_output_tokens: Math.min(runtime.maxOutputTokens || 4096, 4096),
             instructions: buildV3SystemPrompt(inv.input.language, ctx.asOfDate),
@@ -2326,12 +2329,17 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
             continue
           }
 
+          toolRoundsExhausted = pendingCalls.length > 0 && !parser.getRawText().trim()
           break
         }
 
         // Partial or malformed structured content never becomes a committed reply.
         const rawStreamText = parser.getRawText().trim()
-        if (leaseFenced || !rawStreamText) throw new Error('Turn was fenced or returned no structured reply')
+        if (leaseFenced) throw new Error('Turn lease was fenced before a structured reply')
+        if (!rawStreamText) {
+          throw new Error(toolRoundsExhausted ? 'Provider was still calling tools after the final round'
+            : 'Provider returned no structured reply')
+        }
         const finalParsed = JSON.parse(rawStreamText) as BentoReply
         validate(finalParsed, BENTO_REPLY_JSON_SCHEMA.schema)
         const coercedBento = coerceRawToBentoReply(finalParsed)

@@ -783,6 +783,39 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     expect(message.metadata.bento.caveat).toContain('Conditions depend on the court and the offence.')
   })
 
+  it('forces an answer on the final round when the model keeps calling search tools', async () => {
+    const bento: BentoReply = {
+      layout:'simple_reply',status_badge:'general_info',headline:'IPC and BNS',
+      summary:'BNS replaced IPC for offences from 1 July 2024.',caveat:null,callout:null,
+      steps_heading:null,steps:[],table:null,drawer:null,questions_heading:null,questions:[],follow_up_chips:[],cited_refs:[],
+    }
+    const toolChoices: unknown[] = []
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'))
+      if (body.text?.format?.name === 'tier2_constructive_audit') {
+        return structuredReply({action:'pass',section:null,replacement_json:null,caveat_addition:null})
+      }
+      if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
+      toolChoices.push(body.tool_choice)
+      if (body.tool_choice === 'none') return buildSseResponse(chunkBentoIntoSseEvents(bento))
+      return buildSseResponse([{type:'response.completed', response:{id:`resp_tool_${toolChoices.length}`, status:'completed',
+        output:[{type:'function_call', id:`fc_${toolChoices.length}`, call_id:`call_${toolChoices.length}`,
+          name:'search_indian_law', arguments:JSON.stringify({query:'cheating offence'})}]}}])
+    })
+    const h = createInMemoryHarness({fetchImpl:fetchMock})
+    const res = await h.httpHandler(new Request(`http://localhost/api/conversations/${CHAT_ID}/turns/stream`, {
+      method:'POST', headers:{Authorization:`Bearer ${OWNER_ID}`,'Content-Type':'application/json',Accept:'application/x-ndjson'},
+      body:JSON.stringify({request_id:'req-tool-rounds',content:'IPC aur BNS mein cheating offences ka difference batao.',
+        attachment_ids:[],language:'hinglish'}),
+    }))
+    const pages = await parseNdjsonStream(res)
+    expect(toolChoices).toEqual(['auto', 'auto', 'none'])
+    expect(pages.at(-1)?.turn.status).toBe('completed')
+    const result = pages.at(-1)?.events.find(event => event.kind === 'result')
+    const message = result?.payload.assistant_message as {metadata:{bento:BentoReply}}
+    expect(message.metadata.bento.summary).toBe('BNS replaced IPC for offences from 1 July 2024.')
+  })
+
   it.each(['revise','fail'])('guards the high-stakes publication gate when the reviewer returns %s', async mode => {
     const bento: BentoReply = {
       layout:'bento_guidance',status_badge:'general_info',headline:'Review your notice',
