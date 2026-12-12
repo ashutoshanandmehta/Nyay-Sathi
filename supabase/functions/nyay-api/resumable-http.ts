@@ -6,6 +6,8 @@ import type { RetrieveEvidence } from './retrieval-port.ts'
 import { DEFAULT_RUNTIME, runReserve, runtimeConfig, type RuntimeConfig } from './runtime-config.ts'
 import { operationalLog } from './observability.ts'
 import type { ReplyForm } from './adaptive-contract.ts'
+import type { DynamicReplyForm } from './bento-contract.ts'
+import type { AgentV3Invocation } from './agent-v3-turn.ts'
 import { readReplySubmission, validateReply, type SubmittedIntake } from './reply-forms.ts'
 
 type Rpc = <T>(name:string,args?:Record<string,unknown>)=>Promise<T>
@@ -15,7 +17,7 @@ interface Dependencies {
   rpc:Rpc
   authenticate:(token:string|null)=>Promise<{id:string}|null>
   read:(owner:string,chat:string,requestId?:string)=>Promise<VisibleTurn|null>
-  readForm?:(owner:string,chat:string,id:string)=>Promise<{form:ReplyForm;topic:string;previous?:SubmittedIntake['answers']}|null>
+  readForm?:(owner:string,chat:string,id:string)=>Promise<{form:ReplyForm | DynamicReplyForm;topic:string;previous?:SubmittedIntake['answers']}|null>
   events:(owner:string,executionId:string,after:number)=>Promise<EventRow[]>
   prepare:(job:TurnWork)=>Promise<PreparedContext>
   retrieve:RetrieveEvidence
@@ -27,6 +29,8 @@ interface Dependencies {
   runtime?:RuntimeConfig
   authenticateWorker?:(token:string)=>Promise<boolean>
   autoTitle?:(owner:string, chat:string, content:string)=>Promise<void>
+  agentV3?:(invocation:AgentV3Invocation)=>Promise<Response>
+  agentV3Enabled?:boolean
 }
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 const requestId=/^[A-Za-z0-9_-]{1,100}$/
@@ -61,16 +65,31 @@ export function turnWorkStore(rpc:Rpc):TurnWorkStore {
 export function createResumableHandler(deps:Dependencies, fallback:(req:Request)=>Promise<Response>) {
   const runtime=runtimeConfig(deps.runtime || DEFAULT_RUNTIME)
   async function replayPage(turn: VisibleTurn, owner: string, chat: string, id: string, after: number) {
-    const events = await deps.events(owner,turn.execution_id,after)
-    const hasBlocks = events.some(event => event.kind === 'answer_block')
+    let events = await deps.events(owner,turn.execution_id,after)
+    if (!events.length && turn.status === 'completed' && turn.result && typeof turn.result === 'object' &&
+        (after === 0 || !(await deps.events(owner,turn.execution_id,0)).length)) {
+      // Terminal event history has a retention window; the authoritative
+      // assistant message remains replayable from the durable execution.
+      events = [{seq:after + 1,kind:'result',payload:turn.result as Record<string,unknown>,
+        execution_id:turn.execution_id,request_id:id}]
+    }
+    const hasBlocks = events.some(
+      event => event.kind === 'answer_block' || event.kind === 'bento_snapshot' || event.kind === 'result',
+    )
     // A completion between the initial status query and the event query still
     // returns the citations with the blocks from that same transaction.
     const committed = hasBlocks
       ? turn.result || events.find(event => event.kind === 'result')?.payload || (await deps.read(owner,chat,id))?.result
       : undefined
-    const sources = (committed as {sources?:unknown}|undefined)?.sources
+    const sources =
+      (committed as {sources?:unknown}|undefined)?.sources ||
+      (committed as {assistant_message?:{metadata?:{sources?:unknown}}}|undefined)?.assistant_message?.metadata?.sources
     const {result: _result, ...status} = turn
-    return {turn:status,events,...(Array.isArray(sources) && sources.length ? {sources} : {})}
+    return {
+      turn: { request_id: id, ...status, event_transport: eventTransport },
+      events,
+      ...(Array.isArray(sources) && sources.length ? {sources} : {}),
+    }
   }
 
   function streamReplay(request: Request, owner: string, chat: string, id: string, initial: VisibleTurn, after: number, headers: Headers) {
@@ -251,6 +270,38 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
         if(deps.autoTitle && !isForm) {
           const title=deps.autoTitle(owner.id,chat,payload.content).catch(()=>undefined)
           ;(globalThis as unknown as {EdgeRuntime?:{waitUntil:(p:Promise<unknown>)=>void}}).EdgeRuntime?.waitUntil(title)
+        }
+        const acceptHeader = (request.headers.get('Accept') || '').toLowerCase()
+        const wantsDirectNdjson =
+          action === 'stream' &&
+          deps.agentV3Enabled === true &&
+          Boolean(deps.agentV3) &&
+          (acceptHeader.includes('application/x-ndjson') || url.searchParams.get('direct_stream') === '1')
+        if (wantsDirectNdjson) {
+          const afterSeq = Math.max(0, Number(url.searchParams.get('after_seq') || 0) || 0)
+          return await deps.agentV3!({
+            request,
+            ownerId: owner.id,
+            chatId: chat,
+            requestId: body.request_id,
+            executionId: result.execution_id,
+            turnStatus: result.status,
+            turnResult: result.result,
+            input: payload,
+            isForm,
+            runtime,
+            corsHeaders: headers,
+            onInProgressReplay: () =>
+              streamReplay(
+                request,
+                owner.id,
+                chat,
+                body.request_id,
+                result,
+                afterSeq,
+                headers,
+              ),
+          })
         }
         if (['queued', 'running', 'reviewed'].includes(result.status)) startWorker()
         return json({...result,event_transport:eventTransport},202)

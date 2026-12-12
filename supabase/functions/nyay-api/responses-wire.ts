@@ -1,7 +1,7 @@
 // Runtime validation uses the same strict schema sent to the provider.
-export type Schema = {type?:string|string[]; properties?:Record<string,Schema | undefined>; required?:string[]; additionalProperties?:boolean; items?:Schema; enum?:readonly unknown[];maxLength?:number;maxItems?:number;minimum?:number;maximum?:number}
+export type Schema = {type?:string|readonly string[]; properties?:Record<string,Schema | undefined>; required?:readonly string[]; additionalProperties?:boolean; items?:Schema; enum?:readonly unknown[];maxLength?:number;maxItems?:number;minimum?:number;maximum?:number}
 export function validate(value:unknown, schema:Schema, path='output'): void {
-  if(Array.isArray(schema.type)) {
+  if(schema.type && typeof schema.type !== 'string') {
     for(const type of schema.type) {try {validate(value,{...schema,type},path);return}catch{}}
     throw new Error(`${path}: invalid nullable value`)
   }

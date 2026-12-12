@@ -11,7 +11,7 @@ import { extractWebPassagesFromResponse, ProviderHttpError } from './background-
 import { DEFAULT_RUNTIME, MAX_SUBMISSIONS, runtimeConfig, type RuntimeConfig } from './runtime-config.ts'
 import type { WireResponse } from './responses-wire.ts'
 import type { StepObservation } from './observability.ts'
-import { buildSafetyEvent, classifyUrgentContext, detectIndiaContext } from './safety.ts'
+import { buildSafetyEvent, classifyUrgentContext, detectIndiaContext, type VerifiedContactRecord } from './safety.ts'
 import { boundedCaseContext, publicIssueQuery, questionSlot, updateQuestionLedger, type DialogueItem } from './case-context.ts'
 import { isStandalonePublicQuery, routineReply } from './fast-route.ts'
 import { buildReplyForm, type SubmittedIntake } from './reply-forms.ts'
@@ -270,7 +270,12 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
     return publishable
   }
   try {
-    if (job.stage==='prepare') {
+    if (job.stage==='v3_streaming') {
+      // A full Edge worker restart cannot reconnect the original provider SSE.
+      // Do not issue a new model request for a potentially charged submission.
+      await advance('failed',{event:{code:'direct_stream_expired',
+        detail:'This live answer could not resume after an interruption. Your message is saved.'}})
+    } else if (job.stage==='prepare') {
       state.standalonePublic=!state.input.submitted_intake && isStandalonePublicQuery(state.input.content,state.input.attachment_ids)
       state.context=await deps.prepare(job)
       const routine=!state.context.urgent && !state.input.submitted_intake && routineReply(state.input.content,state.input.language,state.input.attachment_ids)
@@ -286,7 +291,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
       }
     } else if(job.stage==='retrieve') {
       const domain=state.input.submitted_intake ? 'unknown' : state.context!.memory.memory.domain
-      const query=state.standalonePublic ? '' : publicIssueQuery(topic(),state.context!.priorMessages,domain)
+      const query=state.standalonePublic ? '' : publicIssueQuery(topic(),state.context!.priorMessages,domain,false)
       state.evidence=query ? await retrieve(query) : []
       const authorityEvidence=(state.context!.verifiedAuthorities||[]).filter(a=>(a.region==='India'||a.region===region())&&!state.evidence!.some(p=>p.passageId===a.passageId))
       state.evidence=[...state.evidence,...authorityEvidence].slice(0,10)
@@ -440,7 +445,7 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
         const room=Math.max(0,8-existing.length)
         // Give the retriever the remaining capacity so it returns whole companion sets.
         const rawQueries=request.questions.map(q=>q.query).join(' ')
-        const publicQuery=state.standalonePublic ? '' : publicIssueQuery(rawQueries,state.context!.priorMessages,state.input.submitted_intake ? 'unknown' : state.context!.memory.memory.domain)
+        const publicQuery=state.standalonePublic ? '' : publicIssueQuery(rawQueries,state.context!.priorMessages,state.input.submitted_intake ? 'unknown' : state.context!.memory.memory.domain,false)
         const found=room && publicQuery && !state.toolRounds ? await retrieve(publicQuery,room) : []
         let additions=found.filter(p=>!existing.some(e=>e.passageId===p.passageId))
         if (!additions.length && room && !state.standalonePublic && dateBasis() !== 'incident_date_required' && deps.provider.webSearch) {
@@ -530,13 +535,14 @@ export async function runOneTurnStep(deps:WorkerDependencies):Promise<boolean> {
 }
 
 export async function prepareSafety(content:string,language:Language,memory:CaseMemoryModel,
-  previous:Array<Record<string,unknown>>) {
+  previous:Array<Record<string,unknown>>, options?:{today?:string; lookupContacts?:()=>Promise<Record<string,VerifiedContactRecord>>}) {
   const data=memory as unknown as Record<string,unknown>
   const urgent=classifyUrgentContext(content,data,previous)
   return {
     urgent:urgent.direct_urgent || urgent.urgent_continuation,
     safety:urgent.emit_immediate_safety ? {...await buildSafetyEvent({
-      language, category:urgent.category, india:detectIndiaContext(content,data),
+      language, category:urgent.category, india:detectIndiaContext(content,data), today:options?.today,
+      contacts:await options?.lookupContacts?.().catch(()=>undefined),
     })} : undefined,
   }
 }

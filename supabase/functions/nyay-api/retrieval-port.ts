@@ -2,6 +2,7 @@
 export interface RetrievalRequest {
   query: string
   region: string | null
+  domain?: string | null
   incidentDate: string | null
   asOfDate: string
   dateBasis?: RetrievalDateBasis

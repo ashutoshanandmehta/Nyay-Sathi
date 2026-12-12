@@ -181,7 +181,7 @@ const publicConcepts:Array<[RegExp,string]>=[
 const LEGAL_QUERY_SIGNAL_RE =
   /\b(?:ipc|bns|bnss|bsa|crpc|cpc|iea|constitution|constitutional|articles?|sections?|acts?|rules?|codes?|sanhita|statutes?|laws?|legal|rights?|courts?|judges?|magistrates?|tribunals?|commissions?|ombudsman|writs?|petitions?|appeals?|suits?|notices?|affidavits?|agreements?|contracts?|deeds?|leases?|evictions?|tenants?|landlords?|rents?|rera|builders?|cheques?|dishonou?r|bounce|138|420|498a|fir|arrests?|bails?|custody|divorce|maintenance|alimony|dowry|domestic|posh|epf|gratuity|wages?|salary|labour|workers?|employees?|employers?|rti|ration|pension|aadhaar|mgnrega|ayushman|mutation|khatauni|khasra|jamabandi|property|land|partition|ancestral|inheritance|succession|will|electricity|bijli|meters?|challan|mact|accidents?|insurance|upi|fraud|scam|cyber|refunds?|warranty|defective|consumer|nalsa|dlsa|adalat|mediation|helpline)\b|(?:संविधान|अनुच्छेद|धारा|अधिनियम|संहिता|कानून|अदालत|न्यायालय|पुलिस|जमानत|गिरफ्तारी|एफआईआर|किराया|मकान|जमीन|संपत्ति|खतौनी|जमाबंदी|दाखिल|रजिस्ट्री|तलाक|दहेज|भत्ता|मजदूरी|वेतन|पीएफ|ग्रेच्युटी|आरटीआई|राशन|पेंशन|आधार|बिजली|दुर्घटना|रिफंड|धोखाधड़ी|चेक|शिकायत|वकील)/iu
 
-export function publicIssueQuery(current:string,priorUsers:Array<{content:string}>,domain:string):string {
+export function publicIssueQuery(current:string,priorUsers:Array<{content:string}>,domain:string,includeOriginal=true):string {
   const conceptsFor=(text:string)=>{
     const goods=/defect|broken|damag|faulty|kharab|replacement|खराब|टूटा|रिप्लेसमेंट/iu.test(text)
     const connectivity=/telecom|broadband|internet|recharge|\bsim\b|network|call drop|डेटा|रिचार्ज|नेटवर्क|सिम|ब्रॉडबैंड|इंटरनेट/iu.test(text)
@@ -213,7 +213,7 @@ export function publicIssueQuery(current:string,priorUsers:Array<{content:string
   )
   if (!hasAnyLegalSignal) return ''
 
-  const scrubbed = scrubPublicLegalQuery(text)
+  const scrubbed = includeOriginal ? scrubPublicLegalQuery(text) : ''
   // Keep specific issue terms & vocabulary ahead of scrubbed legal query text and within
   // the same 600-character bound used by SQL, so truncation cannot discard the core issue.
   return [...new Set([...terms,...selected.flatMap(({entry})=>[entry.concept,...entry.terms]),...(scrubbed ? [scrubbed] : [])])].join(' ').slice(0,600)
