@@ -1131,11 +1131,22 @@ export function serveNyayApi(canaryOwners?: ReadonlySet<string>) {
   let embedder: ReturnType<typeof createVersionedQueryEmbedder> | null = null
   if (openAiEmbeddingKey && LEGAL_CORPUS_COVERAGE_DECLARATION.embeddingModel.startsWith('text-embedding-')) {
     try {
-      embedder = createOpenAiQueryEmbedder(openAiEmbeddingKey)
+      embedder = createOpenAiQueryEmbedder(openAiEmbeddingKey, canaryOwners ? {
+        async begin(budget, maxTokens) {
+          return checked(await admin.rpc('nyay_v3_begin_embedding_call', {
+            p_owner:budget.ownerId, p_execution:budget.executionId, p_token:budget.leaseToken, p_max_tokens:maxTokens,
+          })) as string | null
+        },
+        async record(budget, intent, inputTokens) {
+          checked(await admin.rpc('nyay_v3_record_embedding_usage', {
+            p_owner:budget.ownerId, p_execution:budget.executionId, p_intent:intent, p_input_tokens:inputTokens,
+          }))
+        },
+      } : undefined)
     } catch {
       console.warn(JSON.stringify({type:'nyay.legal.openai_embedding_config_invalid'}))
     }
-  } else if (embeddingUrl && embeddingKey) {
+  } else if (!canaryOwners && embeddingUrl && embeddingKey) {
     try {
       embedder = createVersionedQueryEmbedder(embeddingUrl,embeddingKey)
     } catch {

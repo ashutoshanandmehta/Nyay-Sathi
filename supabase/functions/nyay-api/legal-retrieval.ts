@@ -6,7 +6,7 @@
 import { scrubPublicLegalQuery } from './case-context.ts'
 import type { RetrievalRequest, RetrievalResult, RetrievedPassage, RetrieveEvidence } from './retrieval-port.ts'
 
-export type QueryEmbedder = (query: string, signal: AbortSignal) => Promise<number[] | null>
+export type QueryEmbedder = (query: string, signal: AbortSignal, budget?: RetrievalRequest['embeddingBudget']) => Promise<number[] | null>
 
 export const LEGAL_CORPUS_COVERAGE_DECLARATION = {
   corpusVersion: 'v2.0',
@@ -305,7 +305,7 @@ export function createSupabaseLegalRetriever(deps: {
     // 2. Embed query (384d OpenAI text-embedding-3-small)
     let queryEmbedding = useV3 ? recentEmbeddings.get(cacheKey) : null
     if (!queryEmbedding && deps.embedder) {
-      queryEmbedding = await deps.embedder(query, request.signal)
+      queryEmbedding = await deps.embedder(query, request.signal, request.embeddingBudget)
       checkAbort(request.signal)
       if (useV3 && queryEmbedding) recentEmbeddings.set(cacheKey, queryEmbedding)
     }

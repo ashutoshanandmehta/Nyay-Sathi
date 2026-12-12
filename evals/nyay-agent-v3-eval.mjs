@@ -116,7 +116,7 @@ function stageContext() {
       ...(body && { body: JSON.stringify(body) }),
     })
     if (productionCanary && (response.headers.get('X-Nyay-V3-Canary') !== '1' ||
-        response.headers.get('X-Nyay-V3-Budget-Mode') !== 'per-call-v1')) {
+        response.headers.get('X-Nyay-V3-Budget-Mode') !== 'per-call-v2')) {
       canaryReceiptMissing = true
       await response.body?.cancel()
       throw new Error('Missing authenticated per-call v3 canary receipt. Stopping further evaluation requests.')
@@ -289,8 +289,12 @@ async function runTurn(fetchStage, conversationPath, prompt, language, attachmen
     pricingVersion: run.pricing_version,
     streamedUsefulContent,
     providerCalls: Array.isArray(run.calls) ? run.calls.length : null,
+    embeddingCalls: Array.isArray(run.embedding_calls) ? run.embedding_calls.length : null,
+    embeddingInputTokens: sumTokens(run.embedding_calls, 'input_tokens'),
+    embeddingUsageConfirmed: Array.isArray(run.embedding_calls) && run.embedding_calls.every(call => call.usage_confirmed === true),
     usageConfirmed: run.terminal === true && Array.isArray(run.calls) && (run.calls.length === 0
-      ? accountedUsd === 0
+      ? accountedUsd === 0 || (Array.isArray(run.embedding_calls) && run.embedding_calls.length > 0 &&
+          run.embedding_calls.every(call => call.usage_confirmed === true))
       : run.calls.every(call => call.usage_confirmed === true &&
           (call.web_search_limit === 0 || call.web_search_receipt_complete === true))),
     inputTokens: sumTokens(run.calls, 'input_tokens'),
@@ -390,7 +394,9 @@ async function main() {
       throw new Error('Runtime accounting is missing or invalid; stop before another turn')
     }
     report.accountedUsd += result.accountedUsd
-    if (!result.usageConfirmed) throw new Error('Final provider usage is unconfirmed; stop before another turn')
+    if (!result.usageConfirmed || (perCall && !result.embeddingUsageConfirmed)) {
+      throw new Error('Final provider usage is unconfirmed; stop before another turn')
+    }
     report.accountingComplete = true
     if ((!perCall && result.reservedUsd > reserve) || (perCall && result.accountedUsd > turnLimit) ||
         result.accountedUsd > result.reservedUsd + 1e-9 || Math.round(report.accountedUsd * 1e9) > Math.round(maxUsd * 1e9)) {

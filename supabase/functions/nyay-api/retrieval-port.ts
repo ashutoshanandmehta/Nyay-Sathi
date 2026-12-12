@@ -1,3 +1,11 @@
+export interface EmbeddingBudgetContext {
+  executionId: string
+  ownerId: string
+  leaseToken: string
+}
+
+export class EmbeddingBudgetError extends Error {}
+
 // Shared with Antigravity. Dates and region must come from confirmed case data.
 export interface RetrievalRequest {
   query: string
@@ -9,6 +17,7 @@ export interface RetrievalRequest {
   allowUnconfirmedDate?: boolean
   limit: number
   signal: AbortSignal
+  embeddingBudget?: EmbeddingBudgetContext
 }
 export interface RetrievedPassage {
   sourceTier?:'official_text'|'editorial'

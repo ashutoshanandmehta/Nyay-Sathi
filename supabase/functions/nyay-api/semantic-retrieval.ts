@@ -1,6 +1,6 @@
 import { readBoundedJson } from './bounded-body.ts'
 import { createSupabaseLegalRetriever, LEGAL_CORPUS_COVERAGE_DECLARATION, type QueryEmbedder } from './legal-retrieval.ts'
-import type { RetrieveEvidence } from './retrieval-port.ts'
+import { EmbeddingBudgetError, type EmbeddingBudgetContext, type RetrieveEvidence } from './retrieval-port.ts'
 
 const { embeddingModel, embeddingVersion, embeddingDimensions } = LEGAL_CORPUS_COVERAGE_DECLARATION
 
@@ -43,15 +43,20 @@ export function createVersionedQueryEmbedder(endpoint: string, key: string): Que
   }
 }
 
-export function createOpenAiQueryEmbedder(apiKey: string): QueryEmbedder {
+interface EmbeddingMeter {
+  begin: (budget: EmbeddingBudgetContext, maxTokens: number) => Promise<string | null>
+  record: (budget: EmbeddingBudgetContext, intent: string, inputTokens: number) => Promise<void>
+}
+
+export function createOpenAiQueryEmbedder(apiKey: string, meter?: EmbeddingMeter): QueryEmbedder {
   if (!apiKey) throw new Error('Invalid OpenAI embedding configuration')
-  return async (query, signal) => {
+  async function requestEmbedding(input: string, signal: AbortSignal) {
     const response = await fetch('https://api.openai.com/v1/embeddings', {
       method: 'POST',
       redirect: 'error',
       headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        input: query.slice(0, 1200),
+        input,
         model: embeddingModel,
         dimensions: embeddingDimensions,
         encoding_format: 'float',
@@ -59,7 +64,31 @@ export function createOpenAiQueryEmbedder(apiKey: string): QueryEmbedder {
       signal: AbortSignal.any([signal, AbortSignal.timeout(3_500)]),
     })
     if (!response.ok) throw new Error('OpenAI legal embedding service unavailable')
-    const body = await readBoundedJson(response, 32_000)
+    return readBoundedJson(response, 32_000)
+  }
+  return async (query, signal, budget) => {
+    const input = query.slice(0, 1200)
+    let body
+    if (meter) {
+      if (!budget) throw new EmbeddingBudgetError('Missing embedding budget context')
+      const maxTokens = new TextEncoder().encode(input).length + 16
+      try {
+        const intent = await meter.begin(budget, maxTokens)
+        if (!intent) throw new EmbeddingBudgetError('Embedding budget unavailable')
+        body = await requestEmbedding(input, signal)
+        const tokens = body?.usage?.prompt_tokens
+        if (body?.model !== embeddingModel || !Number.isSafeInteger(tokens) || tokens < 0 ||
+            tokens > maxTokens || body.usage.total_tokens !== tokens) {
+          throw new EmbeddingBudgetError('Unconfirmed embedding usage')
+        }
+        await meter.record(budget, intent, tokens)
+      } catch (error) {
+        if (error instanceof EmbeddingBudgetError) throw error
+        throw new EmbeddingBudgetError('Embedding accounting could not be confirmed', {cause:error})
+      }
+    } else {
+      body = await requestEmbedding(input, signal)
+    }
     if (body?.model !== embeddingModel || !Array.isArray(body?.data) || body.data.length < 1) {
       throw new Error('OpenAI legal embedding response mismatch')
     }
@@ -74,10 +103,11 @@ export function createRequiredSemanticRetriever(
 ): RetrieveEvidence {
   return createSupabaseLegalRetriever({
     ...options,
-    embedder: async (query, signal) => {
+    embedder: async (query, signal, budget) => {
       try {
-        return validateQueryVector(await options.embedder?.(query, signal))
-      } catch {
+        return validateQueryVector(await options.embedder?.(query, signal, budget))
+      } catch (error) {
+        if (error instanceof EmbeddingBudgetError) throw error
         // Degrade gracefully to lexical + multilingual vocabulary search if embedding API blips,
         // while keeping full hybrid vector search on all normal requests.
         return null

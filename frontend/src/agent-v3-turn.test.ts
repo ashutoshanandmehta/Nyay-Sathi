@@ -21,6 +21,7 @@ import adaptiveReplyIntakeSql from '../../supabase/migrations/20261211133823_ada
 import hnswAndPruningSql from '../../supabase/migrations/20261211213000_hnsw_and_event_pruning.sql?raw'
 import nativeWebBudgetSql from '../../supabase/migrations/20261212132800_v3_native_web_usage_budget.sql?raw'
 import perCallBudgetSql from '../../supabase/migrations/20261212144611_v3_canary_per_call_budget.sql?raw'
+import embeddingBudgetSql from '../../supabase/migrations/20261212195420_v3_canary_embedding_budget.sql?raw'
 
 const foundationMigrations = import.meta.glob('../../supabase/migrations/20261119*.sql', {
   query: '?raw',
@@ -328,6 +329,7 @@ async function prepareV3Database(db: PGlite) {
   await db.exec(pgliteMigrationSql)
   await db.exec(nativeWebBudgetSql.split('-- HOSTED SCHEDULER:')[0])
   await db.exec(perCallBudgetSql)
+  await db.exec(embeddingBudgetSql)
 }
 
 describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
@@ -1079,6 +1081,100 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
       expect((await budget()).spend).toBeCloseTo(0.11 + callReserve(DEFAULT_RUNTIME) + 2 * v3WebSearchActionReserve(DEFAULT_RUNTIME), 9)
       await settle(secondId, unknown, 'resp_canary_late', 40)
       expect(await budget()).toEqual({spend: 0.1101, requests: 2})
+    } finally {
+      await db.close()
+    }
+  }, 15_000)
+
+  it('reserves and reconciles canary embeddings under the same limits as paid model calls', async () => {
+    const db = new PGlite()
+    try {
+      await prepareV3Database(db)
+      const row = async <T>(statement: string, args: unknown[] = []) => (await db.query<T>(statement, args)).rows[0]
+      expect(await row(`select relrowsecurity as rls,
+        has_table_privilege('anon', oid, 'select') as anon_read,
+        has_table_privilege('authenticated', oid, 'insert') as member_write,
+        has_function_privilege('authenticated','public.nyay_v3_begin_embedding_call(uuid,uuid,uuid,integer)','execute') as member_begin,
+        has_function_privilege('anon','public.nyay_v3_record_embedding_usage(uuid,uuid,uuid,integer)','execute') as anon_record,
+        has_function_privilege('service_role','public.nyay_v3_begin_embedding_call(uuid,uuid,uuid,integer)','execute') as service_begin
+        from pg_class where oid='public.nyay_runtime_embedding_calls'::regclass`)).toEqual({
+        rls: true, anon_read: false, member_write: false, member_begin: false, anon_record: false, service_begin: true,
+      })
+      await db.query('insert into public.nyay_cases(id,owner_id) values ($1,$2)', [CASE_ID, OWNER_ID])
+      await db.query('insert into public.nyay_conversations(id,owner_id,case_id) values ($1,$2,$3)', [CHAT_ID, OWNER_ID, CASE_ID])
+      const otherOwner = '00000000-0000-4000-8000-000000000002'
+      await db.query('insert into auth.users values ($1)', [otherOwner])
+      await db.query(`insert into public.nyay_usage_budgets(owner_id,window_date,max_daily_spend_usd,estimated_spend_usd)
+        values ($1,current_date,0.0001,0.00009),($2,current_date,5,0)`, [OWNER_ID, otherOwner])
+      const admit = async (req: string, limit: number) => {
+        const {id} = await row<{id: string}>(`select public.nyay_resume_admit($1,$2,$3,$4::jsonb,0,$5::jsonb)->>'execution_id' as id`,
+          [OWNER_ID, CHAT_ID, req, JSON.stringify({content: 'Synthetic embedding fixture', language: 'en', attachment_ids: []}),
+            JSON.stringify({...DEFAULT_RUNTIME, v3NativeWebBudget: true, v3PerCallBudget: true, v3MaxTurnUsd: limit})])
+        const {lease} = await row<{lease: string}>(`select public.nyay_v3_claim_turn($1,$2,120)->>'lease_token' as lease`, [OWNER_ID, id])
+        expect(lease).toEqual(expect.any(String))
+        return {id, lease}
+      }
+      const beginEmbedding = async (run: {id: string; lease: string}, tokens: number, owner = OWNER_ID) =>
+        (await row<{intent: string | null}>('select public.nyay_v3_begin_embedding_call($1,$2,$3,$4) as intent',
+          [owner, run.id, run.lease, tokens])).intent
+      const beginModel = async (run: {id: string; lease: string}) =>
+        (await row<{intent: string | null}>("select public.nyay_v3_begin_call($1,$2,$3,'primary',0) as intent",
+          [OWNER_ID, run.id, run.lease])).intent
+      const record = (id: string, intent: string | null, tokens: number, owner = OWNER_ID) => db.query(
+        'select public.nyay_v3_record_embedding_usage($1,$2,$3,$4)', [owner, id, intent, tokens])
+      const spend = async () => (await row<{amount: number}>(`select estimated_spend_usd::float as amount
+        from public.nyay_usage_budgets where owner_id=$1 and window_date=current_date`, [OWNER_ID])).amount
+      const cancel = (req: string) => db.query('select public.nyay_resume_cancel($1,$2,$3)', [OWNER_ID, CHAT_ID, req])
+      const req = 'canary-embedding'
+      const run = await admit(req, 0.23)
+      expect(await beginEmbedding(run, 1000)).toBeNull() // Owner has only $0.00001 available.
+      await db.query('update public.nyay_usage_budgets set max_daily_spend_usd=5,estimated_spend_usd=0 where owner_id=$1', [OWNER_ID])
+      await db.query('update public.nyay_usage_budgets set estimated_spend_usd=4.99999 where owner_id=$1', [otherOwner])
+      expect(await beginEmbedding(run, 1000)).toBeNull()
+      await db.query('update public.nyay_usage_budgets set estimated_spend_usd=0 where owner_id=$1', [otherOwner])
+      expect(await beginEmbedding(run, 4817)).toBeNull()
+      expect(await beginEmbedding(run, 0)).toBeNull()
+      expect(await beginEmbedding(run, 1000, otherOwner)).toBeNull()
+      expect(await beginEmbedding({...run, lease: LEASE_ID}, 1000)).toBeNull()
+      await db.query("update public.nyay_turn_work set lease_until=clock_timestamp()-interval '1 second' where execution_id=$1", [run.id])
+      expect(await beginEmbedding(run, 1000)).toBeNull()
+      await db.query("update public.nyay_turn_work set lease_until=clock_timestamp()+interval '2 minutes' where execution_id=$1", [run.id])
+      expect(await spend()).toBe(0)
+      const intent = await beginEmbedding(run, 1000)
+      expect(intent).toEqual(expect.any(String))
+      expect(await spend()).toBe(0.00002)
+      expect(await beginEmbedding(run, 1000)).toBeNull()
+      expect(await beginModel(run)).toBeNull()
+      await expect(record(run.id, intent, 200, otherOwner)).rejects.toThrow()
+      await expect(record(run.id, intent, 1001)).rejects.toThrow()
+      expect(await spend()).toBe(0.00002)
+      await record(run.id, intent, 200)
+      await record(run.id, intent, 200)
+      expect(await spend()).toBe(0.000004)
+      await expect(record(run.id, intent, 201)).rejects.toThrow()
+      expect(await spend()).toBe(0.000004)
+      const modelIntent = await beginModel(run)
+      expect(modelIntent).toEqual(expect.any(String))
+      expect(await spend()).toBeCloseTo(callReserve(DEFAULT_RUNTIME) + 0.000004, 9)
+      expect(await beginEmbedding(run, 1000)).toBeNull()
+      await db.query(`select public.nyay_v3_record_model_response($1,$2,$3,'resp_after_embedding','completed',$4::jsonb,0,true)`,
+        [OWNER_ID, run.id, modelIntent, JSON.stringify({input_tokens: 40, output_tokens: 0})])
+      await cancel(req)
+      expect(await spend()).toBe(0.000104)
+
+      const limitedReq = 'canary-embedding-late'
+      const limited = await admit(limitedReq, 0.00001)
+      expect(await beginEmbedding(limited, 501)).toBeNull()
+      const late = await beginEmbedding(limited, 500)
+      expect(late).toEqual(expect.any(String))
+      await cancel(limitedReq)
+      expect(await spend()).toBe(0.000114)
+      const embeddingCalls = async () => (await row<{calls: Record<string,unknown>[]}>(
+        "select public.nyay_run_observability($1,$2,$3)->'embedding_calls' as calls", [OWNER_ID, CHAT_ID, limitedReq])).calls
+      expect(await embeddingCalls()).toEqual([expect.objectContaining({usage_confirmed: false, input_tokens: null, actual_usd: null})])
+      await record(limited.id, late, 100)
+      expect(await spend()).toBe(0.000106)
+      expect(await embeddingCalls()).toEqual([expect.objectContaining({usage_confirmed: true, input_tokens: 100, actual_usd: 0.000002})])
     } finally {
       await db.close()
     }

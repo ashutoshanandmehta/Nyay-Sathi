@@ -23,7 +23,7 @@ async function evaluate({ receipt = {}, budget = '0.5', oldGateway = false, rese
       globalThis.fetch = async (url, init) => {
         appendFileSync(process.env.TEST_REQUESTS, JSON.stringify({url, method:init.method, headers:init.headers})+'\\n')
         const headers = {'X-Nyay-V3-Canary':'1',
-          ...(process.env.TEST_OLD_GATEWAY !== 'true' && {'X-Nyay-V3-Budget-Mode':'per-call-v1'})}
+          ...(process.env.TEST_OLD_GATEWAY !== 'true' && {'X-Nyay-V3-Budget-Mode':'per-call-v2'})}
         const json = value => Response.json(value, {headers})
         const id = '${owner}'
         if (url.endsWith('/health')) return json({status:'ok'})
@@ -53,7 +53,7 @@ async function evaluate({ receipt = {}, budget = '0.5', oldGateway = false, rese
       TEST_REQUESTS:log, TEST_OLD_GATEWAY:String(oldGateway),
       TEST_TURN_STATUS:status,
       TEST_RECEIPT:JSON.stringify({terminal:true,accounted_usd:0.1,reserved_usd:0.22144,
-        pricing_version:marker,calls:[{usage_confirmed:true,web_search_limit:0}],...receipt})}})
+        pricing_version:marker,calls:[{usage_confirmed:true,web_search_limit:0}],embedding_calls:[],...receipt})}})
     assert.ifError(result.error)
     const requests = (await readFile(log, 'utf8').catch(() => '')).trim().split('\n').filter(Boolean).map(JSON.parse)
     const data = await readFile(report, 'utf8').then(JSON.parse).catch(() => null)
@@ -92,6 +92,8 @@ test('missing usage, search receipts and unsettled runs stop the next turn', asy
     {calls:[{usage_confirmed:false,web_search_limit:0}]},
     {calls:[{usage_confirmed:true,web_search_limit:2,web_search_receipt_complete:false}]},
     {terminal:false},
+    {embedding_calls:[{usage_confirmed:false,input_tokens:null}]},
+    {embedding_calls:null},
   ]) {
     const {data, starts} = await evaluate({receipt})
     assert.equal(starts.length, 1)
@@ -126,5 +128,14 @@ test('a failed turn retains its metered spend before stopping evaluation', async
   assert.equal(starts.length, 1)
   assert.match(data.stopReason, /Turn ended with status failed/)
   assert.equal(data.accountedUsd, 0.1)
+  assert.equal(data.accountingComplete, true)
+})
+
+test('an embedding-only failure keeps confirmed spend in the report', async () => {
+  const {data, starts} = await evaluate({status:'failed',receipt:{calls:[],accounted_usd:0.000002,
+    reserved_usd:0.00001,embedding_calls:[{usage_confirmed:true,input_tokens:100}]}})
+  assert.equal(starts.length, 1)
+  assert.match(data.stopReason, /Turn ended with status failed/)
+  assert.equal(data.accountedUsd, 0.000002)
   assert.equal(data.accountingComplete, true)
 })

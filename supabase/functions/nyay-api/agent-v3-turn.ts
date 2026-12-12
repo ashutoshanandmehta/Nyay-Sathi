@@ -22,6 +22,7 @@ import {
 import { isStandalonePublicQuery } from './fast-route.ts'
 import type { SubmittedIntake } from './reply-forms.ts'
 import {
+  EmbeddingBudgetError,
   retrieveWithUnconfirmedDateSupport,
   type RetrieveEvidence,
   type RetrievedPassage,
@@ -1566,6 +1567,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
 
     const runtime = runtimeConfig(claim.runtime || inv.runtime || deps.runtime || DEFAULT_RUNTIME)
     const leaseToken = claim.lease_token
+    const embeddingBudget = {ownerId:inv.ownerId, executionId:inv.executionId, leaseToken}
     const caseId = claim.case_id
     const userMessageId = claim.user_message_id
 
@@ -1723,6 +1725,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         const ragPrefetchPromise = (async (): Promise<{
           passages: RetrievedPassage[]
           dateUnconfirmed: boolean
+          budgetError?: EmbeddingBudgetError
         }> => {
           if (classification.skipRagPrefetch || !scrubbedPrefetchQuery) {
             return { passages: [], dateUnconfirmed: false }
@@ -1734,6 +1737,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
               prelimRegion
             const res = await retrieveWithUnconfirmedDateSupport(deps.retrieve, {
               query: scrubbedPrefetchQuery,
+              embeddingBudget,
               message: topic,
               region: effectiveRegion,
               incidentDate: ctxSnap.incidentDate,
@@ -1742,7 +1746,8 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
               signal: AbortSignal.timeout(3_500),
             })
             return { passages: res.passages, dateUnconfirmed: res.dateUnconfirmed }
-          } catch {
+          } catch (error) {
+            if (error instanceof EmbeddingBudgetError) return {passages:[], dateUnconfirmed:false, budgetError:error}
             return { passages: [], dateUnconfirmed: false }
           }
         })()
@@ -1804,6 +1809,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         }
 
         const [ragResult, authorityPassages] = await Promise.all([ragPrefetchPromise, authoritiesPromise])
+        if (ragResult.budgetError) throw ragResult.budgetError
         const legalPreviewAllowed = classification.isGeneralConceptual &&
           !STRICT_DEADLINE_HIGH_STAKES_RE.test(topic) && !URGENT_LITIGATION_RE.test(topic) &&
           !safetyPrep.urgent && !ctx.attachments.length
@@ -2281,6 +2287,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
                 try {
                   const result = await retrieveWithUnconfirmedDateSupport(deps.retrieve, {
                     query: scrubbedToolQuery,
+                    embeddingBudget,
                     domain: targetDomain,
                     message: topic,
                     region: targetState,
@@ -2290,7 +2297,8 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
                     signal: AbortSignal.timeout(3_500),
                   })
                   newHits = result.passages
-                } catch {
+                } catch (error) {
+                  if (error instanceof EmbeddingBudgetError) throw error
                   newHits = []
                 }
               }
