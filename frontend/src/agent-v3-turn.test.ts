@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createAgentV3TurnHandler,
   runTier1ProgrammaticAudit,
+  v3WebUsage,
   type AgentV3Deps,
   type AgentV3LoadedContext,
   type ReplayWireEvent,
@@ -13,11 +14,12 @@ import type { BentoReply, DynamicReplyForm } from '../../supabase/functions/nyay
 import { defaultCaseMemory } from '../../supabase/functions/nyay-api/contracts.ts'
 import { createResumableHandler } from '../../supabase/functions/nyay-api/resumable-http.ts'
 import type { RetrievedPassage } from '../../supabase/functions/nyay-api/retrieval-port.ts'
-import { DEFAULT_RUNTIME, runReserve } from '../../supabase/functions/nyay-api/runtime-config.ts'
+import { callReserve, DEFAULT_RUNTIME, runReserve, v3RunReserve, v3WebSearchActionReserve } from '../../supabase/functions/nyay-api/runtime-config.ts'
 import repairSql from '../../supabase/operations/agent-runtime-repair.sql?raw'
 import createConversationOnceSql from '../../supabase/migrations/20261210053331_create_conversation_once.sql?raw'
 import adaptiveReplyIntakeSql from '../../supabase/migrations/20261211133823_adaptive_reply_intake.sql?raw'
 import hnswAndPruningSql from '../../supabase/migrations/20261211213000_hnsw_and_event_pruning.sql?raw'
+import nativeWebBudgetSql from '../../supabase/migrations/20261212132800_v3_native_web_usage_budget.sql?raw'
 
 const foundationMigrations = import.meta.glob('../../supabase/migrations/20261119*.sql', {
   query: '?raw',
@@ -325,6 +327,9 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
 
     expect(harness.retrieve).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(harness.rpc).toHaveBeenCalledWith('nyay_resume_admit',expect.objectContaining({
+      p_reserve:v3RunReserve(DEFAULT_RUNTIME),p_runtime:expect.objectContaining({v3NativeWebBudget:true}),
+    }))
     expect(pages.some(p => p.events.some(e => e.kind === 'bento_snapshot'))).toBe(true)
 
     const finalPage = pages.at(-1)!
@@ -723,6 +728,23 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     } else expect(h.getCommittedResult()).toBeNull()
   })
 
+  it('distinguishes billed native search actions from page operations and incomplete receipts', () => {
+    const receipt = {status:'completed',output:[
+      {type:'web_search_call',id:'search1',status:'completed',action:{type:'search',queries:['one','two']}},
+      {type:'web_search_call',id:'page1',status:'completed',action:{type:'open_page'}},
+    ]}
+    expect(v3WebUsage(receipt,new Map([['search1','search']]))).toEqual({
+      searchesObserved:1,allActionsObserved:2,complete:true,
+    })
+    expect(v3WebUsage(receipt,new Map([['missing','search']]))).toEqual({
+      searchesObserved:2,allActionsObserved:3,complete:false,
+    })
+    expect(v3WebUsage({...receipt,status:'incomplete'})).toEqual({
+      searchesObserved:1,allActionsObserved:2,complete:false,
+    })
+    expect(v3WebUsage(undefined)).toEqual({searchesObserved:0,allActionsObserved:0,complete:false})
+  })
+
   it('survives mid-stream client disconnect via waitUntil and resumes cleanly via GET /events?after_seq=N', async () => {
     const guidanceBento: BentoReply = {
       layout: 'bento_guidance',
@@ -983,6 +1005,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
         '',
       ).split('-- HOSTED SCHEDULER:')[0]
       await db.exec(pgliteMigrationSql)
+      await db.exec(nativeWebBudgetSql.split('-- HOSTED SCHEDULER:')[0])
 
       const sql = async <T = Record<string, unknown>>(q: string, args: unknown[] = []) =>
         (await db.query<T>(q, args)).rows
@@ -997,18 +1020,23 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
       )
 
       // Admit turn via nyay_resume_admit
-      const [{ admitted }] = await sql<{ admitted: { execution_id: string; status: string } }>(
+      const [{ admitted }] = await sql<{ admitted: { execution_id: string; status: string; v3_web_reserved: boolean } }>(
         'select public.nyay_resume_admit($1, $2, $3, $4::jsonb, $5, $6::jsonb) as admitted',
         [
           OWNER_ID,
           chatId,
           'v3-sql-req-1',
           JSON.stringify({ content: 'Cheque bounce timeline', language: 'en', attachment_ids: [] }),
-          runReserve(DEFAULT_RUNTIME),
-          JSON.stringify(DEFAULT_RUNTIME),
+          v3RunReserve(DEFAULT_RUNTIME),
+          JSON.stringify({...DEFAULT_RUNTIME,v3NativeWebBudget:true}),
         ],
       )
       expect(admitted.status).toBe('queued')
+      expect(admitted.v3_web_reserved).toBe(true)
+      expect(await sql('select public.nyay_resume_claim() as work')).toEqual([{work:null}])
+      expect(await sql('select public.nyay_resume_next_delay() as delay')).toEqual([{delay:null}])
+      expect(await sql('select reserved_usd::float from public.nyay_runtime_runs where execution_id=$1',
+        [admitted.execution_id])).toEqual([{reserved_usd:v3RunReserve(DEFAULT_RUNTIME)}])
 
       // Claim specific turn via nyay_v3_claim_turn
       const [{ claimed }] = await sql<{
@@ -1029,15 +1057,27 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
       )
       expect(saved_seq).toBe(7)
 
-      // Owner-scoped model accounting starts before any external request.
-      const [call] = await sql<{intent:string}>(
-        "select public.nyay_v3_begin_call($1,$2,$3,'primary') as intent",
-        [OWNER_ID, admitted.execution_id, claimed.lease_token],
-      )
-      expect(call.intent).toBeTruthy()
-      await sql("select public.nyay_record_model_response($1,$2,'resp_v3_sql','completed',$3::jsonb)", [
-        admitted.execution_id, call.intent, JSON.stringify({input_tokens:120,output_tokens:50}),
-      ])
+      // Both owner scope and reservation bounds are enforced before submission.
+      const modelIntent = async (limit:number, owner=OWNER_ID) =>
+        (await sql<{intent:string|null}>(
+          "select public.nyay_v3_begin_call($1,$2,$3,'primary',$4) as intent",
+          [owner,admitted.execution_id,claimed.lease_token,limit],
+        ))[0].intent
+      expect(await modelIntent(3)).toBeNull()
+      expect(await modelIntent(1,CASE_ID)).toBeNull()
+      const known = await modelIntent(2)
+      const partial = await modelIntent(2)
+      const missing = await modelIntent(2)
+      expect(known && partial && missing).toBeTruthy()
+      expect(await modelIntent(1)).toBeNull()
+
+      const usage = JSON.stringify({input_tokens:120,output_tokens:50})
+      const record = async (intent:string|null,responseId:string,status:string,tokenUsage:string|null,observed:number,complete:boolean) =>
+        sql('select public.nyay_v3_record_model_response($1,$2,$3,$4,$5,$6::jsonb,$7,$8)',
+          [OWNER_ID,admitted.execution_id,intent,responseId,status,tokenUsage,observed,complete])
+      await record(known,'resp_v3_sql','completed',usage,1,true)
+      await record(known,'resp_v3_sql','completed',usage,1,true)
+      await record(partial,'resp_v3_partial','incomplete',null,1,false)
       // Atomic publication reuses the audited commit and settles the reservation.
       const [{published}] = await sql<{published:{assistant_message:{content:string}}}>(
         `select public.nyay_v3_publish($1,$2,$3,0,null,null,'[]'::jsonb,
@@ -1049,16 +1089,15 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
       expect(await sql(
         'select terminal,accounted_usd::float as accounted from public.nyay_runtime_runs where execution_id=$1',
         [admitted.execution_id],
-      )).toEqual([{terminal:true,accounted:0.0008}])
-      const eventsBeforePrune = await sql<{ seq: number; kind: string }>(
-        'select seq, kind from public.nyay_turn_events where execution_id = $1 order by seq',
-        [admitted.execution_id],
-      )
-      expect(eventsBeforePrune).toEqual([
-        { seq: 1, kind: 'progress' },
-        { seq: 7, kind: 'bento_snapshot' },
-        { seq: 8, kind: 'result' },
-      ])
+      )).toEqual([{terminal:true,accounted:0.0008+0.01+4*v3WebSearchActionReserve(DEFAULT_RUNTIME)+2*callReserve(DEFAULT_RUNTIME)}])
+      const [metrics] = await sql<{stats:{calls:Array<Record<string,unknown>>}}>(
+        'select public.nyay_run_observability($1,$2,$3) as stats',[OWNER_ID,chatId,'v3-sql-req-1'])
+      expect(metrics.stats.calls).toHaveLength(3)
+      expect(metrics.stats.calls).toEqual(expect.arrayContaining([
+        expect.objectContaining({web_search_limit:2,web_searches_observed:1,web_search_receipt_complete:true,web_search_charge_usd:0.01}),
+        expect.objectContaining({web_search_limit:2,web_searches_observed:1,web_search_receipt_complete:false,web_search_charge_usd:0.02}),
+        expect.objectContaining({web_search_limit:2,web_searches_observed:0,web_search_receipt_complete:false,web_search_charge_usd:0.02}),
+      ]))
 
       // Age completed turn events to 9 days old -> nyay_prune_old_turn_events() must prune them
       await sql(
@@ -1078,6 +1117,57 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
           has_function_privilege('service_role', 'public.nyay_prune_old_turn_events(interval)', 'execute') as srv_exec`,
       )
       expect(grants).toEqual({ anon_exec: false, auth_exec: false, srv_exec: true })
+      const [{legacy}] = await sql<{legacy:{execution_id:string;v3_web_reserved?:boolean}}>(
+        'select public.nyay_resume_admit($1,$2,$3,$4::jsonb,$5,$6::jsonb) as legacy',
+        [OWNER_ID,chatId,'legacy-after-v3',JSON.stringify({content:'Legacy flow',language:'en',attachment_ids:[]}),
+          runReserve(DEFAULT_RUNTIME),JSON.stringify(DEFAULT_RUNTIME)])
+      expect(legacy.v3_web_reserved).toBeUndefined()
+      expect(await sql('select reserved_usd::float,web_search_limit from public.nyay_runtime_runs where execution_id=$1',
+        [legacy.execution_id])).toEqual([{reserved_usd:runReserve(DEFAULT_RUNTIME),web_search_limit:0}])
+      expect(await sql<{work:{stage:string}}>('select public.nyay_resume_claim() as work')).toMatchObject([
+        {work:{stage:'prepare',execution_id:legacy.execution_id}},
+      ])
+      await sql("update public.nyay_turn_executions set status='completed' where id=$1",[legacy.execution_id])
+      await sql('delete from public.nyay_turn_work where execution_id=$1',[legacy.execution_id])
+      await sql('select public.nyay_settle_run($1,true)',[legacy.execution_id])
+      await sql("update public.nyay_turn_events set created_at=clock_timestamp()-interval '9 days' where execution_id=$1",
+        [legacy.execution_id])
+      expect(await sql("select public.nyay_prune_old_turn_events('7 days') as pruned")).toEqual([{pruned:0}])
+      expect(await sql("select kind from public.nyay_turn_events where execution_id=$1",[legacy.execution_id])).toEqual([
+        {kind:'progress'},
+      ])
+
+      const admitDoomed = async () => (await sql<{doomed:{execution_id:string;error?:string}}>(
+        'select public.nyay_resume_admit($1,$2,$3,$4::jsonb,$5,$6::jsonb) as doomed',
+        [OWNER_ID,chatId,'v3-expired',JSON.stringify({content:'Interrupted v3 turn',language:'en',attachment_ids:[]}),
+          v3RunReserve(DEFAULT_RUNTIME),JSON.stringify({...DEFAULT_RUNTIME,v3NativeWebBudget:true})]))[0].doomed
+      // The conservatively retained unknown charges consume the daily cap.
+      // Reconcile late receipts and verify only then can another v3 turn start.
+      expect(await admitDoomed()).toMatchObject({error:'budget'})
+      await record(partial,'resp_v3_partial','completed',usage,1,true)
+      await record(missing,'resp_v3_late','completed',usage,0,true)
+      const doomed = await admitDoomed()
+      expect(doomed.execution_id).toBeTruthy()
+
+      const [{expiredClaim}] = await sql<{expiredClaim?:{lease_token:string}}>(
+        'select public.nyay_v3_claim_turn($1,$2,120) as "expiredClaim"',[OWNER_ID,doomed.execution_id])
+      expect(expiredClaim?.lease_token).toBeTruthy()
+      expect(await sql<{intent:string}>("select public.nyay_v3_begin_call($1,$2,$3,'primary',2) as intent",
+        [OWNER_ID,doomed.execution_id,expiredClaim?.lease_token])).toMatchObject([{intent:expect.any(String)}])
+      await sql("update public.nyay_turn_work set due_at=clock_timestamp()-interval '1s',lease_until=clock_timestamp()-interval '1s' where execution_id=$1",
+        [doomed.execution_id])
+      await sql("update public.nyay_turn_executions set lease_expires_at=clock_timestamp()-interval '1s' where id=$1",
+        [doomed.execution_id])
+      expect(await sql('select public.nyay_resume_claim() as work')).toEqual([{work:null}])
+      expect(await sql('select public.nyay_v3_expire_turns() as expired')).toEqual([{expired:1}])
+      expect(await sql("select status,error_detail->>'code' as code from public.nyay_turn_executions where id=$1",
+        [doomed.execution_id])).toEqual([{status:'failed',code:'direct_stream_expired'}])
+      const [expiredRun] = await sql<{terminal:boolean;accounted:number}>(
+        'select terminal,accounted_usd::float as accounted from public.nyay_runtime_runs where execution_id=$1',
+        [doomed.execution_id])
+      expect(expiredRun.terminal).toBe(true)
+      expect(expiredRun.accounted).toBeCloseTo(callReserve(DEFAULT_RUNTIME)+2*v3WebSearchActionReserve(DEFAULT_RUNTIME),9)
+
     } finally {
       await db.close()
     }

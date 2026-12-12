@@ -355,9 +355,10 @@ begin
   end if;
 
   delete from public.nyay_turn_events e
-  using public.nyay_turn_executions t
-  where e.execution_id = t.id
-    and e.owner_id = t.owner_id
+  using public.nyay_turn_executions t, public.nyay_runtime_runs r
+  where e.execution_id = t.id and r.execution_id=t.id
+    and e.owner_id = t.owner_id and r.owner_id=t.owner_id
+    and r.pricing_version='2026-12-12-standard-web-v3'
     and t.status in ('completed', 'failed', 'interrupted')
     and e.created_at < clock_timestamp() - p_retention;
 

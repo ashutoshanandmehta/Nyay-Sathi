@@ -1262,18 +1262,19 @@ export function serveNyayApi(canaryOwners?: ReadonlySet<string>) {
             return [[contact.category, { ...row, retired: row.retired || row.destination !== contact.destination }]]
           }))
         },
-        async beginModelCall(executionId, ownerId, leaseToken, stage) {
+        async beginModelCall(executionId, ownerId, leaseToken, stage, webLimit) {
           return checked(await admin.rpc('nyay_v3_begin_call', {
-            p_owner: ownerId, p_execution: executionId, p_token: leaseToken, p_stage: stage,
+            p_owner: ownerId, p_execution: executionId, p_token: leaseToken, p_stage: stage, p_web_limit:webLimit,
           })) as string | null
         },
-        async recordModelCall(executionId, intent, provider) {
+        async recordModelCall(executionId, ownerId, intent, provider, web) {
           if (!provider || typeof provider !== 'object') return
           const receipt = provider as {id?: string; status?: string; usage?: unknown}
           if (!receipt.id || !receipt.status || !['completed','failed','incomplete','cancelled'].includes(receipt.status)) return
-          checked(await admin.rpc('nyay_record_model_response', {
-            p_id: executionId, p_intent: intent,
-            p_response: receipt.id, p_status: receipt.status, p_usage: receipt.usage ?? null,
+          checked(await admin.rpc('nyay_v3_record_model_response', {
+            p_owner:ownerId, p_execution:executionId, p_intent:intent,
+            p_response:receipt.id, p_status:receipt.status, p_usage:receipt.usage ?? null,
+            p_searches_observed:web.searchesObserved, p_receipt_complete:web.complete,
           }))
         },
         async claimTurn(ownerId, executionId) {

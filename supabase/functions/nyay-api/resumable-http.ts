@@ -3,7 +3,7 @@ import { verifyCompletionWebhook } from './provider-webhook.ts'
 import { readBoundedJson } from './bounded-body.ts'
 import { runOneTurnStep, type TurnInput, type TurnWork, type TurnWorkStore, type PreparedContext } from './resumable-turn.ts'
 import type { RetrieveEvidence } from './retrieval-port.ts'
-import { DEFAULT_RUNTIME, runReserve, runtimeConfig, type RuntimeConfig } from './runtime-config.ts'
+import { DEFAULT_RUNTIME, runReserve, runtimeConfig, v3RunReserve, type RuntimeConfig } from './runtime-config.ts'
 import { operationalLog } from './observability.ts'
 import type { ReplyForm } from './adaptive-contract.ts'
 import type { DynamicReplyForm } from './bento-contract.ts'
@@ -258,12 +258,19 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
         } else if (body.request_id.startsWith('reply_')) {
           return json({detail:'Invalid turn identifier'},422)
         }
+        const acceptHeader = (request.headers.get('Accept') || '').toLowerCase()
+        const wantsDirectNdjson =
+          action === 'stream' &&
+          deps.agentV3Enabled === true &&
+          Boolean(deps.agentV3) &&
+          (acceptHeader.includes('application/x-ndjson') || url.searchParams.get('direct_stream') === '1')
         // Both transports use the same durable, budgeted publication path.
         // Freeze model settings and reserve bounded Standard-priced work. Terminal
         // settlement releases unused budget; ambiguous calls retain a per-call reserve.
-        const result=await deps.rpc<VisibleTurn & {error?:string}>(isForm ? 'nyay_resume_admit_form' : 'nyay_resume_admit',{
+        const result=await deps.rpc<VisibleTurn & {error?:string; v3_web_reserved?:boolean}>(isForm ? 'nyay_resume_admit_form' : 'nyay_resume_admit',{
           p_owner:owner.id,p_chat:chat,p_request:body.request_id,p_payload:payload,
-          p_reserve:runReserve(runtime),p_runtime:runtime,
+          p_reserve:wantsDirectNdjson ? v3RunReserve(runtime) : runReserve(runtime),
+          p_runtime:wantsDirectNdjson ? {...runtime,v3NativeWebBudget:true} : runtime,
         })
         if(result.error) return json({detail:result.error},
           result.error==='not_found'?404:result.error==='budget'?429:409)
@@ -271,13 +278,7 @@ export function createResumableHandler(deps:Dependencies, fallback:(req:Request)
           const title=deps.autoTitle(owner.id,chat,payload.content).catch(()=>undefined)
           ;(globalThis as unknown as {EdgeRuntime?:{waitUntil:(p:Promise<unknown>)=>void}}).EdgeRuntime?.waitUntil(title)
         }
-        const acceptHeader = (request.headers.get('Accept') || '').toLowerCase()
-        const wantsDirectNdjson =
-          action === 'stream' &&
-          deps.agentV3Enabled === true &&
-          Boolean(deps.agentV3) &&
-          (acceptHeader.includes('application/x-ndjson') || url.searchParams.get('direct_stream') === '1')
-        if (wantsDirectNdjson) {
+        if (wantsDirectNdjson && result.v3_web_reserved !== false) {
           const afterSeq = Math.max(0, Number(url.searchParams.get('after_seq') || 0) || 0)
           return await deps.agentV3!({
             request,

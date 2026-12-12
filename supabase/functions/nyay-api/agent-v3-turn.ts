@@ -31,6 +31,7 @@ import {
   DEFAULT_RUNTIME,
   runtimeConfig,
   MAX_REQUEST_BYTES,
+  V3_WEB_SEARCH_CALLS_PER_RESPONSE,
   type RuntimeConfig,
 } from './runtime-config.ts'
 import { stripCitationMarkers } from './verification.ts'
@@ -144,8 +145,8 @@ export interface AgentV3Deps {
   ) => Promise<RetrievedPassage[]>
   inferLocation?: (text: string) => UserLocationHint | null
   lookupSafetyContacts?: () => Promise<Record<string,VerifiedContactRecord>>
-  beginModelCall?: (executionId: string, ownerId: string, leaseToken: string, stage: string) => Promise<string | null>
-  recordModelCall?: (executionId: string, intent: string, provider: unknown) => Promise<void>
+  beginModelCall?: (executionId: string, ownerId: string, leaseToken: string, stage: string, webLimit: number) => Promise<string | null>
+  recordModelCall?: (executionId: string, ownerId: string, intent: string, provider: unknown, web: V3WebUsage) => Promise<void>
   claimTurn: (ownerId: string, executionId: string) => Promise<AgentV3ClaimResult>
   loadTurnContext: (params: {
     ownerId: string
@@ -357,7 +358,7 @@ async function searchPublicWeb(params: {
   sources: GroundedNumberedSource[]
 }): Promise<boolean> {
   const {send,recordCall,runtime,query,sources} = params
-  const {response,intent} = await send({
+  const {response,intent,webLimit} = await send({
     model:runtime.model, stream:false, store:false, reasoning:{effort:'low'},
     max_output_tokens:800, tools:[{type:'web_search', user_location:{type:'approximate',country:'IN'}}],
     tool_choice:{type:'web_search'}, max_tool_calls:1, include:['web_search_call.action.sources'],
@@ -366,7 +367,7 @@ async function searchPublicWeb(params: {
   },'primary',12_000)
   if (!response.ok) return false
   const data = await readBoundedJson(response, 72_000)
-  await recordCall(intent,data)
+  await recordCall(intent,data,webLimit)
   let searched = false
   for (const item of completed(data)) {
     if (item.type !== 'web_search_call') continue
@@ -1242,9 +1243,46 @@ function makeBentoPreview(
   }
 }
 
+export interface V3WebUsage {
+  searchesObserved: number
+  allActionsObserved: number
+  complete: boolean
+}
+
+// A search action can contain several search strings. The billable unit is
+// the search action ID, not each string. Page/open/find actions share the
+// provider built-in cap but do not increment the known search fee.
+export function v3WebUsage(receipt: unknown, observations: ReadonlyMap<string,string> = new Map(), ambiguous = false): V3WebUsage {
+  const body = receipt && typeof receipt === 'object' ? receipt as Record<string,unknown> : {}
+  const output = Array.isArray(body.output) ? body.output : []
+  const searches = new Set<string>()
+  const calls = new Set<string>()
+  let complete = body.status === 'completed' && Array.isArray(body.output) && !ambiguous
+  for (const item of output) {
+    if (!item || typeof item !== 'object' || typeof item.type !== 'string') {
+      complete = false
+      continue
+    }
+    if (item.type !== 'web_search_call') continue
+    const action = item.action?.type
+    if (typeof item.id !== 'string' || !item.id || calls.has(item.id)) {
+      complete = false
+      continue
+    }
+    calls.add(item.id)
+    if (action === 'search') searches.add(item.id)
+    if (item.status !== 'completed' || !['search','open_page','find_in_page'].includes(action)) complete = false
+  }
+  for (const [id, action] of observations) {
+    if (!calls.has(id) || action === 'search' && !searches.has(id)) complete = false
+    if (action === 'search') searches.add(id)
+  }
+  return {searchesObserved:searches.size,allActionsObserved:new Set([...calls,...observations.keys()]).size,complete}
+}
+
 type SendModel = (payload: Record<string, unknown>, stage: string, timeoutMs: number, intent?: string | null) =>
-  Promise<{response: Response; intent: string | null}>
-type RecordModel = (intent: string | null, provider: unknown) => Promise<void>
+  Promise<{response: Response; intent: string | null; webLimit: number}>
+type RecordModel = (intent: string | null, provider: unknown, webLimit: number, observed?: ReadonlyMap<string,string>, ambiguous?: boolean) => Promise<void>
 
 async function runTier2ConstructiveAudit(params: {
   send: SendModel
@@ -1283,7 +1321,7 @@ async function runTier2ConstructiveAudit(params: {
   }, 'review', 9_000)
   if (!response.ok) throw new Error('Independent legal review unavailable')
   const body = await readBoundedJson(response, 48_000)
-  await recordCall(intent, body)
+  await recordCall(intent, body, 0)
   const payload = structured<Record<string,unknown>>(body, TIER2_AUDIT_SCHEMA.schema)
   const caveat = typeof payload.caveat_addition === 'string' ? payload.caveat_addition.trim() : ''
   const section = REVISABLE_SECTIONS.find(key => key === payload.section)
@@ -1338,7 +1376,7 @@ async function runAsyncCaseMemoryExtraction(params: {
   }, 'repair', 9_000, intent)
   if (!response.ok) return
   const body = await readBoundedJson(response, 48_000)
-  await recordCall(intent, body)
+  await recordCall(intent, body, 0)
   const parsed = structured<{is_personal_case_update:boolean; facts:Array<Record<string,unknown>>}>(body, ASYNC_CASE_MEMORY_SCHEMA.schema)
   if (parsed.is_personal_case_update !== true || !Array.isArray(parsed.facts)) return
 
@@ -1580,17 +1618,28 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
     let leaseFenced = false
     const fetchImpl = deps.fetchFn ?? globalThis.fetch
     const runDeadline = AbortSignal.timeout(108_000)
-    const reserveCall = async (stage: string) => {
+    const reserveCall = async (stage: string, webLimit = 0) => {
       if (!deps.beginModelCall) return null
-      const intent = await deps.beginModelCall(inv.executionId, inv.ownerId, leaseToken, stage)
+      const intent = await deps.beginModelCall(inv.executionId, inv.ownerId, leaseToken, stage, webLimit)
       if (!intent) throw new Error('Turn lease or provider budget no longer available')
       return intent
     }
-    const recordCall = async (intent: string | null, provider: unknown) => {
-      if (intent) await deps.recordModelCall?.(inv.executionId, intent, provider).catch(() => undefined)
+    const recordCall: RecordModel = async (intent, provider, webLimit, observed, ambiguous) => {
+      const usage = v3WebUsage(provider, observed, ambiguous)
+      if (intent) await deps.recordModelCall?.(inv.executionId, inv.ownerId, intent, provider, usage).catch(() => undefined)
+      if (usage.allActionsObserved > webLimit) throw new Error('Provider exceeded its reserved web-search limit')
     }
-    const send = async (payload: Record<string, unknown>, stage: string, timeoutMs: number, bookedIntent?: string | null) => {
-      const intent = bookedIntent === undefined ? await reserveCall(stage) : bookedIntent
+    const send: SendModel = async (payload, stage, timeoutMs, bookedIntent) => {
+      // The same upper bound goes to the provider and the database. A
+      // pre-booked background intent cannot acquire additional built-ins.
+      const tools = Array.isArray(payload.tools) ? payload.tools : []
+      const hasNativeSearch = tools.some(tool=>tool?.type === 'web_search')
+      const webLimit = hasNativeSearch ? Number(payload.max_tool_calls) : 0
+      if (hasNativeSearch && (!Number.isInteger(webLimit) || webLimit < 1 ||
+        webLimit > V3_WEB_SEARCH_CALLS_PER_RESPONSE || bookedIntent !== undefined)) {
+        throw new Error('Native web search requires an explicit bounded reservation')
+      }
+      const intent = bookedIntent === undefined ? await reserveCall(stage,webLimit) : bookedIntent
       const body = JSON.stringify({...payload, ...(intent ? {metadata: {nyay_intent: intent}} : {})})
       if (encoder.encode(body).length > MAX_REQUEST_BYTES) throw new Error('Provider input exceeds the model reserve')
       const response = await fetchImpl('https://api.openai.com/v1/responses', {
@@ -1599,9 +1648,8 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         body,
         signal: AbortSignal.any([runDeadline, AbortSignal.timeout(timeoutMs)]),
       })
-      return {response, intent}
+      return {response, intent, webLimit}
     }
-
 
     const persistCheckpoint = async (
       seq: number,
@@ -1878,13 +1926,14 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
             reasoning: { effort, summary: 'auto' },
             text: { format: BENTO_REPLY_JSON_SCHEMA },
             ...(nativeWebAllowed ? { include: ['web_search_call.action.sources'] } : {}),
-            ...(tools.length > 0 ? { tools, tool_choice: 'auto', parallel_tool_calls: false, max_tool_calls: 2 } : {}),
+            ...(tools.length > 0 ? { tools, tool_choice: 'auto', parallel_tool_calls: false } : {}),
+            ...(nativeWebAllowed ? {max_tool_calls:V3_WEB_SEARCH_CALLS_PER_RESPONSE} : {}),
             max_output_tokens: Math.min(runtime.maxOutputTokens || 4096, 4096),
             instructions: buildV3SystemPrompt(inv.input.language, ctx.asOfDate),
             input: conversationInput,
           }
 
-          const {response: openaiResp, intent} = await send(reqPayload, 'primary', 84_000)
+          const {response: openaiResp, intent, webLimit} = await send(reqPayload, 'primary', 84_000)
           if (!openaiResp.ok || !openaiResp.body) {
             await openaiResp.body?.cancel().catch(() => undefined)
             throw new Error(`Provider stream failed (${openaiResp.status})`)
@@ -1896,6 +1945,8 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
           const functionCallsById = new Map<string, PendingFunctionCall>()
           let completedOutputItems: Array<Record<string, unknown>> = []
           let providerCompleted = false
+          const observedWebActions = new Map<string,string>()
+          let ambiguousWebAction = false
 
           const emitPartialSnapshot = async (partial: Partial<BentoReply>, forceDb = false) => {
             if (!(classification.isTrivialGreeting || legalPreviewAllowed) || leaseFenced) return
@@ -1969,6 +2020,15 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
               }
 
               const evtType = String(evt.type || '')
+              const evtItem = evt.item as {type?:string;id?:string;action?:{type?:string}} | undefined
+              if (evtType.startsWith('response.web_search_call.') || evtItem?.type === 'web_search_call') {
+                const id = evtItem?.id || evt.item_id
+                if (typeof id === 'string' && id) {
+                  observedWebActions.set(id,evtItem?.action?.type || observedWebActions.get(id) || '')
+                } else {
+                  ambiguousWebAction = true
+                }
+              }
 
               if (evtType === 'response.reasoning_summary_text.delta' && typeof evt.delta === 'string') {
                 thinkingSummary = (thinkingSummary + evt.delta).slice(0,350)
@@ -2089,12 +2149,12 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
                   await emitPartialSnapshot(partial)
                 }
               } else if (evtType === 'response.failed' || evtType === 'response.incomplete' || evtType === 'error') {
-                await recordCall(intent, evt.response)
+                await recordCall(intent, evt.response, webLimit, observedWebActions, ambiguousWebAction)
                 throw new Error('Provider did not complete the reply')
               } else if (evtType === 'response.completed') {
                 providerCompleted = true
                 const respObj = evt.response as import('./responses-wire.ts').WireResponse
-                await recordCall(intent, respObj)
+                await recordCall(intent, respObj, webLimit, observedWebActions, ambiguousWebAction)
                 completedOutputItems = completed(respObj)
                 {
                   for (const outItem of completedOutputItems) {

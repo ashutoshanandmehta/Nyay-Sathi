@@ -10,6 +10,14 @@ export interface RuntimeConfig {
   maxOutputTokens:number
 }
 export const MAX_SUBMISSIONS=6
+// Responses API web_search bills USD 10 per 1,000 search actions, in addition
+// to the model-token rates applied to receipt usage.
+export const V3_WEB_SEARCH_FEE_USD=0.01
+export const V3_WEB_SEARCH_CALLS_PER_RESPONSE=2
+export const V3_WEB_SEARCH_CALLS_PER_TURN=6
+// Reserve a full documented search context per allowed built-in action. The
+// usual short request and returned-token caps often make actual usage lower.
+const V3_WEB_SEARCH_CONTEXT_TOKENS=128_000
 export const MAX_REQUEST_BYTES=64_000
 // UTF-8 byte bound plus conservative framing/tool overhead; enforce the body bound too.
 export const MAX_INPUT_TOKENS=MAX_REQUEST_BYTES+8192
@@ -28,6 +36,12 @@ export function callReserve(config:RuntimeConfig):number {
   return Math.ceil((MAX_INPUT_TOKENS*price.input*1.25+config.maxOutputTokens*price.output)*1000)/1e9
 }
 export function runReserve(config:RuntimeConfig):number {return Math.round(callReserve(config)*MAX_SUBMISSIONS*1e9)/1e9}
+export function v3WebSearchActionReserve(config:RuntimeConfig):number {
+  return V3_WEB_SEARCH_FEE_USD+V3_WEB_SEARCH_CONTEXT_TOKENS*RUNTIME_MODELS[config.model].input*1.25/1e6
+}
+export function v3RunReserve(config:RuntimeConfig):number {
+  return Math.round((runReserve(config)+v3WebSearchActionReserve(config)*V3_WEB_SEARCH_CALLS_PER_TURN)*1e9)/1e9
+}
 export interface TokenUsage {input_tokens:number;output_tokens:number;total_tokens:number;
   input_tokens_details?:{cached_tokens?:number;cache_write_tokens?:number;
     cache_write_tokens_details?:{ttl_30m_tokens?:number;ttl_12h_tokens?:number}};
