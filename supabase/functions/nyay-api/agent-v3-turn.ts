@@ -1843,6 +1843,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
     const executionPromise = (async () => {
       const startedMs = now()
       const timing: {model_start_ms?: number; answer_from_prefetch?: boolean; prefetched_sources?: number; review_ms?: number
+        prefetched_ids?: string[]; cited_ids?: string[]
         review_action?: string; revised_sections?: string[]
         rounds: Array<{first_text_ms?: number; end_ms?: number; tool?: string}>} = {rounds: []}
       try {
@@ -2093,6 +2094,8 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         timing.model_start_ms = now() - startedMs
         timing.answer_from_prefetch = answerFromPrefetch
         timing.prefetched_sources = numberedSources.length
+        // Public corpus record ids only; they show which law reached the model.
+        timing.prefetched_ids = numberedSources.map(source => source.passage_id).filter(Boolean).slice(0, 12)
 
         // 1(d) & 1(f). Single-invocation streaming Responses API loop (up to 2 custom tool rounds)
         let toolRoundsExhausted = false
@@ -2621,6 +2624,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         }
 
         ;({bento: finalBento, sources: finalSources} = renumberCitations(finalBento, finalSources))
+        timing.cited_ids = finalSources.map(source => source.passage_id).filter(Boolean).slice(0, 12)
         const answered = dropAnsweredQuestions(finalBento, tier1.questionForm,
           {location: Boolean(ctx.jurisdiction && ctx.jurisdiction !== 'India'), incidentDate: Boolean(ctx.incidentDate)})
         finalBento = answered.bento
