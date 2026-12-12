@@ -566,12 +566,13 @@ describe('14-domain PII-scrubbed RAG unlock, unconfirmed-date retrieval, and ref
     expect(v3Result.limitations.some((l) => l.includes('Incident date is unconfirmed'))).toBe(true)
   })
 
-  it('keeps all 5 Indian emergency helplines verified across 2026-12-11 through 2027-06-30', async () => {
+  it('keeps the source-checked emergency contacts within the quarterly review window', async () => {
     for (const contact of Object.values(DEFAULT_VERIFIED_CONTACTS)) {
-      expect(contact.checked_at).toBe('2026-12-11')
-      expect(contact.revalidate_after).toBe('2027-06-30')
-      expect(isContactVerified(contact, '2026-12-11')).toBe(true)
-      expect(isContactVerified(contact, '2027-06-30')).toBe(true)
+      expect(contact.checked_at).toBe('2026-12-12')
+      expect(contact.revalidate_after).toBe('2027-03-12')
+      expect(isContactVerified(contact, '2026-12-12')).toBe(true)
+      expect(isContactVerified(contact, '2027-03-12')).toBe(true)
+      expect(isContactVerified(contact, '2027-03-13')).toBe(false)
     }
 
     const cyber = await buildSafetyEvent({
@@ -581,6 +582,6 @@ describe('14-domain PII-scrubbed RAG unlock, unconfirmed-date retrieval, and ref
       category: 'financial_cyber_fraud',
     })
     expect(cyber.text).toContain('1930')
-    expect(cyber.sources).toContain('https://cybercrime.gov.in/')
+    expect(cyber.sources).toEqual([DEFAULT_VERIFIED_CONTACTS.financial_cyber_fraud.official_source_url])
   })
 })

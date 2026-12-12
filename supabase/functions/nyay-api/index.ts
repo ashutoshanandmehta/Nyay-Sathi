@@ -23,6 +23,7 @@ import { DEFAULT_RUNTIME, runtimeConfig } from './runtime-config.ts'
 import { createOpenAiQueryEmbedder, createRequiredSemanticRetriever, createVersionedQueryEmbedder } from './semantic-retrieval.ts'
 import { LEGAL_CORPUS_COVERAGE_DECLARATION, type SupabaseHybridRpcRow } from './legal-retrieval.ts'
 import { DEFAULT_VERIFIED_CONTACTS, type VerifiedContactRecord } from './safety.ts'
+import { createCanaryHandler } from './canary-http.ts'
 
 declare const Deno: {
   env: { get(key: string): string | undefined }
@@ -1086,7 +1087,7 @@ function createSupabaseDatabaseAdapter(supabaseUrl: string, serviceRoleKey: stri
   }
 }
 
-if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
+export function serveNyayApi(canaryOwners?: ReadonlySet<string>) {
   const supabaseUrl = Deno.env.get('SUPABASE_URL') || ''
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || ''
@@ -1110,7 +1111,7 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
     },
   })
 
-  const agentV3Enabled = Deno.env.get('NYAY_AGENT_V3') === 'true'
+  const agentV3Enabled = Boolean(canaryOwners) || Deno.env.get('NYAY_AGENT_V3') === 'true'
   const enabled = Deno.env.get('NYAY_RESUMABLE_ENABLED') === 'true' || (agentV3Enabled && Deno.env.get('NYAY_RESUMABLE_ENABLED') !== 'false')
   const runtime=runtimeConfig({
     model:Deno.env.get('NYAY_AGENT_MODEL') || DEFAULT_RUNTIME.model,
@@ -1691,5 +1692,10 @@ if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
       }
     },
   },handler)
-  Deno.serve(createDocumentHandler(createDocumentPorts(admin,db.authenticate),resumeKey,runtime,resumable))
+  const application = createDocumentHandler(createDocumentPorts(admin,db.authenticate),resumeKey,runtime,resumable)
+  Deno.serve(canaryOwners ? createCanaryHandler(canaryOwners, db.authenticate, application) : application)
+}
+
+if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function' && import.meta.main) {
+  serveNyayApi()
 }
