@@ -39,9 +39,11 @@ describe('adaptive replies', () => {
   it('normalizes partial answers and re-asks only unanswered material questions on the same topic', () => {
     const result = validateReply(form,submission,topic,ctx.asOfDate)!
     expect(result.intake).toEqual({form_id:execution,topic_id:execution,topic,answers:[
-      {question_id:'refund_started',status:'answered',value:'no',attempt:1},
-      {question_id:'return_date',status:'skipped',attempt:1},
-      {question_id:'records_available',status:'answered',value:['receipt','messages'],attempt:1},
+      {question_id:'refund_started',status:'answered',value:'no',attempt:1,kind:'yes_no',
+        label:'Has the seller said they issued the refund?',value_label:'No'},
+      {question_id:'return_date',status:'skipped',attempt:1,kind:'date',label:'When did you return the item?'},
+      {question_id:'records_available',status:'answered',value:['receipt','messages'],attempt:1,kind:'checklist',
+        label:'Which records do you have?',value_label:'Receipt or invoice, Messages or emails'},
     ]})
     const next = buildReplyForm(chat, ['refund_started','return_date','records_available'], 'en', result.intake)!
     expect(next.questions.map(question => [question.id,question.attempt])).toEqual([['return_date',2]])

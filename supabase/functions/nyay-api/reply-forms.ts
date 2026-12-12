@@ -74,7 +74,9 @@ export interface SubmittedIntake {
   form_id: string
   topic_id: string
   topic: string
-  answers: Array<(ReplyAnswer | DynamicReplyAnswer) & { attempt: number }>
+  // kind, label and value_label travel with each answer so later stages read what was asked and
+  // answered (a state, a date) instead of guessing from model-written question ids.
+  answers: Array<(ReplyAnswer | DynamicReplyAnswer) & { attempt: number; kind?: string; label?: string; value_label?: string }>
 }
 
 const YES_NO_FALLBACK_OPTIONS: Record<Language, Array<{ id: string; label: string }>> = {
@@ -217,10 +219,20 @@ export function validateReply(
   } satisfies Record<string, Translation>
 
   const priorAttempts = new Map(previous.map(answer => [answer.question_id, answer.attempt]))
-  const answers = form.questions.map(field => ({
-    ...(seen.get(field.id) || { question_id: field.id, status: 'skipped' as const }),
-    attempt: field.attempt ?? ((priorAttempts.get(field.id) ?? 0) + 1),
-  }))
+  const answers = form.questions.map(field => {
+    const answer = seen.get(field.id) || { question_id: field.id, status: 'skipped' as const }
+    const options = field.options?.length ? field.options : field.kind === 'yes_no' ? YES_NO_FALLBACK_OPTIONS[form.language] : undefined
+    const value_label = answer.status === 'answered'
+      ? [answer.value].flat().map(value => options?.find(option => option.id === value)?.label || value).join(', ')
+      : undefined
+    return {
+      ...answer,
+      attempt: field.attempt ?? ((priorAttempts.get(field.id) ?? 0) + 1),
+      kind: field.kind,
+      label: field.label,
+      ...(value_label ? { value_label } : {}),
+    }
+  })
   if (!answers.some(answer => answer.status !== 'skipped')) return null
 
   const lines = answers.map((answer, index) => {

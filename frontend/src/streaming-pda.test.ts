@@ -418,14 +418,18 @@ describe('validateDynamicForm & domain-agnostic validateReply', () => {
     const validated = validateReply(dynamicForm, parsedSub!, 'Rs 2 lakh cheque bounced', '2026-12-11')
     expect(validated).not.toBeNull()
     expect(validated!.intake.answers).toEqual([
-      { question_id: 'cheque_return_date', status: 'answered', value: '2026-12-05', attempt: 1 },
+      { question_id: 'cheque_return_date', status: 'answered', value: '2026-12-05', attempt: 1,
+        kind: 'date', label: 'When did you receive the return memo?', value_label: '2026-12-05' },
       {
         question_id: 'documents_held',
         status: 'answered',
         value: ['original_cheque', 'return_memo'],
         attempt: 1,
+        kind: 'multi_choice',
+        label: 'Which documents do you have?',
+        value_label: 'Original cheque, Bank return memo',
       },
-      { question_id: 'notice_sent', status: 'unsure', attempt: 1 },
+      { question_id: 'notice_sent', status: 'unsure', attempt: 1, kind: 'yes_no', label: 'Have you sent a legal notice?' },
     ])
     expect(validated!.content).toContain('When did you receive the return memo? — 2026-12-05')
     expect(validated!.content).toContain('Which documents do you have? — Original cheque, Bank return memo')

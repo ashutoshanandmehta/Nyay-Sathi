@@ -38,12 +38,14 @@ export function explicitIncidentDate(message:string,today:string,lastQuestion=''
   return new Set(found).size===1 ? found[0] : null
 }
 
-// Form answers are the user's own confirmation of where and when. Question ids are written by the
-// model (state, incident_location, when_happened...), so they are matched loosely and the value read.
-export function intakeIncidentFacts(answers:Array<{question_id:string;status:string;value?:unknown}>,today:string):{date:string|null;region:string|null} {
-  const answered=answers.filter(a=>a.status==='answered'&&typeof a.value==='string') as Array<{question_id:string;value:string}>
+// Form answers are the user's own confirmation of where and when.
+export function intakeIncidentFacts(answers:Array<{question_id:string;status:string;value?:unknown;kind?:string;value_label?:string}>,today:string):{date:string|null;region:string|null} {
+  const answered=answers.filter(a=>a.status==='answered'&&typeof a.value==='string') as Array<{question_id:string;value:string;kind?:string;value_label?:string}>
+  // A question's declared kind is the structured signal; the id is only a fallback.
+  const isDate=(a:{question_id:string;kind?:string})=>a.kind==='date'||!a.kind&&/date|when|time|day/i.test(a.question_id)||/(?:^|_)(?:date|when)(?:_|$)/i.test(a.question_id)
+  const isPlace=(a:{question_id:string;kind?:string})=>a.kind==='location'||/location|state|jurisdiction|city|district|place|where|region|(?:^|_)ut(?:_|$)/i.test(a.question_id)
   let date:string|null=null
-  for(const a of answered.filter(a=>/date|when|time|day/i.test(a.question_id))) {
+  for(const a of answered.filter(isDate)) {
     const value=a.value.normalize('NFKC').toLowerCase()
     if(/^\d{4}-\d{2}-\d{2}$/.test(value)) date=validDate(+value.slice(0,4),+value.slice(5,7),+value.slice(8,10),today)
     else if(/\b(?:today|tonight|aaj|abhi)\b|आज|अभी/u.test(value)) date=today
@@ -52,9 +54,8 @@ export function intakeIncidentFacts(answers:Array<{question_id:string;status:str
     if(date) break
   }
   const regionQuestion='In which state did the incident happen?'
-  const located=answered.filter(a=>/location|state|jurisdiction|city|district|place|where|region|(?:^|_)ut(?:_|$)/i.test(a.question_id))
-  const region=located.map(a=>explicitIncidentRegion(a.value,regionQuestion)).find(Boolean)
-    ?? answered.map(a=>explicitIncidentRegion(a.value,regionQuestion)).find(Boolean) ?? null
+  const regionOf=(a:{value:string;value_label?:string})=>explicitIncidentRegion(a.value_label||a.value,regionQuestion)
+  const region=answered.filter(isPlace).map(regionOf).find(Boolean) ?? answered.map(regionOf).find(Boolean) ?? null
   return {date,region}
 }
 
