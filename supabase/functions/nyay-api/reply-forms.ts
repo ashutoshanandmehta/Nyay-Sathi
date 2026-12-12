@@ -1,5 +1,14 @@
 import { QUESTION_KEYS, type QuestionKey, type ReplyAnswer, type ReplyForm, type ReplyQuestion, type ReplySubmission } from './adaptive-contract.ts'
+import {
+  SAFE_QUESTION_ID_RE,
+  type DynamicQuestionKind,
+  type DynamicReplyAnswer,
+  type DynamicReplyForm,
+  type DynamicReplySubmission,
+} from './bento-contract.ts'
 import type { Language } from './contracts.ts'
+
+export type AnyReplyForm = ReplyForm | DynamicReplyForm
 
 type Translation = [string, string, string]
 const locale = { en: 0, hi: 1, hinglish: 2 } as const
@@ -65,7 +74,22 @@ export interface SubmittedIntake {
   form_id: string
   topic_id: string
   topic: string
-  answers: Array<ReplyAnswer & { attempt: number }>
+  answers: Array<(ReplyAnswer | DynamicReplyAnswer) & { attempt: number }>
+}
+
+const YES_NO_FALLBACK_OPTIONS: Record<Language, Array<{ id: string; label: string }>> = {
+  en: [
+    { id: 'yes', label: 'Yes' },
+    { id: 'no', label: 'No' },
+  ],
+  hi: [
+    { id: 'yes', label: 'हाँ' },
+    { id: 'no', label: 'नहीं' },
+  ],
+  hinglish: [
+    { id: 'yes', label: 'Haan' },
+    { id: 'no', label: 'Nahi' },
+  ],
 }
 
 export function buildReplyForm(id: string, keys: QuestionKey[], language: Language, previous?: SubmittedIntake): ReplyForm | undefined {
@@ -83,64 +107,135 @@ export function buildReplyForm(id: string, keys: QuestionKey[], language: Langua
   if (fields.length) return { id, topic_id: previous?.topic_id ?? id, revision: 1, language, questions: fields }
 }
 
-export function readReplySubmission(value: unknown): ReplySubmission | null {
+export function readReplySubmission(value: unknown): DynamicReplySubmission | null {
   if (!value || typeof value !== 'object') return null
-  const { form_id, revision, answers } = value as Partial<ReplySubmission>
-  if (typeof form_id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(form_id)
-      || revision !== 1 || !Array.isArray(answers) || !answers.length || answers.length > 4) return null
+  const { form_id, revision, answers } = value as Partial<DynamicReplySubmission>
+  if (
+    typeof form_id !== 'string' ||
+    !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(form_id) ||
+    revision !== 1 ||
+    !Array.isArray(answers) ||
+    !answers.length ||
+    answers.length > 4
+  ) {
+    return null
+  }
+  for (const raw of answers) {
+    if (!raw || typeof raw !== 'object') return null
+    const qId = (raw as { question_id?: unknown }).question_id
+    if (typeof qId !== 'string' || !SAFE_QUESTION_ID_RE.test(qId)) return null
+  }
   return { form_id, revision, answers }
 }
 
 export function validateReply(
-  form: ReplyForm, submission: ReplySubmission, topic: string, today: string, previous: SubmittedIntake['answers'] = [],
+  form: AnyReplyForm,
+  submission: ReplySubmission | DynamicReplySubmission,
+  topic: string,
+  today: string,
+  previous: SubmittedIntake['answers'] = [],
 ): { intake: SubmittedIntake; content: string } | null {
+  if (!form || !Array.isArray(form.questions) || !form.questions.length) return null
   if (submission.form_id !== form.id || submission.revision !== form.revision) return null
-  const seen = new Map<QuestionKey, ReplyAnswer>()
+  if (!Array.isArray(submission.answers) || !submission.answers.length || submission.answers.length > 4) return null
+
+  const seen = new Map<string, DynamicReplyAnswer>()
   for (const raw of submission.answers) {
-    if (!raw || typeof raw !== 'object' || !QUESTION_KEYS.includes(raw.question_id) || seen.has(raw.question_id)) return null
-    const field = form.questions.find(question => question.id === raw.question_id)
+    if (!raw || typeof raw !== 'object') return null
+    const rawId = (raw as { question_id?: unknown }).question_id
+    if (typeof rawId !== 'string' || !SAFE_QUESTION_ID_RE.test(rawId) || seen.has(rawId)) return null
+
+    const field = form.questions.find(question => question.id === rawId)
     if (!field) return null
     const question_id = field.id
+    const kind = field.kind as DynamicQuestionKind
+
     if (raw.status !== 'answered') {
-      if (!['skipped', 'unsure', 'declined'].includes(raw.status) || 'value' in raw) return null
+      if (!['skipped', 'unsure', 'declined'].includes(String(raw.status)) || 'value' in raw) return null
       seen.set(question_id, { question_id, status: raw.status })
       continue
     }
-    const options = field.options ?? []
+
+    const options =
+      field.options && field.options.length > 0
+        ? field.options
+        : kind === 'yes_no'
+          ? YES_NO_FALLBACK_OPTIONS[form.language]
+          : []
     let value = raw.value
-    if (field.kind === 'checklist') {
-      if (!Array.isArray(value) || !value.length || value.length > options.length ||
-          new Set(value).size !== value.length || value.some(choice => !options.some(option => option.id === choice)) ||
-          value.includes('none') && value.length !== 1) return null
+
+    if (kind === 'checklist' || kind === 'multi_choice') {
+      if (
+        !options.length ||
+        !Array.isArray(value) ||
+        !value.length ||
+        value.length > options.length ||
+        value.some(v => typeof v !== 'string') ||
+        new Set(value).size !== value.length ||
+        value.some(choice => !options.some(option => option.id === choice)) ||
+        (value.includes('none') && value.length !== 1)
+      ) {
+        return null
+      }
       value = options.filter(option => (raw.value as string[]).includes(option.id)).map(option => option.id)
-    } else {
+    } else if (
+      kind === 'single_choice' ||
+      kind === 'choice' ||
+      kind === 'yes_no' ||
+      kind === 'date' ||
+      kind === 'location' ||
+      kind === 'short_text' ||
+      kind === 'text'
+    ) {
       if (typeof value !== 'string') return null
       value = value.trim().replace(/\s+/gu, ' ')
-      if (!value || value.length > (field.kind === 'location' ? 100 : 500) || /[\u0000-\u001f\u007f]/u.test(value)) return null
-      if (options.length && !options.some(option => option.id === value)) return null
-      if (field.kind === 'date') {
+      const maxLen = kind === 'location' ? 100 : 500
+      if (!value || value.length > maxLen || /[\u0000-\u001f\u007f]/u.test(value)) return null
+
+      if (kind === 'single_choice' || kind === 'choice' || kind === 'yes_no') {
+        if (!options.length || !options.some(option => option.id === value)) return null
+      } else if (options.length && !options.some(option => option.id === value)) {
+        return null
+      }
+
+      if (kind === 'date') {
         if (!/^(?:19|20)\d{2}-\d{2}-\d{2}$/.test(value) || value > today) return null
         const day = new Date(value)
         if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0, 10) !== value) return null
       }
+    } else {
+      return null
     }
+
     seen.set(question_id, { question_id, status: 'answered', value })
   }
+
   const statuses = {
     skipped: ['Skipped', 'छोड़ा', 'Skip kiya'],
     unsure: ['Not sure', 'पता नहीं', 'Pata nahi'],
     declined: ['Prefer not to answer', 'जवाब नहीं देना चाहते', 'Jawab nahi dena'],
   } satisfies Record<string, Translation>
+
+  const priorAttempts = new Map(previous.map(answer => [answer.question_id, answer.attempt]))
   const answers = form.questions.map(field => ({
-    ...(seen.get(field.id) || { question_id: field.id, status: 'skipped' as const }), attempt: field.attempt,
+    ...(seen.get(field.id) || { question_id: field.id, status: 'skipped' as const }),
+    attempt: field.attempt ?? ((priorAttempts.get(field.id) ?? 0) + 1),
   }))
   if (!answers.some(answer => answer.status !== 'skipped')) return null
+
   const lines = answers.map((answer, index) => {
-    const { label, options } = form.questions[index]
+    const field = form.questions[index]
+    const options =
+      field.options && field.options.length > 0
+        ? field.options
+        : field.kind === 'yes_no'
+          ? YES_NO_FALLBACK_OPTIONS[form.language]
+          : undefined
     const labelFor = (value: string) => options?.find(option => option.id === value)?.label || value
     const value = answer.status === 'answered' ? [answer.value].flat().map(labelFor).join(', ') : read(statuses[answer.status], form.language)
-    return `${label} — ${value}`
+    return `${field.label} — ${value}`
   })
+
   const carried = new Map(previous.map(answer => [answer.question_id, answer]))
   for (const answer of answers) carried.set(answer.question_id, answer)
   return {

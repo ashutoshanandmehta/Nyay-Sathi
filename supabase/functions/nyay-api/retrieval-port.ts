@@ -5,6 +5,7 @@ export interface RetrievalRequest {
   incidentDate: string | null
   asOfDate: string
   dateBasis?: RetrievalDateBasis
+  allowUnconfirmedDate?: boolean
   limit: number
   signal: AbortSignal
 }
@@ -21,6 +22,7 @@ export interface RetrievedPassage {
   validFrom: string | null
   validUntil: string | null
   dateIndependent?: boolean
+  dateUnconfirmed?: boolean
   version: string
   acquiredAt: string
   reviewState: 'approved' | 'pending' | 'retired'
@@ -49,22 +51,68 @@ export function retrievalDateBasis(message: string, incidentDate: string | null)
   return !caseSpecific.test(temporalQuery) && (general.test(temporalQuery)||statutoryQuestion.test(temporalQuery)) ? 'general_current_law' : 'incident_date_required'
 }
 
+const UNCONFIRMED_DATE_LIMITATION = (asOfDate: string) =>
+  `Incident date is unconfirmed; showing provisions retrieved as of ${asOfDate}. Confirm exact incident date before relying on transitional statutes (e.g., BNS/BNSS/BSA effective 1 July 2024 vs former IPC/CrPC/IEA).`
+
 export function applicablePassages(results: RetrievalResult, request: RetrievalRequest): RetrievedPassage[] {
+  const allowUnconfirmed = request.allowUnconfirmedDate === true
+  const date = request.incidentDate ?? (request.dateBasis === 'general_current_law' ? request.asOfDate : null)
+  const unconfirmedDate = allowUnconfirmed && date === null
+
   const candidates = results.passages.slice(0,request.limit).filter(p => {
     let url: URL
     try { url = new URL(p.officialUrl) } catch { return false }
-    const date = request.incidentDate ?? (request.dateBasis === 'general_current_law' ? request.asOfDate : null)
+    const regionMatches = p.region==='India' || p.region===request.region || (allowUnconfirmed && request.region===null)
+    const dateMatches = p.dateIndependent===true
+      || (date!==null && p.validFrom!==null && p.validFrom<=date && (!p.validUntil || date<p.validUntil))
+      || (unconfirmedDate && (p.validFrom===null || p.validFrom<=request.asOfDate))
+
     return p.reviewState==='approved' && /^[\w.-]{1,100}$/.test(p.passageId)
       && !p.passageId.startsWith('segment') && Boolean(p.version && p.documentId && p.locator && p.text)
       && p.text.length<=3200 && url.protocol==='https:' && !url.username && !url.password
-      && (p.region==='India' || p.region===request.region)
-      && (p.dateIndependent===true || (date!==null && p.validFrom!==null && p.validFrom<=date && (!p.validUntil || date<p.validUntil)))
+      && regionMatches
+      && dateMatches
+  }).map(p => {
+    if (!unconfirmedDate || p.dateIndependent === true) return p
+    const note = `Incident date unconfirmed: verify applicability window (effective_from=${p.validFrom || 'unspecified'}${p.validUntil ? `, effective_until=${p.validUntil}` : ''}).`
+    return {
+      ...p,
+      dateUnconfirmed: true,
+      limitations: p.limitations.includes(note) ? p.limitations : [...p.limitations, note],
+    }
   })
+
   let eligible=candidates.filter(p=>candidates.filter(q=>q.passageId===p.passageId).length===1)
   while(true) {
     const ids=new Set(eligible.map(p=>p.passageId))
     const next=eligible.filter(p=>p.relatedPassageIds.every(id=>ids.has(id)))
     if(next.length===eligible.length) return next
     eligible=next
+  }
+}
+
+export async function retrieveWithUnconfirmedDateSupport(
+  retrieve: RetrieveEvidence,
+  request: RetrievalRequest & { message?: string },
+): Promise<RetrievalResult & { dateBasis: RetrievalDateBasis; dateUnconfirmed: boolean }> {
+  const dateBasis = request.dateBasis ?? retrievalDateBasis(request.message ?? request.query, request.incidentDate)
+  const allowUnconfirmedDate = request.allowUnconfirmedDate ?? true
+  const fullRequest: RetrievalRequest = {
+    ...request,
+    dateBasis,
+    allowUnconfirmedDate,
+  }
+  const raw = await retrieve(fullRequest)
+  const passages = applicablePassages(raw, fullRequest)
+  const dateUnconfirmed = request.incidentDate === null && dateBasis === 'incident_date_required'
+  const limitations = [...raw.limitations]
+  if (dateUnconfirmed) {
+    limitations.push(UNCONFIRMED_DATE_LIMITATION(request.asOfDate))
+  }
+  return {
+    passages,
+    limitations: [...new Set(limitations)],
+    dateBasis,
+    dateUnconfirmed,
   }
 }

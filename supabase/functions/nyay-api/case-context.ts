@@ -93,8 +93,66 @@ export function updateQuestionLedger(memory:CaseMemoryModel,history:DialogueItem
   return ledger.slice(-16)
 }
 
-// A controlled multilingual vocabulary keeps private names, account identifiers
-// and document text out of public retrieval/embedding requests.
+// Deterministic O(n) PII scrubber + 14-domain legal query builder keeping private names,
+// emails, phone/Aadhaar/account identifiers, PANs, and exact currency amounts out of
+// public retrieval/embedding requests while unlocking all 5,087 rows across 14 domains.
+const SELF_ID_EXEMPT_RE =
+  /^(?:Hindu|Muslim|Christian|Sikh|Parsi|Buddhist|Jain|Indian|NRI|SC|ST|OBC|EWS|BPL|IPC|BNS|BNSS|BSA|CrPC|CPC|RTI|FIR|POSH|RERA|MACT|NALSA|DLSA|UPI|RBI|EPF)$/
+
+export function scrubPublicLegalQuery(raw: string): string {
+  if (typeof raw !== 'string' || !raw.trim()) return ''
+  let text = raw.normalize('NFKC')
+
+  // 1. Strip URLs and emails / UPI handles (e.g. user@example.com, name@oksbi)
+  text = text.replace(/\bhttps?:\/\/\S+/giu, ' ')
+  text = text.replace(/[\w.+-]+@[\w.-]+/gu, ' ')
+
+  // 2. Strip GSTIN, PAN ([A-Z]{5}\d{4}[A-Z]), and IFSC ([A-Z]{4}0[A-Z0-9]{6})
+  text = text.replace(/\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b/giu, ' ')
+  text = text.replace(/\b[A-Z]{5}\d{4}[A-Z]\b/giu, ' ')
+  text = text.replace(/\b[A-Z]{4}0[A-Z0-9]{6}\b/gu, ' ')
+
+  // 3. Strip rupee / currency amounts (before digit scrubbing so trailing lakh/crore units are removed cleanly)
+  text = text.replace(
+    /(?:₹|\brs\.?|\binr\b|\brupees?\b)\s*[\d०-९,]+(?:\.[\d०-९]+)?(?:\s*(?:lakh|lac|lakhs|lacs|crore|crores|thousand|k|लाख|करोड़|हजार|हज़ार))?\b/giu,
+    ' ',
+  )
+  text = text.replace(
+    /\b[\d०-९,]+(?:\.[\d०-९]+)?\s*(?:₹|\binr\b|\brupees?\b|रुपये|रुपए|(?:lakh|lac|lakhs|lacs|crore|crores|लाख|करोड़)\s*(?:rupees?|rs\.?|रुपये|रुपए)?)\b/giu,
+    ' ',
+  )
+
+  // 4. Strip spaced/hyphenated Aadhaar (4-4-4), Indian phone numbers (+91 / 5-5), and any 6+ digit sequence
+  text = text.replace(/\b[\d०-९]{4}[\s-][\d०-९]{4}[\s-][\d०-९]{4}\b/gu, ' ')
+  text = text.replace(/(?:\+91[\s-]?)?\b[6-9][\d०-९]{4}[\s-]?[\d०-९]{5}\b/gu, ' ')
+  text = text.replace(/\+91[\s-]?[\d०-९]{6,12}\b/gu, ' ')
+  text = text.replace(/\b[\d०-९]{6,}\b/gu, ' ')
+
+  // 5. Strip self-identification name clauses and uppercase placeholder tokens (e.g. "I am Rahul Sharma", "I am PRIVATE_NAME")
+  text = text.replace(/\b[A-Z]{2,}_[A-Z0-9_]+\b/g, ' ')
+  text = text.replace(
+    /\b(?:[Mm]y\s+name\s+is|[Ii]\s+am|[Ii]['’]m|[Tt]his\s+is)\s+([A-Z][A-Za-z'-]*(?:\s+[A-Z][A-Za-z'-]*){0,2})/g,
+    (full, captured: string) => {
+      const firstToken = captured.split(/\s+/)[0] || ''
+      return SELF_ID_EXEMPT_RE.test(firstToken) ? full : ' '
+    },
+  )
+  text = text.replace(/(?:मेरा\s+नाम\s+\S+(?:\s+\S+)?\s+है|\bmera\s+naam\s+\S+(?:\s+\S+)?\s+hai\b)/giu, ' ')
+
+  // 6. Clean control characters, orphan punctuation spacing, and truncate cleanly to <= 350 chars
+  text = text
+    .replace(/[\u0000-\u001f\u007f-\u009f]/gu, ' ')
+    .replace(/\s+([,.;:!?])/gu, '$1')
+    .replace(/(?:^|[\s])[.,;:]+(?=\s|$)/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+
+  if (text.length <= 350) return text
+  const cut = text.slice(0, 350)
+  const lastSpace = cut.lastIndexOf(' ')
+  return (lastSpace >= 260 ? cut.slice(0, lastSpace) : cut).trim()
+}
+
 const publicConcepts:Array<[RegExp,string]>=[
   [/refund|return|paise.*wapas|paisa.*wapas|रिफंड|पैसे.*वापस/iu,'consumer refund return'],
   [/defect|broken|damag|faulty|kharab|खराब|टूटा/iu,'defective damaged product replacement'],
@@ -104,11 +162,25 @@ const publicConcepts:Array<[RegExp,string]>=[
   [/insurance|policy|बीमा/iu,'insurance consumer claim grievance'],
   [/flight|airline|travel|उड़ान/iu,'flight travel consumer service grievance'],
   [/telecom|broadband|internet|mobile|फोन/iu,'telecom consumer service grievance'],
-  [/lawyer|legal aid|vakil|वकील|विधिक/iu,'legal aid assistance'],
-  [/police|fir|पुलिस/iu,'police complaint procedure'],
-  [/limitation|deadline|time limit|अवधि/iu,'legal limitation deadline'],
+  [/lawyer|legal aid|nalsa|dlsa|lok adalat|mediation|vakil|वकील|विधिक|लोक अदालत/iu,'legal aid assistance'],
+  [/police|fir|zero fir|arrest|bail|remand|custody|warrant|chargesheet|ipc|bns|bnss|bsa|crpc|पुलिस|गिरफ्तारी|जमानत|एफआईआर/iu,'police criminal law procedure'],
+  [/constitution|\barticles?\b|fundamental rights?|writ|habeas corpus|mandamus|supreme court|high court|संविधान|अनुच्छेद|मौलिक अधिकार|रिट/iu,'constitutional rights articles remedies'],
+  [/cheque|check bounce|dishonou?r|section 138|\bni act\b|negotiable instrument|contract|breach|promissory|specific relief|money recovery|चेक बाउंस|अनुबंध/iu,'civil contract cheque dishonour section 138'],
+  [/tenant|tenancy|landlord|rent|eviction|lease|security deposit|pagdi|rera|builder|flat possession|किरायेदार|मकान मालिक|किराया|बिल्डर/iu,'tenancy rent eviction rera rights'],
+  [/land|property|mutation|dakhil[ -]?kharij|khatauni|khasra|jamabandi|parimarjan|sale deed|bainama|registry|partition|ancestral|encroachment|kabza|patta|जमीन|संपत्ति|दाखिल खारिज|खतौनी|जमाबंदी|रजिस्ट्री|बंटवारा/iu,'land property mutation title dispute'],
+  [/labour|worker|employee|employer|salary|wages?|epf|\bpf\b|gratuity|posh|harassment|maternity|overtime|termination|retrenchment|bonded|मजदूर|वेतन|सैलरी|ग्रेच्युटी|पीएफ/iu,'labour wages employment rights'],
+  [/divorce|maintenance|alimony|custody|guardianship|domestic violence|pwdva|dowry|498a|stridhan|pocso|marriage|senior citizen|atrocity|तलाक|गुजारा भत्ता|घरेलू हिंसा|दहेज|कस्टडी/iu,'family marriage maintenance protection'],
+  [/\brti\b|right to information|information commission|public grievance|lok shikayat|cpgrams|bribe|corruption|panchayat|municipality|आरटीआई|सूचना का अधिकार|रिश्वत|लोक शिकायत/iu,'rti governance public grievance'],
+  [/ration|nfsa|mgnrega|mnrega|pm[ -]?kisan|pmay|ayushman|pension|aadhaar|scholarship|\brte\b|caste certificate|income certificate|domicile|birth certificate|death certificate|राशन|मनरेगा|आयुष्मान|पेंशन|आधार|प्रमाण पत्र/iu,'government welfare citizen entitlement'],
+  [/electricity|bijli|power outage|transformer|smart meter|discom|water supply|lpg|gas cylinder|बिजली|मीटर|ट्रांसफॉर्मर/iu,'electricity utilities consumer rules'],
+  [/motor accident|road accident|\bmact\b|hit and run|traffic challan|driving licen[cs]e|motor vehicle|सड़क दुर्घटना|एक्सीडेंट|चालान/iu,'motor accident mact compensation'],
+  [/limitation|deadline|time limit|notice|धारा|अधिनियम|संहिता|कानून|अदालत|अवधि/iu,'legal limitation deadline'],
   [/complain|grievance|shikayat|शिकायत/iu,'complaint grievance redressal procedure'],
 ]
+
+const LEGAL_QUERY_SIGNAL_RE =
+  /\b(?:ipc|bns|bnss|bsa|crpc|cpc|iea|constitution|constitutional|articles?|sections?|acts?|rules?|codes?|sanhita|statutes?|laws?|legal|rights?|courts?|judges?|magistrates?|tribunals?|commissions?|ombudsman|writs?|petitions?|appeals?|suits?|notices?|affidavits?|agreements?|contracts?|deeds?|leases?|evictions?|tenants?|landlords?|rents?|rera|builders?|cheques?|dishonou?r|bounce|138|420|498a|fir|arrests?|bails?|custody|divorce|maintenance|alimony|dowry|domestic|posh|epf|gratuity|wages?|salary|labour|workers?|employees?|employers?|rti|ration|pension|aadhaar|mgnrega|ayushman|mutation|khatauni|khasra|jamabandi|property|land|partition|ancestral|inheritance|succession|will|electricity|bijli|meters?|challan|mact|accidents?|insurance|upi|fraud|scam|cyber|refunds?|warranty|defective|consumer|nalsa|dlsa|adalat|mediation|helpline)\b|(?:संविधान|अनुच्छेद|धारा|अधिनियम|संहिता|कानून|अदालत|न्यायालय|पुलिस|जमानत|गिरफ्तारी|एफआईआर|किराया|मकान|जमीन|संपत्ति|खतौनी|जमाबंदी|दाखिल|रजिस्ट्री|तलाक|दहेज|भत्ता|मजदूरी|वेतन|पीएफ|ग्रेच्युटी|आरटीआई|राशन|पेंशन|आधार|बिजली|दुर्घटना|रिफंड|धोखाधड़ी|चेक|शिकायत|वकील)/iu
+
 export function publicIssueQuery(current:string,priorUsers:Array<{content:string}>,domain:string):string {
   const conceptsFor=(text:string)=>{
     const goods=/defect|broken|damag|faulty|kharab|replacement|खराब|टूटा|रिप्लेसमेंट/iu.test(text)
@@ -123,15 +195,28 @@ export function publicIssueQuery(current:string,priorUsers:Array<{content:string
     }))})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,3)
   }
   const currentVocabulary=vocabularyMatches(current)
-  const selected=currentVocabulary.length?currentVocabulary:vocabularyMatches(priorUsers.slice(-2).map(m=>m.content).join(' '))
+  const priorText=priorUsers.slice(-2).map(m=>m.content).join(' ')
+  const selected=currentVocabulary.length?currentVocabulary:vocabularyMatches(priorText)
   const currentMatches=conceptsFor(current)
-  const text=currentMatches.length ? current : priorUsers.slice(-2).map(m=>m.content).join(' ')
+  const currentHasLegalSignal=Boolean(currentMatches.length || currentVocabulary.length || LEGAL_QUERY_SIGNAL_RE.test(current))
+  const text=currentHasLegalSignal ? current : priorText
   const terms=conceptsFor(text)
   if(/e[ -]?commerce|ई[ -]?कॉमर्स/iu.test(text)&&/acknowledg|redress|time.?limit|प्राप्ति|निपटार|समय.?सीमा/iu.test(text))terms.unshift('ecommerce grievance officer complaint acknowledgement redressal time limit')
-  if(!terms.length && ['consumer','banking','financial_fraud'].includes(domain)) terms.push(domain.replaceAll('_',' ')+' rights grievance')
-  // Keep specific issue terms ahead of broad vocabulary expansion and within the
-  // same 600-character bound used by SQL, so truncation cannot discard the issue.
-  return [...new Set([...terms,...selected.flatMap(({entry})=>[entry.concept,...entry.terms])])].join(' ').slice(0,600)
+  const knownDomain = Boolean(domain && !['unknown', 'general'].includes(domain))
+  if(!terms.length && knownDomain) terms.push(domain.replaceAll('_',' ')+' rights grievance')
+
+  const hasAnyLegalSignal = Boolean(
+    terms.length ||
+    selected.length ||
+    knownDomain ||
+    (text && LEGAL_QUERY_SIGNAL_RE.test(text)),
+  )
+  if (!hasAnyLegalSignal) return ''
+
+  const scrubbed = scrubPublicLegalQuery(text)
+  // Keep specific issue terms & vocabulary ahead of scrubbed legal query text and within
+  // the same 600-character bound used by SQL, so truncation cannot discard the core issue.
+  return [...new Set([...terms,...selected.flatMap(({entry})=>[entry.concept,...entry.terms]),...(scrubbed ? [scrubbed] : [])])].join(' ').slice(0,600)
 }
 
 export function boundedCaseContext(context:{memory:{memory:CaseMemoryModel;summary:string};recentDialogue?:DialogueItem[];documentStatuses?:Array<{filename:string;status:string;extraction_status:string}>;requestId:string},current:string) {
