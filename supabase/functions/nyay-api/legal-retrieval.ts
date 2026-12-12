@@ -3,6 +3,7 @@
 // 271-expression multilingual vocabulary expansion, and bounded public_retrieval_cache)
 // without bundling a 378 KB static corpus into the Edge Function.
 
+import { scrubPublicLegalQuery } from './case-context.ts'
 import type { RetrievalRequest, RetrievalResult, RetrievedPassage, RetrieveEvidence } from './retrieval-port.ts'
 
 export type QueryEmbedder = (query: string, signal: AbortSignal) => Promise<number[] | null>
@@ -90,20 +91,49 @@ function sanitizeUntrustedText(raw: string): string {
 async function computePublicCacheKey(
   query: string,
   jurisdiction: string | null,
-  incidentDate: string | null,
-  asOfDate:string,
+  request: RetrievalRequest,
+  limit: number,
 ): Promise<string> {
-  const norm = [
-    'official-evidence-policy-v2',
+  const norm = JSON.stringify([
+    request.allowUnconfirmedDate ? 'official-evidence-policy-v3' : 'official-evidence-policy-v2',
     LEGAL_CORPUS_COVERAGE_DECLARATION.corpusVersion,
     (jurisdiction || 'India').trim().toLowerCase(),
-    incidentDate || 'current:'+asOfDate,
+    request.domain ?? null,
+    request.incidentDate,
+    request.asOfDate,
+    request.dateBasis,
+    limit,
     query.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 1200),
-  ].join('|')
+  ])
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(norm))
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
+}
+
+function createIsolateCache<T>() {
+  const cache = new Map<string, { value: T; expiresAt: number }>()
+  const maxEntries = 200
+  const ttlMs = 5 * 60 * 1000
+
+  return {
+    get(key: string): T | null {
+      const entry = cache.get(key)
+      if (!entry) return null
+      cache.delete(key)
+      if (entry.expiresAt <= Date.now()) return null
+      cache.set(key, entry)
+      return entry.value
+    },
+    set(key: string, value: T) {
+      cache.delete(key)
+      cache.set(key, { value, expiresAt: Date.now() + ttlMs })
+      if (cache.size > maxEntries) {
+        const oldest = cache.keys().next()
+        if (!oldest.done) cache.delete(oldest.value)
+      }
+    },
+  }
 }
 
 function formatPassageText(row: LegalHybridSearchRow): string {
@@ -207,9 +237,14 @@ export function createSupabaseLegalRetriever(deps: {
     signal: AbortSignal,
   ) => Promise<void>
 }): RetrieveEvidence {
+  // Isolate state holds only public record IDs and vectors under hashed keys.
+  const recentRecordIds = createIsolateCache<string[]>()
+  const recentEmbeddings = createIsolateCache<number[]>()
+
   return async (request: RetrievalRequest): Promise<RetrievalResult> => {
     checkAbort(request.signal)
-    const query = (request.query || '').trim()
+    const useV3 = request.allowUnconfirmedDate === true
+    const query = useV3 ? scrubPublicLegalQuery(request.query) : (request.query || '').trim()
     const limit = Math.max(1, Math.min(request.limit || 6, 8))
     const limitations: string[] = []
 
@@ -226,12 +261,17 @@ export function createSupabaseLegalRetriever(deps: {
     }
 
     const effectiveRegion = inferJurisdictionFromQuery(query, request.region)
-    if (request.incidentDate === null) {
+    const unconfirmedDate = useV3 && request.incidentDate === null && request.dateBasis === 'incident_date_required'
+    if (unconfirmedDate) {
+      limitations.push('The incident date is unconfirmed. Historical and current sources are alternatives pending date confirmation.')
+    } else if (request.incidentDate === null) {
       limitations.push(
         `Showing current law as of ${request.asOfDate}. Confirm the exact incident date before relying on transitional statutes (e.g., BNS/BNSS from 1 July 2024 vs prior IPC/CrPC).`,
       )
     }
-    if (!effectiveRegion) {
+    if (useV3 && request.region === null && effectiveRegion && effectiveRegion !== 'India') {
+      limitations.push(`State is unconfirmed. ${effectiveRegion} is a research lead pending the user's confirmation.`)
+    } else if (!effectiveRegion) {
       limitations.push('State not confirmed; prioritized India-wide law and general procedures.')
     } else if (!['India', 'Uttar Pradesh', 'Bihar'].includes(effectiveRegion)) {
       limitations.push(
@@ -240,46 +280,52 @@ export function createSupabaseLegalRetriever(deps: {
     }
 
     // 1. Bounded public cache lookup (sanitized SHA-256 key only; zero PII / user IDs)
-    const cacheKey = await computePublicCacheKey(query, effectiveRegion, request.incidentDate,request.asOfDate)
-    if (deps.cacheGet) {
+    const cacheKey = await computePublicCacheKey(query, effectiveRegion, request, limit)
+    const cachedInIsolate = useV3 ? recentRecordIds.get(cacheKey) : null
+    if (cachedInIsolate || deps.cacheGet) {
       try {
-        const cachedIds = await deps.cacheGet(cacheKey, request.signal)
-        if (cachedIds && cachedIds.length > 0) {
-          const cachedRows = await deps.fetchPassagesByIds(cachedIds.slice(0, limit), request.signal)
-          if (cachedRows.length > 0) {
-            const byId = new Map(cachedRows.map((r) => [r.record_id, r]))
+        const cachedIds = cachedInIsolate ?? await deps.cacheGet?.(cacheKey, request.signal)
+        if (cachedIds && cachedIds.length > 0 && cachedIds.length <= limit) {
+          const cachedRows = await deps.fetchPassagesByIds(cachedIds, request.signal)
+          checkAbort(request.signal)
+          if (cachedRows.length === cachedIds.length) {
+            const byId = new Map(cachedRows.filter((row) => row.review_status !== 'retired').map((row) => [row.record_id, row]))
             const ordered = cachedIds.map((id) => byId.get(id)).filter(Boolean) as LegalHybridSearchRow[]
-            const passages = ordered.slice(0, limit).map(toRetrievedPassage)
-            return { passages, limitations: Array.from(new Set(limitations)) }
+            if (ordered.length === cachedIds.length) {
+              if (useV3 && !cachedInIsolate) recentRecordIds.set(cacheKey, cachedIds)
+              return { passages: ordered.map(toRetrievedPassage), limitations: Array.from(new Set(limitations)) }
+            }
           }
         }
       } catch {
-        // Cache read failure is strictly non-fatal; fall through to live hybrid RPC
+        checkAbort(request.signal)
       }
     }
 
     // 2. Embed query (384d OpenAI text-embedding-3-small)
-    let queryEmbedding: number[] | null = null
-    if (deps.embedder) {
+    let queryEmbedding = useV3 ? recentEmbeddings.get(cacheKey) : null
+    if (!queryEmbedding && deps.embedder) {
       queryEmbedding = await deps.embedder(query, request.signal)
       checkAbort(request.signal)
+      if (useV3 && queryEmbedding) recentEmbeddings.set(cacheKey, queryEmbedding)
     }
     const vectorLiteral = queryEmbedding
       ? `[${queryEmbedding.map((n) => Number(n).toFixed(6)).join(',')}]`
       : null
 
-    // 3. Single-RPC hybrid retrieval (vocabulary expansion + GIN FTS + exact pgvector cosine + RRF)
+    // 3. Single-RPC hybrid retrieval (vocabulary expansion + GIN FTS + pgvector cosine + RRF)
     const rows = await deps.rpc(
-      'legal_hybrid_search',
+      useV3 ? 'legal_hybrid_search_v3' : 'legal_hybrid_search',
       {
         p_query: query.slice(0, 600),
         p_query_embedding: vectorLiteral,
         p_jurisdiction: effectiveRegion && ['Uttar Pradesh', 'Bihar'].includes(effectiveRegion) ? effectiveRegion : null,
-        p_domain: null,
+        p_domain: request.domain ?? null,
         p_knowledge_types: null,
         p_incident_date: request.incidentDate,
         p_as_of_date: request.asOfDate,
         p_candidate_limit: Math.min(limit * 2, 12),
+        ...(useV3 ? { p_unconfirmed_incident_date: unconfirmedDate } : {}),
       },
       request.signal,
     )
@@ -313,11 +359,15 @@ export function createSupabaseLegalRetriever(deps: {
     const passages = selectedRows.map(toRetrievedPassage)
 
     // Non-blocking best-effort write to bounded public_retrieval_cache (zero PII)
-    if (deps.cachePut && selectedRows.length > 0) {
-      deps.cachePut(
+    // A transient embedding failure can fall back to lexical search for this
+    // turn. Keep that degraded ranking out of the v3 caches.
+    if (selectedRows.length > 0 && (!useV3 || queryEmbedding)) {
+      const ids = selectedRows.map((row) => row.record_id)
+      if (useV3) recentRecordIds.set(cacheKey, ids)
+      deps.cachePut?.(
         cacheKey,
         effectiveRegion || 'India',
-        selectedRows.map((r) => r.record_id),
+        ids,
         request.signal,
       ).catch(() => undefined)
     }

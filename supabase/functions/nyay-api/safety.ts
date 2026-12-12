@@ -25,9 +25,9 @@ export const DEFAULT_VERIFIED_CONTACTS: Record<string, VerifiedContactRecord> = 
     label: 'Emergency Response Support System (ERSS)',
     channel_type: 'phone',
     destination: '112',
-    official_source_url: 'https://www.mha.gov.in/emergency-response-support-system-erss',
-    checked_at: '2026-12-11',
-    revalidate_after: '2027-06-30',
+    official_source_url: 'https://www.mha.gov.in/sites/default/files/AREnglish_24032026.pdf#page=294',
+    checked_at: '2026-12-12',
+    revalidate_after: '2027-03-12',
     retired: false,
   },
   domestic_violence: {
@@ -37,9 +37,9 @@ export const DEFAULT_VERIFIED_CONTACTS: Record<string, VerifiedContactRecord> = 
     label: 'Women Helpline',
     channel_type: 'phone',
     destination: '181',
-    official_source_url: 'https://wcd.gov.in/',
-    checked_at: '2026-12-11',
-    revalidate_after: '2027-06-30',
+    official_source_url: 'https://www.sansad.in/getFile/annex/270/AU4318_RJynhA.pdf?source=pqars#page=1',
+    checked_at: '2026-12-12',
+    revalidate_after: '2027-03-12',
     retired: false,
   },
   self_harm: {
@@ -49,9 +49,9 @@ export const DEFAULT_VERIFIED_CONTACTS: Record<string, VerifiedContactRecord> = 
     label: 'Tele-MANAS Mental Health Helpline',
     channel_type: 'phone',
     destination: '14416',
-    official_source_url: 'https://telemanas.mohfw.gov.in/',
-    checked_at: '2026-12-11',
-    revalidate_after: '2027-06-30',
+    official_source_url: 'https://telemanas.mohfw.gov.in/about/tele-manas',
+    checked_at: '2026-12-12',
+    revalidate_after: '2027-03-12',
     retired: false,
   },
   financial_cyber_fraud: {
@@ -61,9 +61,9 @@ export const DEFAULT_VERIFIED_CONTACTS: Record<string, VerifiedContactRecord> = 
     label: 'National Cyber-Financial Fraud Helpline',
     channel_type: 'phone',
     destination: '1930',
-    official_source_url: 'https://cybercrime.gov.in/',
-    checked_at: '2026-12-11',
-    revalidate_after: '2027-06-30',
+    official_source_url: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2287674&reg=48&lang=2',
+    checked_at: '2026-12-12',
+    revalidate_after: '2027-03-12',
     retired: false,
   },
   medical_emergency: {
@@ -73,9 +73,9 @@ export const DEFAULT_VERIFIED_CONTACTS: Record<string, VerifiedContactRecord> = 
     label: 'Emergency Ambulance Service',
     channel_type: 'phone',
     destination: '108',
-    official_source_url: 'https://www.mha.gov.in/emergency-response-support-system-erss',
-    checked_at: '2026-12-11',
-    revalidate_after: '2027-06-30',
+    official_source_url: 'https://nhm.gov.in/nrhm-components/index1.php?lang=1&level=2&lid=189&sublinkid=1217',
+    checked_at: '2026-12-12',
+    revalidate_after: '2027-03-12',
     retired: false,
   },
 }
@@ -312,12 +312,22 @@ export async function buildSafetyEvent(options: {
 
   if (normalized === 'medical_emergency') {
     let text = MEDICAL_TEXT[lang]
+    const emergency = registry.physical_safety
+    if (india && emergency && isContactVerified(emergency, currentIso)) {
+      const extra: Record<Language, string> = {
+        en: ' In India, call 112 for emergency medical help.',
+        hi: ' भारत में आपात चिकित्सा सहायता के लिए 112 पर कॉल करें।',
+        hinglish: ' India mein emergency medical help ke liye 112 par call karein.',
+      }
+      text += extra[lang]
+      sources.push(emergency.official_source_url)
+    }
     const spec = registry.medical_emergency
     if (india && spec && isContactVerified(spec, currentIso)) {
       const extra: Record<Language, string> = {
-        en: ' In India, call 108 or 112 for an immediate ambulance/medical emergency.',
-        hi: ' भारत में तत्काल एम्बुलेंस या चिकित्सा सहायता के लिए 108 या 112 पर कॉल करें।',
-        hinglish: ' India mein immediate ambulance ya medical emergency ke liye 108 ya 112 par call karein.',
+        en: ' Where the 108 ambulance service operates, you can also call 108.',
+        hi: ' जहाँ 108 एम्बुलेंस सेवा उपलब्ध है, वहाँ 108 पर भी कॉल कर सकते हैं।',
+        hinglish: ' Jahan 108 ambulance service available hai, 108 par bhi call kar sakte hain.',
       }
       text += extra[lang]
       sources.push(spec.official_source_url)
@@ -355,10 +365,10 @@ export async function buildSafetyEvent(options: {
               hinglish: ' India mein 24x7 mental-health crisis support ke liye Tele-MANAS par 14416 call karein.',
             }
           : {
-              en: ' Women facing domestic violence or distress can also call the 181 Women Helpline if safe.',
-              hi: ' घरेलू हिंसा या संकट की स्थिति में सुरक्षित होने पर 181 महिला हेल्पलाइन पर भी कॉल कर सकती हैं।',
+              en: ' If safe, women facing domestic violence or distress can also call the 181 Women Helpline where it operates.',
+              hi: ' घरेलू हिंसा या संकट में, यदि सुरक्षित हो और सेवा उपलब्ध हो, तो 181 महिला हेल्पलाइन पर भी कॉल कर सकती हैं।',
               hinglish:
-                ' Domestic violence ya distress mein safe hone par 181 Women Helpline par bhi call kar sakti hain.',
+                ' Domestic violence ya distress mein, agar call karna safe hai aur service available hai, toh 181 Women Helpline par bhi call kar sakti hain.',
             }
       text += specExtra[lang]
       sources.push(spec.official_source_url)
