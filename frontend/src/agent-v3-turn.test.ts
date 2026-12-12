@@ -782,6 +782,58 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     return (result?.payload.assistant_message as {metadata:{bento:BentoReply}}).metadata.bento
   }
 
+  const arrestTurn = async (content: string, verdict: Record<string, unknown>) => {
+    const bento: BentoReply = {
+      layout:'bento_guidance',status_badge:'urgent_guidance',headline:'Contact a lawyer now',
+      summary:'Unverified release-on-penalty claim',caveat:null,callout:null,
+      steps_heading:'Next steps',steps:[{title:'Pay the fine',detail:'Unverified penalty amount.'}],
+      table:null,drawer:null,questions_heading:null,questions:[],follow_up_chips:[],cited_refs:[],
+    }
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'))
+      if (body.text?.format?.name === 'tier2_constructive_audit') return structuredReply(verdict)
+      if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
+      return buildSseResponse(chunkBentoIntoSseEvents(bento))
+    })
+    const h = createInMemoryHarness({fetchImpl:fetchMock})
+    const res = await h.httpHandler(new Request(`http://localhost/api/conversations/${CHAT_ID}/turns/stream`, {
+      method:'POST', headers:{Authorization:`Bearer ${OWNER_ID}`,'Content-Type':'application/json',Accept:'application/x-ndjson'},
+      body:JSON.stringify({request_id:'req-arrest-'+content.length,content,attachment_ids:[],language:'en'}),
+    }))
+    const pages = await parseNdjsonStream(res)
+    expect(pages.at(-1)?.turn.status).toBe('completed')
+    expect(JSON.stringify(pages)).not.toContain('Unverified')
+    const result = pages.at(-1)?.events.find(event => event.kind === 'result')
+    const message = result?.payload.assistant_message as {metadata:{bento:BentoReply; sources:Array<{citation_number:number; passage_id:string}>}}
+    return message.metadata
+  }
+
+  it('keeps the arrest rights with their BNSS sources when an arrest answer is withheld', async () => {
+    const metadata = await arrestTurn('Police arrested my friend at a party at home tonight. A legal notice arrived too. What can I do?',
+      {action:'withhold', caveat_addition:null, revisions:[]})
+    expect(metadata.bento.headline).toMatch(/couldn't fully verify/)
+    expect(metadata.bento.steps.map(step => step.title)).toEqual([
+      'Ask for the grounds of arrest', 'Check the arrest memo and inform family', 'No more than 24 hours without a magistrate',
+      'Get legal help', 'In an emergency',
+    ])
+    expect(metadata.bento.steps[0].detail).toContain('[1](#cite-1)')
+    expect(metadata.sources.map(source => [source.citation_number, source.passage_id])).toEqual([
+      [1, 'act-bnss-2023-s47'], [2, 'act-bnss-2023-s36'], [3, 'act-bnss-2023-s58'],
+    ])
+  })
+
+  it('applies a review that corrects or removes any number of sections', async () => {
+    const metadata = await arrestTurn('A legal notice arrived yesterday. What does it mean?', {action:'revise', caveat_addition:null, revisions:[
+      {section:'headline', replacement_json:JSON.stringify('Read the notice carefully')},
+      {section:'summary', replacement_json:JSON.stringify('Check the reply date written in the notice and get advice before it.')},
+      {section:'steps', replacement_json:null},
+      {section:'callout', replacement_json:null},
+    ]})
+    expect(metadata.bento.headline).toBe('Read the notice carefully')
+    expect(metadata.bento.summary).toBe('Check the reply date written in the notice and get advice before it.')
+    expect(metadata.bento.steps).toEqual([])
+  })
+
   it('applies a review that corrects several sections at once', async () => {
     const bento = await reviewTurn({action:'revise', caveat_addition:null, revisions:[
       {section:'summary', replacement_json:JSON.stringify('Read the notice for its stated reply date and get advice before that date.')},
