@@ -7131,5 +7131,83 @@
     ],
     "jurisdiction_hint": null,
     "is_urgent": true
+  },
+  {
+    "vocab_id": "v-liquor-01",
+    "phrase": "alcohol",
+    "phrase_norm": "alcohol",
+    "language_tag": "en",
+    "canonical_concept": "Liquor prohibition and excise offences",
+    "expansion_terms": [
+      "liquor",
+      "excise",
+      "intoxicant",
+      "prohibition",
+      "consumption",
+      "possession"
+    ],
+    "variants": [
+      "liquor",
+      "booze",
+      "drinking party"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-liquor-02",
+    "phrase": "daaru",
+    "phrase_norm": "daaru",
+    "language_tag": "roman_hi",
+    "canonical_concept": "Liquor prohibition and excise offences",
+    "expansion_terms": [
+      "liquor",
+      "excise",
+      "intoxicant",
+      "prohibition",
+      "consumption",
+      "possession"
+    ],
+    "variants": [
+      "daru",
+      "sharab",
+      "sharaab",
+      "daaru party",
+      "sharab party"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-liquor-03",
+    "phrase": "शराब",
+    "phrase_norm": "शराब",
+    "language_tag": "hi",
+    "canonical_concept": "Liquor prohibition and excise offences",
+    "expansion_terms": [
+      "liquor",
+      "excise",
+      "intoxicant",
+      "prohibition",
+      "consumption",
+      "possession"
+    ],
+    "variants": [
+      "दारू",
+      "शराबबंदी",
+      "मद्य निषेध",
+      "मद्यनिषेध"
+    ],
+    "candidate_domains": [
+      "police_criminal"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
   }
 ]
