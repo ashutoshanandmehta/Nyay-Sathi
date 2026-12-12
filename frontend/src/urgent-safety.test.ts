@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import golden from '../../evals/cases/nyay-agent-v3-golden.json'
 import { detectUrgentCategory } from '../../supabase/functions/nyay-api/safety.ts'
 
-// Each category holds [id, language, prompt, layout, terms, review] tuples.
-const cases = Object.entries((golden as unknown as { categories: Record<string, Array<[string, string, string]>> }).categories)
+// evals/ is excluded from the Vercel upload, so the golden set is loaded through a glob that the
+// production type check does not resolve. Each category holds [id, language, prompt, ...] tuples.
+type Golden = { categories: Record<string, Array<[string, string, string]>> }
+const golden = Object.values(import.meta.glob<Golden>('../../evals/cases/nyay-agent-v3-golden.json',
+  { eager: true, import: 'default' }))[0]
+const cases = Object.entries(golden?.categories ?? {})
   .flatMap(([category, rows]) => rows.map(([id, , prompt]) => ({ id, category, prompt })))
 
 describe('urgent safety pre-check', () => {
+  it('loads the 60 golden scenarios', () => {
+    expect(cases).toHaveLength(60)
+  })
+
   it('flags every golden crisis with the right category', () => {
     const crisis = Object.fromEntries(cases.filter(item => item.category === 'crisis')
       .map(item => [item.id, detectUrgentCategory(item.prompt)]))
