@@ -59,3 +59,24 @@ describe('evidence for a confirmed state', () => {
     expect(preferJurisdiction(passages, null)).toBe(passages)
   })
 })
+
+describe('vocabulary that survives the privacy scrub', () => {
+  // data/ seeds public.legal_vocabulary; the Edge copy must match it or personal questions lose
+  // their legal subject before retrieval (an "alcohol party" became "police criminal law procedure").
+  type Row = {phrase: string; variants: string[]; canonical_concept: string; expansion_terms: string[]}
+  const data = Object.values(import.meta.glob<Row[]>('../../data/legal_rag/vocabulary_200.json', {eager: true, import: 'default'}))[0]
+
+  it('is generated from the same data that seeds the database', async () => {
+    const { PUBLIC_LEGAL_VOCABULARY } = await import('../../supabase/functions/nyay-api/public-vocabulary.ts')
+    const expected = data.map(row => ({phrases: [row.phrase, ...row.variants], concept: row.canonical_concept, terms: row.expansion_terms.slice(0, 4)}))
+      .sort((a, b) => a.concept.localeCompare(b.concept))
+    expect(PUBLIC_LEGAL_VOCABULARY).toEqual(expected)
+  })
+
+  it('keeps the legal subject of a personal question without its personal details', async () => {
+    const { publicIssueQuery } = await import('../../supabase/functions/nyay-api/case-context.ts')
+    const query = publicIssueQuery('Police caught us at my brother\'s alcohol party at home in Biharsharif', [], 'unknown', false)
+    expect(query).toContain('Liquor prohibition and excise offences')
+    expect(query).not.toMatch(/brother|Biharsharif/i)
+  })
+})
