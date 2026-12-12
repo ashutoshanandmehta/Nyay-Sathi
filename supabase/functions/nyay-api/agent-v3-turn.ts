@@ -365,7 +365,7 @@ async function searchPublicWeb(params: {
     tool_choice:{type:'web_search'}, max_tool_calls:1, include:['web_search_call.action.sources'],
     instructions:'Find authoritative public Indian legal sources for the given general legal concepts. Do not identify any person. Prefer official legislation, court and regulator text.',
     input:query,
-  },'primary',12_000)
+  },'primary',30_000)
   if (!response.ok) return false
   const data = await readBoundedJson(response, 72_000)
   await recordCall(intent,data,webLimit)
@@ -2270,8 +2270,13 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
                 if (!nativeWebAllowed && !usedScopedWebSearch && publicTopic) {
                   usedScopedWebSearch = true
                   const before = numberedSources.length
+                  // A slow scoped search leaves the answer to library sources; its reserve stays held.
                   const ran = await searchPublicWeb({
                     send, recordCall, runtime, query:publicTopic, sources:numberedSources,
+                  }).catch(error => {
+                    if (runDeadline.aborted || !(error instanceof Error && error.name === 'TimeoutError')) throw error
+                    console.warn(JSON.stringify({type:'nyay.agent_v3.scoped_search_timeout', execution_id:inv.executionId}))
+                    return false
                   })
                   usedWebSearch ||= ran
                   additions = numberedSources.slice(before)
