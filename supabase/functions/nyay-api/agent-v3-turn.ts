@@ -243,6 +243,10 @@ const LEGAL_SIGNAL_RE =
 const COMPARISON_QUERY_RE =
   /\b(?:difference\s+between|differences\s+between|distinction\s+between|compare|comparison|side[- ]by[- ]side|versus|vs\.?)\b|(?:अंतर|फर्क|फ़र्क|तुलना)|\b(?:antar|fark|tulna)\b/iu
 
+// Questions about recent changes still need a search even when library passages exist.
+const CURRENT_LAW_CUE_RE =
+  /\b(?:latest|current(?:ly)?|recent(?:ly)?|newest|amend\w*|notification|circular|this\s+year|today|20\d\d)\b|नवीनतम|हाल\s*(?:ही|में)|वर्तमान|अभी/iu
+
 const PERSONAL_DISPUTE_CUE_RE =
   /\b(?:my|mine|i\s+(?:bought|ordered|paid|returned|lent|gave|received|got|signed|worked|filed|sent|was|am|have|had)|me|our|we|client['’]?s|husband|wife|landlord|employer|seller|tenant|neighbour|neighbor|yesterday|last\s+(?:week|month|year)|ago|bounced|refused|cheated|harassing|deducted|evicting|terminated|mera|meri|mere|maine|mujhe|humara|hamara)\b|(?:मेरा|मेरी|मेरे|मैंने|मुझे|हमारा|हमारे)/iu
 
@@ -361,9 +365,11 @@ async function searchPublicWeb(params: {
   const {send,recordCall,runtime,query,sources} = params
   const {response,intent,webLimit} = await send({
     model:runtime.model, stream:false, store:false, reasoning:{effort:'low'},
-    max_output_tokens:800, tools:[{type:'web_search', user_location:{type:'approximate',country:'IN'}}],
-    tool_choice:{type:'web_search'}, max_tool_calls:1, include:['web_search_call.action.sources'],
-    instructions:'Find authoritative public Indian legal sources for the given general legal concepts. Do not identify any person. Prefer official legislation, court and regulator text.',
+    // Only the search sources are used. A short reply keeps the receipt complete, and the
+    // reservation covers a search followed by opening one result page.
+    max_output_tokens:1_600, tools:[{type:'web_search', user_location:{type:'approximate',country:'IN'}}],
+    tool_choice:{type:'web_search'}, max_tool_calls:V3_WEB_SEARCH_CALLS_PER_RESPONSE, include:['web_search_call.action.sources'],
+    instructions:'Find authoritative public Indian legal sources for the given general legal concepts. Do not identify any person. Prefer official legislation, court and regulator text. After searching, reply only with the titles of the sources found, one per line.',
     input:query,
   },'primary',30_000)
   if (!response.ok) return false
@@ -483,7 +489,7 @@ export function classifyV3Query(
     isSimpleDefinition,
     isGeneralConceptual,
     isSideQuestion,
-    skipRagPrefetch: isTrivialGreeting || standalonePublic,
+    skipRagPrefetch: isTrivialGreeting,
     isolateCaseMemory: isTrivialGreeting || isGeneralConceptual || isSideQuestion,
   }
 }
@@ -1694,6 +1700,9 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
     // Wrap entire execution in EdgeRuntime.waitUntil so mid-stream client disconnect
     // still finishes consuming OpenAI, flushing coalesced checkpoints, and committing!
     const executionPromise = (async () => {
+      const startedMs = now()
+      const timing: {model_start_ms?: number; answer_from_prefetch?: boolean; prefetched_sources?: number; review_ms?: number
+        rounds: Array<{first_text_ms?: number; end_ms?: number; tool?: string}>} = {rounds: []}
       try {
         const topic = inv.input.submitted_intake?.topic || inv.input.content
         const classification = classifyV3Query(
@@ -1935,6 +1944,14 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         let usedWebSearch = false
         let usedScopedWebSearch = false
 
+        // Library passages already in the prompt answer a general question; offering tools in the
+        // first round would only add a model round trip before any text streams.
+        const answerFromPrefetch = classification.isGeneralConceptual && !classification.isTrivialGreeting &&
+          numberedSources.length >= 2 && !CURRENT_LAW_CUE_RE.test(topic)
+        timing.model_start_ms = now() - startedMs
+        timing.answer_from_prefetch = answerFromPrefetch
+        timing.prefetched_sources = numberedSources.length
+
         // 1(d) & 1(f). Single-invocation streaming Responses API loop (up to 2 custom tool rounds)
         let toolRoundsExhausted = false
         for (let toolRound = 0; toolRound <= 2; toolRound++) {
@@ -1942,6 +1959,8 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
 
           // The last round must answer with what has been found; another tool call there would end the turn empty.
           const finalRound = toolRound === 2
+          const round: (typeof timing.rounds)[number] = {}
+          timing.rounds.push(round)
           const reqPayload: Record<string, unknown> = {
             model: runtime.model,
             stream: true,
@@ -1949,7 +1968,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
             reasoning: { effort, summary: 'auto' },
             text: { format: BENTO_REPLY_JSON_SCHEMA },
             ...(nativeWebAllowed ? { include: ['web_search_call.action.sources'] } : {}),
-            ...(tools.length > 0 ? { tools, tool_choice: finalRound ? 'none' : 'auto', parallel_tool_calls: false } : {}),
+            ...(tools.length > 0 ? { tools, tool_choice: finalRound || (toolRound === 0 && answerFromPrefetch) ? 'none' : 'auto', parallel_tool_calls: false } : {}),
             ...(nativeWebAllowed ? {max_tool_calls:V3_WEB_SEARCH_CALLS_PER_RESPONSE} : {}),
             max_output_tokens: Math.min(runtime.maxOutputTokens || 4096, 4096),
             instructions: buildV3SystemPrompt(inv.input.language, ctx.asOfDate),
@@ -2158,6 +2177,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
                   addGroundedWebSource(numberedSources, ann.url, ann.title)
                 }
               } else if (evtType === 'response.output_text.delta' && typeof evt.delta === 'string' && evt.delta) {
+                round.first_text_ms ??= now() - startedMs
                 const partial = parser.push(evt.delta, now(), false)
                 if (partial) {
                   await emitPartialSnapshot(partial)
@@ -2227,6 +2247,8 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
           // Check if custom function tool `search_indian_law` was called
           const pendingCalls = [...functionCallsById.values()].filter(fc =>
             fc.name === 'search_indian_law' || fc.name === SEARCH_PUBLIC_INDIAN_WEB_TOOL.name)
+          round.end_ms = now() - startedMs
+          if (pendingCalls[0]) round.tool = pendingCalls[0].name
           if (pendingCalls.length > 1) throw new Error('Provider returned too many simultaneous tool calls')
           if (pendingCalls.length > 0 && toolRound < 2 && !parser.getRawText().trim()) {
             emitToWire({
@@ -2413,6 +2435,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
             ],
           })
 
+          const reviewStartMs = now()
           const tier2 = await runTier2ConstructiveAudit({
             send,
             recordCall,
@@ -2425,6 +2448,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
             sources: numberedSources,
             isUrgent: safetyPrep.urgent,
           })
+          timing.review_ms = now() - reviewStartMs
 
           if (tier2.action !== 'pass') {
             const revisedBento = tier2.action === 'revise'
@@ -2591,6 +2615,8 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
           ],
         })
       } finally {
+        console.info(JSON.stringify({type:'nyay.agent_v3.timing', execution_id:inv.executionId,
+          total_ms:now() - startedMs, ...timing}))
         closeWire()
       }
     })()

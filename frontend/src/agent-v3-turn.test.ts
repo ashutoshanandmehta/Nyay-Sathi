@@ -829,6 +829,89 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     expect(message.metadata.bento.summary).toBe('BNS replaced IPC for offences from 1 July 2024.')
   })
 
+  const libraryPassage = (id: string, text: string): RetrievedPassage => ({
+    passageId:id, documentId:'bnss-2023', title:`BNSS 2023 — ${id}`, text, locator:id,
+    officialUrl:'https://www.indiacode.nic.in/handle/123456789/20099', authority:'Legislative Department',
+    region:'India', validFrom:'1950-01-26', validUntil:null, dateIndependent:true, version:'v1',
+    acquiredAt:'2026-12-01T00:00:00Z', reviewState:'approved', limitations:[], relatedPassageIds:[],
+  })
+  const firstRoundToolChoice = async (content: string) => {
+    const bento: BentoReply = {
+      layout:'simple_reply',status_badge:'general_info',headline:'Zero FIR',
+      summary:'A Zero FIR can be registered at any police station [1].',caveat:null,callout:null,
+      steps_heading:null,steps:[],table:null,drawer:null,questions_heading:null,questions:[],follow_up_chips:[],cited_refs:[],
+    }
+    const toolChoices: unknown[] = []
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'))
+      if (body.text?.format?.name === 'tier2_constructive_audit') {
+        return structuredReply({action:'pass',section:null,replacement_json:null,caveat_addition:null})
+      }
+      if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
+      toolChoices.push(body.tool_choice)
+      return buildSseResponse(chunkBentoIntoSseEvents(bento))
+    })
+    const h = createInMemoryHarness({fetchImpl:fetchMock, passages:[
+      libraryPassage('bnss-173', 'Information about a cognizable offence may be given irrespective of the area where the offence was committed.'),
+      libraryPassage('bnss-173-1', 'The officer in charge shall record the information and transfer it to the police station having jurisdiction.'),
+    ]})
+    const res = await h.httpHandler(new Request(`http://localhost/api/conversations/${CHAT_ID}/turns/stream`, {
+      method:'POST', headers:{Authorization:`Bearer ${OWNER_ID}`,'Content-Type':'application/json',Accept:'application/x-ndjson'},
+      body:JSON.stringify({request_id:'req-prefetch-'+toolChoices.length+content.length,content,attachment_ids:[],language:'en'}),
+    }))
+    const pages = await parseNdjsonStream(res)
+    expect(pages.at(-1)?.turn.status).toBe('completed')
+    expect(h.retrieve).toHaveBeenCalled()
+    return toolChoices[0]
+  }
+
+  it('answers a general question from prefetched library passages without a tool round', async () => {
+    expect(await firstRoundToolChoice('What is Zero FIR? Give a short plain-language example.')).toBe('none')
+  })
+
+  it('keeps search tools for questions about recent changes', async () => {
+    expect(await firstRoundToolChoice('What are the latest rules for Zero FIR?')).toBe('auto')
+  })
+
+  it('reserves room for a search followed by opening one page', async () => {
+    const bento: BentoReply = {
+      layout:'simple_reply',status_badge:'general_info',headline:'Mistaken UPI transfers',
+      summary:'Report a mistaken UPI transfer to your bank quickly.',caveat:null,callout:null,
+      steps_heading:null,steps:[],table:null,drawer:null,questions_heading:null,questions:[],follow_up_chips:[],cited_refs:[],
+    }
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'))
+      if (body.text?.format?.name === 'tier2_constructive_audit') {
+        return structuredReply({action:'pass',section:null,replacement_json:null,caveat_addition:null})
+      }
+      if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
+      if (body.tool_choice?.type === 'web_search') {
+        return Response.json({id:'resp_scoped_search', status:'completed', output:[
+          {type:'web_search_call', id:'ws_1', status:'completed', action:{type:'search', query:'mistaken UPI transfer RBI',
+            sources:[{url:'https://www.rbi.org.in/upi-mistaken-transfer', title:'RBI UPI'}]}},
+          {type:'web_search_call', id:'ws_2', status:'completed', action:{type:'open_page', url:'https://www.rbi.org.in/upi-mistaken-transfer'}},
+          {type:'message', role:'assistant', content:[{type:'output_text', text:'RBI UPI'}]},
+        ], usage:{input_tokens:900, output_tokens:20, total_tokens:920}})
+      }
+      if (body.input.some((item: {type?: string}) => item.type === 'function_call_output')) {
+        return buildSseResponse(chunkBentoIntoSseEvents(bento))
+      }
+      return buildSseResponse([{type:'response.completed', response:{id:'resp_scoped', status:'completed',
+        output:[{type:'function_call', id:'fc_scoped', call_id:'call_scoped', name:'search_public_indian_web', arguments:'{}'}]}}])
+    })
+    const h = createInMemoryHarness({fetchImpl:fetchMock})
+    const res = await h.httpHandler(new Request(`http://localhost/api/conversations/${CHAT_ID}/turns/stream`, {
+      method:'POST', headers:{Authorization:`Bearer ${OWNER_ID}`,'Content-Type':'application/json',Accept:'application/x-ndjson'},
+      body:JSON.stringify({request_id:'req-scoped-two-actions',content:'What are the latest RBI rules about reporting a mistaken UPI transfer?',
+        attachment_ids:[],language:'en'}),
+    }))
+    const pages = await parseNdjsonStream(res)
+    expect(pages.at(-1)?.turn.status).toBe('completed')
+    const scoped = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body || '{}')))
+      .find(body => body.tool_choice?.type === 'web_search')
+    expect(scoped.max_tool_calls).toBe(2)
+  })
+
   it('answers from library sources when the scoped web search times out', async () => {
     const bento: BentoReply = {
       layout:'simple_reply',status_badge:'general_info',headline:'Mistaken UPI transfers',
