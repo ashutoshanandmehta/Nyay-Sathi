@@ -17,16 +17,17 @@ import {
   Sparkles,
   Volume2,
 } from 'lucide-react'
-import { useId, useState } from 'react'
+import { lazy, Suspense, useId, useState } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { BLOCK_TYPE_ICONS, GROUNDING_ICONS } from '../icons'
-import type { Language, Message, ResolutionBlock, Source } from '../types'
-import type { ReplySubmission } from '../../../supabase/functions/nyay-api/adaptive-contract'
+import type { AnyReplySubmission, Language, Message, ResolutionBlock, Source } from '../types'
 import { NyayLogoMark } from './NyayArt'
-import ReplyQuestions, { replyActions, type ReplyDraft } from './ReplyQuestions'
-import ShareAnswer from './ShareAnswer'
+import BentoReply, { resolveBentoLayout } from './BentoReply'
+import ReplyQuestions, { REPLY_FORM_COPY, replyActions, type ReplyDraft } from './ReplyQuestions'
 import { SHARE_COPY } from '../answer-share'
+
+const ShareAnswer = lazy(() => import('./ShareAnswer'))
 
 // The backend writes in-text citations as "[1](#cite-1)", numbered to match source.citation_number.
 const CITE_HREF = /^#cite-(\d+)$/
@@ -224,6 +225,7 @@ export default function MessageView({
   onRetry,
   onSpeech,
   onOpenCase,
+  onChipClick,
   language = 'en',
   replyDraft = {},
   replySent = false,
@@ -236,12 +238,13 @@ export default function MessageView({
   onRetry?: () => void
   onSpeech?: () => void
   onOpenCase?: () => void
+  onChipClick?: (prompt: string) => void
   language?: Language
   replyDraft?: ReplyDraft
   replySent?: boolean
   replyBusy?: boolean
   onReplyDraft?: (draft: ReplyDraft) => void
-  onSubmitReply?: (reply: ReplySubmission) => void
+  onSubmitReply?: (reply: AnyReplySubmission) => void
 }) {
   const [copied, setCopied] = useState(false)
   const [thinkingOpen, setThinkingOpen] = useState(false)
@@ -256,6 +259,9 @@ export default function MessageView({
   }
 
   const isStreaming = message.status === 'streaming'
+  const bento = message.role === 'assistant' ? message.metadata?.bento : undefined
+  const bentoLayout = bento ? resolveBentoLayout(bento) : undefined
+  const hasBentoChrome = Boolean(bento && bentoLayout !== 'simple_reply')
   const thinkingSummary = message.role === 'assistant' ? message.metadata?.thinking_summary?.trim() : ''
   const usedWebSearch = message.role === 'assistant' ? Boolean(message.metadata?.used_web_search) : false
   const hasProcessNote = Boolean(thinkingSummary || usedWebSearch)
@@ -265,11 +271,13 @@ export default function MessageView({
     (text, item) => (item.text ? text.replace(item.text, '') : text),
     message.content,
   ).trim()
+  const hasVisibleLead = Boolean(answerText || bento?.headline?.trim() || bento?.summary?.trim())
   const visibleBlocks = blocks?.filter(block => !block.publication_status || block.publication_status === 'approved' || block.publication_status === 'partial')
   const singleParagraph = visibleBlocks?.length === 1 && visibleBlocks[0].block_type === 'direct_answer' &&
     visibleBlocks[0].items?.length <= 1 && message.metadata?.publication_status !== 'partial'
   const needsConfirmation = message.metadata?.events?.some(event => event.status === 'confirmation_required')
-  const form = message.role === 'assistant' ? message.metadata?.question_form : undefined
+  const isBentoPreview = Boolean(bento && isStreaming)
+  const form = message.role === 'assistant' && !isBentoPreview ? message.metadata?.question_form : undefined
   const formActions = form ? replyActions(form, replyDraft) : undefined
   const canSubmit = !isStreaming && !replyBusy && !replySent && Boolean(formActions?.count)
   const sources = message.metadata?.sources ?? []
@@ -278,7 +286,7 @@ export default function MessageView({
   }
 
   return (
-    <article className={`message ${message.role} ${isStreaming ? 'is-streaming' : ''}`}>
+    <article className={`message ${message.role} ${isStreaming ? 'is-streaming' : ''}`} data-bento-message={bentoLayout}>
       <div className="avatar" aria-hidden="true">
         {message.role === 'assistant' ? <NyayLogoMark size={30} /> : <span>You</span>}
       </div>
@@ -289,12 +297,12 @@ export default function MessageView({
         {message.role === 'assistant' ? (
           <div className="assistant-content">
             {hasProcessNote && (
-              <div className={`ns-thinking-disclosure ${isStreaming && !answerText ? 'is-live' : ''}`}>
+              <div className={`ns-thinking-disclosure ${isStreaming && !hasVisibleLead ? 'is-live' : ''}`}>
                 <button
                   type="button"
                   className="ns-thinking-toggle"
                   aria-expanded={thinkingOpen}
-                  disabled={!thinkingSummary}
+                  disabled={!thinkingSummary || isBentoPreview}
                   onClick={() => setThinkingOpen(v => !v)}
                 >
                   {usedWebSearch ? (
@@ -303,7 +311,7 @@ export default function MessageView({
                     <Sparkles size={13} aria-hidden="true" />
                   )}
                   <span>
-                    {isStreaming && !answerText
+                    {isStreaming && !hasVisibleLead
                       ? (usedWebSearch ? 'Searching the web…' : 'Thinking…')
                       : usedWebSearch && thinkingSummary
                         ? 'Web search and response summary'
@@ -319,7 +327,7 @@ export default function MessageView({
                     />
                   )}
                 </button>
-                {thinkingOpen && thinkingSummary && (
+                {thinkingOpen && thinkingSummary && !isBentoPreview && (
                   <div className="ns-thinking-body">
                     <p>{thinkingSummary}</p>
                   </div>
@@ -332,7 +340,18 @@ export default function MessageView({
                 <p>{item.text}</p>
               </div>
             ))}
-            {visibleBlocks?.length && !singleParagraph ? (
+            {bento ? (
+              <BentoReply
+                bento={bento}
+                sources={sources}
+                language={language}
+                isStreaming={isStreaming}
+                hasActiveForm={Boolean(form && !replySent)}
+                onSources={onSources}
+                onShare={hasBentoChrome && message.status === 'complete' ? () => setSharing(true) : undefined}
+                onChipClick={onChipClick}
+              />
+            ) : visibleBlocks?.length && !singleParagraph ? (
               <div className="response-blocks">
                 {visibleBlocks.map(block => (
                   block.block_type === 'alternatives' && !block.table ? (
@@ -358,14 +377,21 @@ export default function MessageView({
               </div>
             ) : null}
             {form && !replySent && onReplyDraft && (
-              <ReplyQuestions id={formElementId} form={form} draft={replyDraft} onChange={onReplyDraft} onSubmit={submit} />
+              <ReplyQuestions
+                id={formElementId}
+                form={form}
+                heading={bento?.questions_heading}
+                draft={replyDraft}
+                onChange={onReplyDraft}
+                onSubmit={submit}
+              />
             )}
           </div>
         ) : (
           <p className="user-message-text">{message.content}</p>
         )}
 
-        {message.metadata?.publication_status === 'partial' && (
+        {(!bento || (!bento.caveat && !bento.status_badge)) && message.metadata?.publication_status === 'partial' && (
           <p className="muted" role="note">Some parts of this answer still need verification.</p>
         )}
         {needsConfirmation && (
@@ -381,7 +407,10 @@ export default function MessageView({
         )}
 
         {(!isStreaming || form) && (
-          <div className="message-actions">
+          <div className={`message-actions ${form && !replySent ? 'has-reply-form' : ''}`}>
+            {form && !replySent && (
+              <span className="reply-footer-hint">{REPLY_FORM_COPY[form.language].instructions}</span>
+            )}
             {(sources.length > 0 || form) && (
               <button type="button" onClick={() => onSources(sources)} disabled={!sources.length}>
                 <BookOpen size={15} aria-hidden="true" />
@@ -396,7 +425,7 @@ export default function MessageView({
                 <span>{formActions.label}</span>
               </button>
             ))}
-            {message.role === 'assistant' && message.status === 'complete' && (
+            {message.role === 'assistant' && message.status === 'complete' && !hasBentoChrome && (
               <button type="button" onClick={() => setSharing(true)}>
                 <Share2 size={15} aria-hidden="true" />
                 <span>{shareCopy.title}</span>
@@ -408,7 +437,7 @@ export default function MessageView({
                 <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
             )}
-            {onSpeech && message.role === 'assistant' && !isStreaming && answerText && (
+            {onSpeech && message.role === 'assistant' && !isStreaming && hasVisibleLead && (
               <button type="button" onClick={onSpeech}>
                 <Volume2 size={15} />
                 <span>Listen</span>
@@ -422,7 +451,11 @@ export default function MessageView({
             )}
           </div>
         )}
-        {sharing && <ShareAnswer message={message} language={language} onClose={() => setSharing(false)} />}
+        {sharing && (
+          <Suspense fallback={null}>
+            <ShareAnswer message={message} language={language} onClose={() => setSharing(false)} />
+          </Suspense>
+        )}
       </div>
     </article>
   )

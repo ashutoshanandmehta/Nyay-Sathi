@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js'
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import {
   FileText,
   Languages,
@@ -19,17 +19,15 @@ import { backendConfig } from './backend'
 import { apiFetch } from './byok'
 import AccountPage, { type AccountIdentity } from './components/AccountPage'
 import AuthPage from './components/AuthPage'
-import CasesPage from './components/CasesPage'
 import Composer, { type ComposerAttachment } from './components/Composer'
-import { CasePanel, Drawer, Sources } from './components/Drawer'
 import HelpPage from './components/HelpPage'
 import LanguageIntroModal from './components/LanguageIntroModal'
 import MessageView from './components/MessageView'
 import { formatReplySubmission, type ReplyDraft } from './components/ReplyQuestions'
 import { NyayLogoMark } from './components/NyayArt'
-import PracticePanel from './components/PracticePanel'
 import Sidebar from './components/Sidebar'
 import UtilityPage, { type UtilityPageName } from './components/UtilityPage'
+
 import { CASES_COPY } from './cases-copy'
 import { getTopicMeta } from './icons'
 import { CHAT_COPY, detectLanguage, LANGUAGE_TAG, WELCOME_CONTENT } from './language'
@@ -42,8 +40,14 @@ import {
   shouldShowLocationChip,
   type CoarseUserLocation,
 } from './utils/locationPrompt'
-import type { Conversation, Detail, Language, Message, ResolutionBlock, Source, SafetyMessage, StreamEvent } from './types'
-import type { ReplyForm, ReplySubmission } from '../../supabase/functions/nyay-api/adaptive-contract'
+import type { AnyReplyForm, AnyReplySubmission, Conversation, Detail, Language, Message, ResolutionBlock, Source, SafetyMessage, StreamEvent } from './types'
+import type { BentoReply } from '../../supabase/functions/nyay-api/bento-contract'
+
+const CasesPage = lazy(() => import('./components/CasesPage'))
+const PracticePanel = lazy(() => import('./components/PracticePanel'))
+const Drawer = lazy(() => import('./components/Drawer').then(m => ({ default: m.Drawer })))
+const CasePanel = lazy(() => import('./components/Drawer').then(m => ({ default: m.CasePanel })))
+const Sources = lazy(() => import('./components/Drawer').then(m => ({ default: m.Sources })))
 
 function buildEmptyDetail(conversation: Conversation): Detail {
   return {
@@ -275,8 +279,8 @@ export default function App() {
                 <AccountPage key={owner ?? 'signed-out'} identity={identity} language={language} onLanguageChange={selectLanguage}
                   onNavigate={navigate} onChatDeleted={announceChatDeleted} />
               ) : page === 'help' ? <HelpPage language={language} onLanguageChange={selectLanguage} />
-                : owner ? <CasesPage key={owner} standaloneCases={isSupabaseMode} language={language} onNavigate={navigate}
-                  onOpenChat={id => navigateTo('/chat/' + encodeURIComponent(id))} />
+                : owner ? <Suspense fallback={null}><CasesPage key={owner} standaloneCases={isSupabaseMode} language={language} onNavigate={navigate}
+                  onOpenChat={id => navigateTo('/chat/' + encodeURIComponent(id))} /></Suspense>
                 : <div className="utility-card">
                   <p role={checkingSession ? 'status' : undefined}>
                     {checkingSession ? ACCOUNT_HELP_COPY[language].loadingAccount : ACCOUNT_HELP_COPY[language].unavailableChats}
@@ -309,7 +313,7 @@ type PendingTurn = {
   language: Language
   attachments: string[]
   location: CoarseUserLocation | null
-  reply?: ReplySubmission
+  reply?: AnyReplySubmission
 }
 
 type ActiveTurn = { conversationId: string; controller: AbortController }
@@ -344,7 +348,8 @@ function ChatWorkspace({
   const [streamingWebSearch, setStreamingWebSearch] = useState(false)
   const [streamingSources, setStreamingSources] = useState<Source[]>([])
   const [streamingBlocks, setStreamingBlocks] = useState<ResolutionBlock[]>([])
-  const [streamingForm, setStreamingForm] = useState<ReplyForm>()
+  const [streamingBento, setStreamingBento] = useState<Partial<BentoReply>>()
+  const [streamingForm, setStreamingForm] = useState<AnyReplyForm>()
   const [streamingStage, setStreamingStage] = useState('understanding')
   const [replyDrafts, setReplyDrafts] = useState<Record<string, ReplyDraft>>({})
   const [error, setError] = useState('')
@@ -443,6 +448,15 @@ function ChatWorkspace({
           block,
         ])
       }
+    } else if (event.type === 'bento_delta' || event.type === 'bento_snapshot' || event.type === 'result') {
+      if (event.bento) {
+        const bento = event.bento
+        setStreamingBento(current => event.type === 'bento_delta' ? { ...current, ...bento } : bento)
+        setStreamingForm(undefined)
+      }
+      if (Array.isArray(event.rich_sources)) setStreamingSources(event.rich_sources)
+      if (event.used_web_search) setStreamingWebSearch(true)
+      if (typeof event.thinking_summary === 'string') setStreamingThinking(event.thinking_summary)
     } else if (event.type === 'safety' && event.content_id && event.text && event.request_id) {
       const item: SafetyMessage = {
         type: 'safety',
@@ -495,7 +509,7 @@ function ChatWorkspace({
       if (followLatest.current) viewport.scrollTop = viewport.scrollHeight
     })
     return () => cancelAnimationFrame(frame)
-  }, [visible, detail?.messages, streamingContent, streamingThinking, streamingBlocks, streamingForm, streamingChat])
+  }, [visible, detail?.messages, streamingContent, streamingBento, streamingThinking, streamingBlocks, streamingForm, streamingChat])
 
   function handleLanguageSelect(newLang: Language) {
     onLanguageChange(newLang)
@@ -656,6 +670,7 @@ function ChatWorkspace({
     setStreamingWebSearch(false)
     setStreamingSources([])
     setStreamingBlocks([])
+    setStreamingBento(undefined)
     setStreamingForm(undefined)
     setStreamingStage('understanding')
     setError('')
@@ -672,6 +687,7 @@ function ChatWorkspace({
     setStreamingWebSearch(false)
     setStreamingSources([])
     setStreamingBlocks([])
+    setStreamingBento(undefined)
     setStreamingForm(undefined)
   }
 
@@ -708,24 +724,59 @@ function ChatWorkspace({
     pending.current = request
     setStreamingChat(cid)
     try {
+      let directCommit: StreamEvent | null = null
       const onProgress = (event: StreamEvent) => {
         if (turn.controller.signal.aborted || workspaceClosed.current) return
+        if (event.type === 'result' && event.assistant_message) directCommit = event
         if (event.type !== 'safety' || selection.current.id === cid) onStreamEvent(event)
       }
-      const intake: [ReplySubmission?] = request.reply ? [request.reply] : []
+      const intake: [AnyReplySubmission?] = request.reply ? [request.reply] : []
       await api.streamTurn(cid, request.text, request.language, request.id, request.attachments,
         onProgress, 0, request.location, turn.controller.signal, ...intake)
       if (turn.controller.signal.aborted || workspaceClosed.current) return false
-      const result = await api.detail(cid)
-      if (turn.controller.signal.aborted || workspaceClosed.current) return false
-      if (derivedTitle && isDefaultCaseTitle(result.conversation.title)) {
-        result.conversation = { ...result.conversation, title: derivedTitle }
+      const committed = directCommit as StreamEvent | null
+      const assistant = committed?.assistant_message
+      if (committed && assistant) {
+        setDetail(current => {
+          if (current?.conversation.id !== cid) return current
+          const optimistic = current.messages.find(message => message.id === request.id)
+          const receipt = committed.user_message ?? optimistic
+          const messages = current.messages.filter(message => message.id !== request.id &&
+            message.id !== receipt?.id && message.id !== assistant.id)
+          if (receipt) {
+            messages.push({
+              ...receipt,
+              status: 'complete',
+              metadata: {
+                ...receipt.metadata,
+                ...(request.reply ? { reply_form_id: request.reply.form_id } : {}),
+              },
+            })
+          }
+          messages.push(assistant)
+          return {
+            ...current,
+            conversation: derivedTitle && isDefaultCaseTitle(current.conversation.title)
+              ? { ...current.conversation, title: derivedTitle }
+              : current.conversation,
+            case_memory: committed.case_memory ?? current.case_memory,
+            messages,
+          }
+        })
+      } else {
+        const result = await api.detail(cid)
+        if (turn.controller.signal.aborted || workspaceClosed.current) return false
+        if (derivedTitle && isDefaultCaseTitle(result.conversation.title)) {
+          result.conversation = { ...result.conversation, title: derivedTitle }
+        }
+        setDetail(current => current?.conversation.id === cid ? result : current)
+        void refresh().catch(() => undefined)
       }
       if (pending.current === request) pending.current = null
       if (request.reply) {
         const formId = request.reply.form_id
-        setReplyDrafts(prev => {
-          const next = {...prev}
+        setReplyDrafts(previous => {
+          const next = { ...previous }
           delete next[formId]
           return next
         })
@@ -733,9 +784,7 @@ function ChatWorkspace({
         draftAttachments.current.delete(cid)
         if (selection.current.id === cid) draftAttachments.current.delete(selection.current.composer)
       }
-      setDetail(d => d?.conversation.id === cid ? result : d)
       if (selection.current.id === cid) setAnswerReady(true)
-      void refresh().catch(() => undefined)
       return true
     } catch (error) {
       if (turn.controller.signal.aborted || workspaceClosed.current) return false
@@ -758,7 +807,7 @@ function ChatWorkspace({
     }
   }
 
-  async function send(text: string, files: string[] = [], locationOverride?: CoarseUserLocation | null, reply?: ReplySubmission) {
+  async function send(text: string, files: string[] = [], locationOverride?: CoarseUserLocation | null, reply?: AnyReplySubmission) {
     if (restoreStatus === 'loading') return false
     const turn = startTurn()
     if (!turn) return false
@@ -804,6 +853,17 @@ function ChatWorkspace({
     } finally {
       finishTurn(turn)
     }
+  }
+
+  function openCasePanel() {
+    setPanel('case')
+    const id = selection.current.id
+    if (!id || turnInFlight.current) return
+    const sequence = loadSequence.current
+    void api.detail(id).then(result => {
+      if (workspaceClosed.current || loadSequence.current !== sequence || turnInFlight.current) return
+      setDetail(current => current?.conversation.id === id ? result : current)
+    }).catch(() => undefined)
   }
 
   async function renameCase(id: string, title: string) {
@@ -884,7 +944,19 @@ function ChatWorkspace({
   )
 
   const activeStream = sending && streamingChat === active
-  const liveStreamingMessage: Message | null = activeStream && (streamingContent || streamingThinking || streamingWebSearch || streamingBlocks.length || streamingForm)
+  const hasStreamingBento = Boolean(
+    streamingBento && (
+      streamingBento.headline ||
+      streamingBento.summary ||
+      streamingBento.caveat ||
+      streamingBento.callout ||
+      streamingBento.steps?.length ||
+      streamingBento.table ||
+      streamingBento.drawer ||
+      streamingBento.questions?.length
+    ),
+  )
+  const liveStreamingMessage: Message | null = activeStream && (streamingContent || hasStreamingBento || streamingThinking || streamingWebSearch || streamingBlocks.length || streamingForm)
     ? {
         id: 'streaming-assistant',
         role: 'assistant',
@@ -894,7 +966,8 @@ function ChatWorkspace({
         metadata: {
           sources: streamingSources,
           resolution_blocks: streamingBlocks,
-          question_form: streamingForm,
+          ...(streamingBento ? { bento: streamingBento } : {}),
+          question_form: streamingBento ? undefined : streamingForm,
           ...(streamingThinking ? { thinking_summary: streamingThinking } : {}),
           ...(streamingWebSearch ? { used_web_search: true } : {}),
         },
@@ -992,7 +1065,7 @@ function ChatWorkspace({
               </button>
             )}
             {!isNewChat && (
-              <button onClick={() => setPanel('case')} className="topbar-case-btn" aria-label={copy.case} title={copy.case} disabled={!detail || changingChat}>
+              <button onClick={openCasePanel} className="topbar-case-btn" aria-label={copy.case} title={copy.case} disabled={!detail || changingChat}>
                 <PanelRight size={16} aria-hidden="true" /> <span>{copy.case}</span>
               </button>
             )}
@@ -1059,7 +1132,7 @@ function ChatWorkspace({
                     onSources={(s, focus) => { setSources(s); setSourceFocus(focus); setPanel('sources') }}
                     onRetry={m.status === 'failed' ? retry : undefined}
                     onSpeech={m.role === 'assistant' && m.status === 'complete' ? () => speech(m) : undefined}
-                    onOpenCase={() => setPanel('case')}
+                    onOpenCase={openCasePanel}
                     replyDraft={form ? replyDrafts[form.id] : undefined}
                     replySent={Boolean(form && sentForms.has(form.id))}
                     replyBusy={sending || changingChat}
@@ -1068,6 +1141,7 @@ function ChatWorkspace({
                       const prompt = formatReplySubmission(form, reply)
                       void send(prompt, [], null, reply)
                     } : undefined}
+                    onChipClick={!sending && !changingChat ? prompt => { void send(prompt) } : undefined}
                   />
                 )
               })}
@@ -1122,7 +1196,7 @@ function ChatWorkspace({
                 )
               })()}
 
-              {activeStream && !streamingContent && !streamingThinking && !streamingWebSearch && !streamingBlocks.length && (
+              {activeStream && !streamingContent && !hasStreamingBento && !streamingThinking && !streamingWebSearch && !streamingBlocks.length && (
                 <div className="thinking ns-calm-pulse" role="status">
                   <span className="thinking-pulse-track" aria-hidden="true">
                     <span className="thinking-dot" />
@@ -1177,30 +1251,32 @@ function ChatWorkspace({
       )}
 
       {panel && (
-        <Drawer
-          title={panel === 'case' ? copy.case : panel === 'sources' ? 'Sources' : panel === 'roleplay' ? 'Practice' : 'Drafts'}
-          hideHeader={panel === 'roleplay'}
-          onClose={() => setPanel(null)}
-        >
-          {panel === 'roleplay' && detail ? (
-            <PracticePanel caseId={active} language={language} onClose={() => setPanel(null)} />
-          ) : panel === 'case' && detail ? (
-            <CasePanel detail={detail} onRefresh={() => { if (active) void select(active) }} onImported={cid => { void refresh().then(() => select(cid)) }} />
-          ) : panel === 'sources' ? (
-            <Sources sources={sources} focus={sourceFocus} />
-          ) : (
-            <div className="panel-content">
-              {detail?.drafts.map(d => (
-                <section className="draft" key={d.id}>
-                  <h3>{d.title}</h3>
-                  <small>{d.status} · version {d.version}</small>
-                  <textarea defaultValue={d.content} />
-                </section>
-              ))}
-              {!detail?.drafts.length && <p>No drafts yet. Ask me to draft a factual complaint or letter.</p>}
-            </div>
-          )}
-        </Drawer>
+        <Suspense fallback={null}>
+          <Drawer
+            title={panel === 'case' ? copy.case : panel === 'sources' ? 'Sources' : panel === 'roleplay' ? 'Practice' : 'Drafts'}
+            hideHeader={panel === 'roleplay'}
+            onClose={() => setPanel(null)}
+          >
+            {panel === 'roleplay' && detail ? (
+              <PracticePanel caseId={active} language={language} onClose={() => setPanel(null)} />
+            ) : panel === 'case' && detail ? (
+              <CasePanel detail={detail} onRefresh={() => { if (active) void select(active) }} onImported={cid => { void refresh().then(() => select(cid)) }} />
+            ) : panel === 'sources' ? (
+              <Sources sources={sources} focus={sourceFocus} />
+            ) : (
+              <div className="panel-content">
+                {detail?.drafts.map(d => (
+                  <section className="draft" key={d.id}>
+                    <h3>{d.title}</h3>
+                    <small>{d.status} · version {d.version}</small>
+                    <textarea defaultValue={d.content} />
+                  </section>
+                ))}
+                {!detail?.drafts.length && <p>No drafts yet. Ask me to draft a factual complaint or letter.</p>}
+              </div>
+            )}
+          </Drawer>
+        </Suspense>
       )}
     </div>
   )
