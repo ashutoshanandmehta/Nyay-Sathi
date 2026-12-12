@@ -540,10 +540,20 @@ describe('Direct 1-invocation NDJSON streamTurn & followTurn reconnect', () => {
           }],
         }) + '\n'))
         controller.enqueue(encoder.encode(JSON.stringify({
+          turn: { request_id: 'req-1', execution_id: 'ex-1', status: 'running', event_transport: 'ndjson-v1' },
+          events: [{
+            seq: 3,
+            kind: 'thinking_delta',
+            request_id: 'req-1',
+            execution_id: 'ex-1',
+            payload: { thinking_summary: 'Comparing the relevant official sources.' },
+          }],
+        }) + '\n'))
+        controller.enqueue(encoder.encode(JSON.stringify({
           turn: { request_id: 'req-1', execution_id: 'ex-1', status: 'completed', event_transport: 'ndjson-v1' },
           sources: [bnsSource],
           events: [{
-            seq: 3,
+            seq: 4,
             kind: 'result',
             request_id: 'req-1',
             execution_id: 'ex-1',
@@ -583,6 +593,10 @@ describe('Direct 1-invocation NDJSON streamTurn & followTurn reconnect', () => {
       bento: { summary: 'Zero FIR can be filed anywhere [1]' },
     })
     expect(received.find(e => e.type === 'bento_delta')?.question_form).toBeUndefined()
+    expect(received.find(e => e.type === 'thinking')).toMatchObject({
+      seq: 3,
+      thinking_summary: 'Comparing the relevant official sources.',
+    })
     expect(received.some(e => e.type === 'result' && e.bento?.summary === 'Zero FIR can be filed anywhere [1].')).toBe(true)
   })
 

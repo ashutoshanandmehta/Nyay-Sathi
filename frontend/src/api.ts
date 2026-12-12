@@ -242,8 +242,11 @@ function createReplayApplier(
           seq: event.seq,
         })
       } else if (event.kind === 'thinking_delta' || event.kind === 'thinking') {
-        if (typeof p.delta === 'string' && p.delta) {
-          progress({ stage: 'thinking', type: 'thinking', delta: p.delta, request_id: reqId, execution_id: event.execution_id, seq: event.seq })
+        const thinking = typeof p.thinking_summary === 'string'
+          ? { thinking_summary: p.thinking_summary }
+          : typeof p.delta === 'string' && p.delta ? { delta: p.delta } : undefined
+        if (thinking) {
+          progress({ stage: 'thinking', type: 'thinking', ...thinking, request_id: reqId, execution_id: event.execution_id, seq: event.seq })
         }
       } else if (event.kind === 'sources') {
         const list = Array.isArray(p.sources) ? (p.sources as unknown as Source[]) : p.rich_sources

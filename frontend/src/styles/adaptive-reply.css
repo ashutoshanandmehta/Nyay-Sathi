@@ -635,8 +635,18 @@
 }
 
 @media (max-width: 767px) {
-  .messages:has([data-bento-message]) {
-    scroll-padding-block-end: min(25vh, 8rem);
+  .chat-shell:not(.welcome-mode) .messages {
+    min-height: 0;
+  }
+
+  .chat-shell:not(.welcome-mode) .message-column {
+    padding-bottom: 24px;
+  }
+
+  /* Reserve the composer's actual height so wrapped text and controls cannot cover the form footer. */
+  .chat-shell:not(.welcome-mode) .composer-wrap {
+    position: relative;
+    flex: none;
   }
 
   .reply-questions-grid {

@@ -434,8 +434,9 @@ function ChatWorkspace({
       if (typeof event.approved_text === 'string') setStreamingContent(event.approved_text)
     } else if (event.type === 'delta' && typeof event.delta === 'string') {
       setStreamingContent(prev => prev + event.delta)
-    } else if (event.type === 'thinking' && typeof event.delta === 'string') {
-      setStreamingThinking(prev => prev + event.delta)
+    } else if (event.type === 'thinking') {
+      if (typeof event.thinking_summary === 'string') setStreamingThinking(event.thinking_summary)
+      else if (typeof event.delta === 'string') setStreamingThinking(current => current + event.delta)
     } else if (event.type === 'status' && event.phase === 'searching_web') {
       setStreamingWebSearch(true)
     } else if (event.type === 'sources' && Array.isArray(event.rich_sources)) {
