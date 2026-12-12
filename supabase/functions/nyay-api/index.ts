@@ -1,6 +1,6 @@
 import { createDocumentHandler } from './document-jobs.ts'
 import { createDocumentPorts } from './document-ports.ts'
-import { explicitIncidentDate,explicitIncidentRegion } from './case-context.ts'
+import { explicitIncidentDate,explicitIncidentRegion,intakeIncidentFacts } from './case-context.ts'
 import { selectDocumentExcerpts } from './document-context.ts'
 // Supabase Edge Function entrypoint for nyay-api (Deno 2 runtime).
 // Deployed to project daojcrxjjkqoirqbvhjn (ap-northeast-1).
@@ -1375,14 +1375,9 @@ export function serveNyayApi(canaryOwners?: ReadonlySet<string>) {
             caseRow.jurisdiction && caseRow.jurisdiction !== 'India' ? String(caseRow.jurisdiction) : null
 
           if (!isolateCaseContext && input.submitted_intake) {
-            const dateAns = input.submitted_intake.answers.find(a => a.question_id.includes('date') && a.status === 'answered')
-            if (!effectiveIncidentDate && dateAns && dateAns.status === 'answered' && typeof dateAns.value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateAns.value)) {
-              effectiveIncidentDate = dateAns.value
-            }
-            const locAns = input.submitted_intake.answers.find(a => a.question_id.includes('location') && a.status === 'answered')
-            if (!effectiveJurisdiction && locAns && locAns.status === 'answered' && typeof locAns.value === 'string') {
-              effectiveJurisdiction = explicitIncidentRegion(locAns.value, 'In which state did the incident happen?')
-            }
+            const answeredFacts = intakeIncidentFacts(input.submitted_intake.answers, today)
+            effectiveIncidentDate ||= answeredFacts.date
+            effectiveJurisdiction ||= answeredFacts.region
           } else if (!isolateCaseContext) {
             const lastAssistant = history.filter(m => m.role === 'assistant').at(-1)?.content || ''
             if (!effectiveIncidentDate) {

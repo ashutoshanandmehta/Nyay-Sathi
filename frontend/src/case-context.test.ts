@@ -1,6 +1,6 @@
 import { describe,expect,it } from 'vitest'
 import { defaultCaseMemory } from '../../supabase/functions/nyay-api/contracts.ts'
-import { boundedCaseContext,explicitIncidentDate,explicitIncidentRegion,publicIssueQuery,updateQuestionLedger } from '../../supabase/functions/nyay-api/case-context.ts'
+import { boundedCaseContext,explicitIncidentDate,explicitIncidentRegion,intakeIncidentFacts,publicIssueQuery,updateQuestionLedger } from '../../supabase/functions/nyay-api/case-context.ts'
 import { selectDocumentExcerpts } from '../../supabase/functions/nyay-api/document-context.ts'
 
 describe('case continuity and applicability intake',()=>{
@@ -40,5 +40,23 @@ describe('case continuity and applicability intake',()=>{
     expect(chunks[0].extracted_text).toContain('security deposit refund')
     expect(chunks[0].evidence_id).toMatch(/^document:d:v1:p0:s\d+$/)
     expect(chunks.every(c=>c.id==='d')).toBe(true)
+  })
+})
+
+describe('form answers as confirmed incident facts', () => {
+  it('reads a state and a relative date from model-named questions', () => {
+    expect(intakeIncidentFacts([
+      {question_id:'state_or_ut', status:'answered', value:'Biharsharif, Bihar'},
+      {question_id:'incident_time', status:'answered', value:'9 PM today'},
+      {question_id:'what_happened', status:'answered', value:'Someone was taken to the station'},
+    ], '2026-12-13')).toEqual({date:'2026-12-13', region:'Bihar'})
+  })
+
+  it('keeps unknown answers unconfirmed', () => {
+    expect(intakeIncidentFacts([
+      {question_id:'state', status:'unsure'},
+      {question_id:'when', status:'answered', value:'Not sure'},
+    ], '2026-12-13')).toEqual({date:null, region:null})
+    expect(intakeIncidentFacts([{question_id:'when_happened', status:'answered', value:'yesterday'}], '2026-12-13').date).toBe('2026-12-12')
   })
 })

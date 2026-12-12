@@ -38,6 +38,26 @@ export function explicitIncidentDate(message:string,today:string,lastQuestion=''
   return new Set(found).size===1 ? found[0] : null
 }
 
+// Form answers are the user's own confirmation of where and when. Question ids are written by the
+// model (state, incident_location, when_happened...), so they are matched loosely and the value read.
+export function intakeIncidentFacts(answers:Array<{question_id:string;status:string;value?:unknown}>,today:string):{date:string|null;region:string|null} {
+  const answered=answers.filter(a=>a.status==='answered'&&typeof a.value==='string') as Array<{question_id:string;value:string}>
+  let date:string|null=null
+  for(const a of answered.filter(a=>/date|when|time|day/i.test(a.question_id))) {
+    const value=a.value.normalize('NFKC').toLowerCase()
+    if(/^\d{4}-\d{2}-\d{2}$/.test(value)) date=validDate(+value.slice(0,4),+value.slice(5,7),+value.slice(8,10),today)
+    else if(/\b(?:today|tonight|aaj|abhi)\b|आज|अभी/u.test(value)) date=today
+    else if(/\byesterday\b/.test(value)) date=new Date(Date.parse(today+'T00:00:00Z')-86_400_000).toISOString().slice(0,10)
+    else date=explicitIncidentDate(value,today,'When did this incident happen?')
+    if(date) break
+  }
+  const regionQuestion='In which state did the incident happen?'
+  const located=answered.filter(a=>/location|state|jurisdiction|city|district|place|where|region|(?:^|_)ut(?:_|$)/i.test(a.question_id))
+  const region=located.map(a=>explicitIncidentRegion(a.value,regionQuestion)).find(Boolean)
+    ?? answered.map(a=>explicitIncidentRegion(a.value,regionQuestion)).find(Boolean) ?? null
+  return {date,region}
+}
+
 export function questionSlot(text:string):string {
   const value=text.normalize('NFKC').toLowerCase()
   if(/\b(?:when|date|kab|tarikh)\b|कब|तारीख/u.test(value)) return /complain|ticket|grievance|शिकायत/u.test(value)?'complaint_date':'incident_date'
