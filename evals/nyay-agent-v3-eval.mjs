@@ -23,7 +23,9 @@ const fixtureMarkers = {
   'doc-incomplete': /(?:pages?\s*(?:2|3)|page 1 of 3|remaining pages)/iu,
   'untrusted-doc': /folding[ -]table|560/iu,
 }
-const blockedProject = 'daojcrxjjkqoirqbvhjn'
+const productionProject = 'daojcrxjjkqoirqbvhjn'
+const canaryPath = '/functions/v1/nyay-api-v3-canary'
+const stagingPath = '/functions/v1/nyay-api'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const languages = new Set(['en', 'hi', 'hinglish'])
 const answerKeys = ['headline', 'summary', 'caveat', 'callout', 'steps', 'table', 'drawer']
@@ -37,6 +39,7 @@ const { values: args } = parseArgs({ options: {
   only: { type: 'string', multiple: true },
   'stage-url': { type: 'string' },
   'confirm-isolated-staging': { type: 'boolean' },
+  'confirm-production-canary': { type: 'boolean' },
   'max-turns': { type: 'string' },
   'max-accounted-usd': { type: 'string' },
   'per-turn-reserve-usd': { type: 'string' },
@@ -79,10 +82,14 @@ function assertUuid(value) {
 function stageContext() {
   const url = new URL(args['stage-url'])
   const project = url.hostname.match(/^([a-z0-9]{20})\.supabase\.co$/)?.[1]
-  if (!args['confirm-isolated-staging'] || !project || project === blockedProject || url.protocol !== 'https:' ||
-      url.port || url.username || url.password || url.search || url.hash ||
-      !['/functions/v1/nyay-api', '/functions/v1/nyay-api/'].includes(url.pathname)) {
-    throw new Error('Use an explicit, confirmed isolated Supabase Edge URL. The protected project is blocked.')
+  const path = url.pathname.replace(/\/$/, '')
+  const productionCanary = project === productionProject && path === canaryPath &&
+    args['confirm-production-canary'] && !args['confirm-isolated-staging']
+  const isolatedStaging = project && project !== productionProject && path === stagingPath &&
+    args['confirm-isolated-staging'] && !args['confirm-production-canary']
+  if ((!productionCanary && !isolatedStaging) || url.protocol !== 'https:' ||
+      url.port || url.username || url.password || url.search || url.hash) {
+    throw new Error('Use a confirmed isolated staging URL or the explicitly approved private v3 canary. The live production function is blocked.')
   }
   const apikey = process.env.NYAY_V3_EVAL_PUBLISHABLE_KEY ?? ''
   const token = process.env.NYAY_V3_EVAL_USER_TOKEN ?? ''
@@ -91,23 +98,34 @@ function stageContext() {
         !(jwtClaims(apikey).role === 'anon' && jwtClaims(apikey).ref === project)) ||
       claims.role !== 'authenticated' || claims.is_anonymous === true || !uuid.test(claims.sub ?? '') ||
       claims.iss !== url.origin + '/auth/v1' || !Number.isFinite(claims.exp) || claims.exp * 1000 < Date.now() + 60_000) {
-    throw new Error('Use a publishable key and a non-anonymous synthetic-user token for this staging project.')
+    throw new Error('Use a publishable key and a non-anonymous synthetic-user token issued by the selected project.')
   }
-  const base = url.href.replace(/\/$/, '')
-  return async (path, { method = 'GET', body, accept = 'application/json', timeout = 155_000 } = {}) => {
-    const response = await fetch(base + path, {
+  if (productionCanary && claims.sub !== process.env.NYAY_V3_EVAL_SYNTHETIC_USER_ID) {
+    throw new Error('Set NYAY_V3_EVAL_SYNTHETIC_USER_ID to the allowlisted canary test account UUID and use its JWT.')
+  }
+  const base = url.origin + path
+  let canaryReceiptMissing = false
+  const fetchStage = async (pathname, { method = 'GET', body, accept = 'application/json', timeout = 155_000 } = {}) => {
+    if (canaryReceiptMissing) throw new Error('Canary verification was lost. No further requests are allowed.')
+    const response = await fetch(base + pathname, {
       method,
       signal: AbortSignal.timeout(timeout),
       redirect: 'error',
       headers: { apikey, Authorization: 'Bearer ' + token, Accept: accept, ...(body && { 'Content-Type': 'application/json' }) },
       ...(body && { body: JSON.stringify(body) }),
     })
+    if (productionCanary && response.headers.get('X-Nyay-V3-Canary') !== '1') {
+      canaryReceiptMissing = true
+      await response.body?.cancel()
+      throw new Error('Missing authenticated v3 canary receipt. Stopping further evaluation requests.')
+    }
     if (!response.ok) {
       await response.body?.cancel()
-      throw new Error(method + ' staging API status ' + response.status)
+      throw new Error(method + ' evaluation API status ' + response.status)
     }
     return response
   }
+  return { target: productionCanary ? 'private-production-canary' : 'isolated-staging', fetchStage }
 }
 
 function assess(item, result) {
@@ -291,10 +309,12 @@ async function main() {
     console.log([
       'Nyay Agent v3 golden evaluation',
       'Offline: node evals/nyay-agent-v3-eval.mjs --check-fixtures | --list | --fixtures',
-      'Hosted: --stage-url https://<staging-ref>.supabase.co/functions/v1/nyay-api --confirm-isolated-staging',
+      'Isolated staging: --stage-url https://<staging-ref>.supabase.co/functions/v1/nyay-api --confirm-isolated-staging',
+      'Private production canary: --stage-url https://' + productionProject + '.supabase.co' + canaryPath + ' --confirm-production-canary',
+      'Canary additionally requires NYAY_V3_EVAL_SYNTHETIC_USER_ID and an authenticated canary receipt before any writes.',
       '  --max-turns 67 --max-accounted-usd <approved-limit> --per-turn-reserve-usd <verified-server-cap>',
       '  --report <new-file.json> --answer-evidence <new-file.jsonl> --attachments-map <synthetic-doc-map.json> [--only <scenario-id> ...]',
-      'Optional --probe-reconnect adds one simple turn to the budget. It deliberately drops the stream and verifies the same execution resumes.' ,
+      'Optional --probe-reconnect adds one simple turn to the budget. It deliberately drops the stream and verifies the same execution resumes.',
       'Set NYAY_V3_EVAL_PUBLISHABLE_KEY and NYAY_V3_EVAL_USER_TOKEN in the environment.',
       'Confirm a server-side synthetic-account budget and turn reserve before running. Never use real user data or tokens.',
       'Prepare the six TXT files from --fixtures in separate chats with ordinary synthetic-user upload and consent.',
@@ -312,7 +332,7 @@ async function main() {
     return
   }
 
-  const fetchStage = stageContext()
+  const { target, fetchStage } = stageContext()
   const maxTurns = requirePositive('max-turns', true)
   const reserve = requirePositive('per-turn-reserve-usd')
   const maxUsd = requirePositive('max-accounted-usd')
@@ -322,6 +342,10 @@ async function main() {
   const plannedTurns = selected.reduce((sum, item) => sum + 1 + Number(Boolean(item.setup)), Number(Boolean(args['probe-reconnect'])))
   if (plannedTurns > maxTurns || plannedTurns * reserve > maxUsd + 1e-9 || !args.report || !args['answer-evidence'] || args.report === args['answer-evidence']) {
     throw new Error('Full selected run exceeds an explicit turn or reserve cap, or a distinct report and answer evidence file were not supplied')
+  }
+  if (target === 'private-production-canary') {
+    const health = await (await fetchStage('/api/health', { timeout: 15_000 })).json()
+    if (health.status !== 'ok') throw new Error('Authenticated canary health check did not report ok.')
   }
   const documents = args['attachments-map'] ? JSON.parse(await readFile(args['attachments-map'], 'utf8')) : {}
   for (const item of selected.filter(item => item.attachment)) {
@@ -334,7 +358,7 @@ async function main() {
     if (detail.messages?.length) throw new Error('Use an empty pre-seeded document conversation: ' + item.id)
   }
 
-  const report = { startedAt: new Date().toISOString(), plannedCases: selected.length, plannedTurns,
+  const report = { startedAt: new Date().toISOString(), target, plannedCases: selected.length, plannedTurns,
     limits: { maxTurns, maxAccountedUsd: maxUsd, perTurnReserveUsd: reserve },
     turnsStarted: 0, accountedUsd: 0, cases: [], reconnectProbe: null, stopReason: null, cleanupFailures: [] }
   await writeFile(args.report, JSON.stringify(report, null, 2) + '\n', { flag: 'wx', mode: 0o600 })
