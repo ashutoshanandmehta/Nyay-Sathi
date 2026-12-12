@@ -457,6 +457,32 @@ export function renumberCitations(bento: BentoReply, sources: GroundedNumberedSo
   }
 }
 
+const ASKS_LOCATION_RE = /\b(?:which|what)\s+(?:city|state|union\s+territory|district)\b|\bwhere\s+did\s+(?:this|it|the\s+incident)\s+happen|\bin\s+which\s+(?:city|state)\b|\bkis\s+(?:state|shehar|rajya)\b|\bkahan\s+hua\b|किस\s+(?:राज्य|शहर)|कौन\s+से\s+(?:राज्य|शहर)|कहाँ\s+हुआ/iu
+const ASKS_INCIDENT_DATE_RE = /\bwhen\s+did\s+(?:this|it|the\s+incident)\s+(?:happen|occur)|\bkab\s+hua\b|कब\s+हुआ/iu
+
+// The prompt marks answered facts as known, but the model can still ask for them again. Questions
+// (never statements) asking for a confirmed state or incident date are removed deterministically.
+export function dropAnsweredQuestions(bento: BentoReply, form: DynamicReplyForm | undefined,
+    known: {location: boolean; incidentDate: boolean}): {bento: BentoReply; form: DynamicReplyForm | undefined} {
+  const asksKnown = (text: string) => known.location && ASKS_LOCATION_RE.test(text) || known.incidentDate && ASKS_INCIDENT_DATE_RE.test(text)
+  if (!known.location && !known.incidentDate) return {bento, form}
+  const clean = (text: string | null) => text === null ? null
+    : text.split(/(?<=[.?!।])\s+/).filter(sentence => !(sentence.trim().endsWith('?') && asksKnown(sentence))).join(' ').trim()
+  const questions = bento.questions.filter(question => !asksKnown(question.label))
+  const formQuestions = form?.questions.filter(question => !asksKnown(question.label)) ?? []
+  return {
+    bento: {
+      ...bento,
+      summary: clean(bento.summary) || bento.summary,
+      caveat: clean(bento.caveat) || null,
+      ...(bento.callout ? {callout: {...bento.callout, body: clean(bento.callout.body) || bento.callout.body}} : {}),
+      questions,
+      questions_heading: questions.length ? bento.questions_heading : null,
+    },
+    form: form && formQuestions.length ? {...form, questions: formQuestions} : undefined,
+  }
+}
+
 function withheldBento(language: Language): BentoReply {
   return {
     layout: 'bento_guidance', status_badge: 'partial_answer', ...WITHHELD_REPLY[language],
@@ -2595,7 +2621,10 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         }
 
         ;({bento: finalBento, sources: finalSources} = renumberCitations(finalBento, finalSources))
-        const questionForm = tier1.questionForm
+        const answered = dropAnsweredQuestions(finalBento, tier1.questionForm,
+          {location: Boolean(ctx.jurisdiction && ctx.jurisdiction !== 'India'), incidentDate: Boolean(ctx.incidentDate)})
+        finalBento = answered.bento
+        const questionForm = answered.form
         const cleanThinking = nativeWebAllowed ? scrubPublicLegalQuery(thinkingSummary) : ''
         // Persist a cursor immediately before the atomic commit so the result
         // receives the same next sequence number on both live and replay paths.

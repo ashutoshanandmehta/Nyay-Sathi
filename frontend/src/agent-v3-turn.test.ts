@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   coerceRawToBentoReply,
   createAgentV3TurnHandler,
+  dropAnsweredQuestions,
   fitCaveat,
   renumberCitations,
   runTier1ProgrammaticAudit,
@@ -853,6 +854,21 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     expect(bento.summary).toBe('Call 112 [2](#cite-2) and keep papers [1](#cite-1).')
     expect(bento.steps[0].detail).toBe('See [2](#cite-2).')
     expect(sources.map(s => [s.passage_id, s.citation_number])).toEqual([['p3', 1], ['p7', 2]])
+  })
+
+  it('stops asking for a state the user already confirmed, and only then', () => {
+    // Caveat produced by the production model after the user answered "Biharsharif, Bihar".
+    const caveat = 'The release procedure depends on the actual allegation. What state and city did this happen in, and did police give a warning, issue a notice, or take anyone into custody?'
+    const bento = coerceRawToBentoReply({layout:'bento_guidance', headline:'Contact a lawyer', summary:'Ask which station holds them.', caveat})
+    const form = {id:'f', topic_id:'t', revision:1 as const, language:'en' as const, questions:[
+      {id:'incident_location', kind:'location' as const, label:'Which city and state did this happen in?', why_it_matters:'Local rules.'},
+      {id:'custody_started_at', kind:'short_text' as const, label:'What date and approximate time were they taken from the home?', why_it_matters:'Custody limits.'},
+    ]}
+    const confirmed = dropAnsweredQuestions(bento, form, {location:true, incidentDate:true})
+    expect(confirmed.bento.caveat).toBe('The release procedure depends on the actual allegation.')
+    expect(confirmed.bento.summary).toBe('Ask which station holds them.')
+    expect(confirmed.form?.questions.map(q => q.id)).toEqual(['custody_started_at'])
+    expect(dropAnsweredQuestions(bento, form, {location:false, incidentDate:false}).bento.caveat).toBe(caveat)
   })
 
   it('drops the model\'s own numbering from step titles', () => {
