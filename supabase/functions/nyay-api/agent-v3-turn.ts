@@ -355,6 +355,10 @@ function serializeSearchResult(sources: GroundedNumberedSource[]): string {
   })
 }
 
+// The database refused a paid-call reservation (budget exhausted or the turn lease was lost).
+// Nothing was sent to the provider.
+class ReservationUnavailableError extends Error {}
+
 async function searchPublicWeb(params: {
   send: SendModel
   recordCall: RecordModel
@@ -1671,7 +1675,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
     const reserveCall = async (stage: string, webLimit = 0) => {
       if (!deps.beginModelCall) return null
       const intent = await deps.beginModelCall(inv.executionId, inv.ownerId, leaseToken, stage, webLimit)
-      if (!intent) throw new Error('Turn lease or provider budget no longer available')
+      if (!intent) throw new ReservationUnavailableError('Turn lease or provider budget no longer available')
       return intent
     }
     const recordCall: RecordModel = async (intent, provider, webLimit, observed, ambiguous) => {
@@ -2320,12 +2324,16 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
                 if (!nativeWebAllowed && !usedScopedWebSearch && publicTopic) {
                   usedScopedWebSearch = true
                   const before = numberedSources.length
-                  // A slow scoped search leaves the answer to library sources; its reserve stays held.
+                  // A slow or unaffordable scoped search leaves the answer to library sources. A timed-out
+                  // call keeps its reserve held; a refused reservation sent nothing. A lost lease still
+                  // fails at the next reservation or at commit.
                   const ran = await searchPublicWeb({
                     send, recordCall, runtime, query:publicTopic, sources:numberedSources,
                   }).catch(error => {
-                    if (runDeadline.aborted || !(error instanceof Error && error.name === 'TimeoutError')) throw error
-                    console.warn(JSON.stringify({type:'nyay.agent_v3.scoped_search_timeout', execution_id:inv.executionId}))
+                    const timedOut = error instanceof Error && error.name === 'TimeoutError' && !runDeadline.aborted
+                    if (!timedOut && !(error instanceof ReservationUnavailableError)) throw error
+                    console.warn(JSON.stringify({type:'nyay.agent_v3.scoped_search_skipped', execution_id:inv.executionId,
+                      reason:timedOut ? 'timeout' : 'reservation'}))
                     return false
                   })
                   usedWebSearch ||= ran

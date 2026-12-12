@@ -96,6 +96,7 @@ function createInMemoryHarness(options?: {
   passages?: RetrievedPassage[]
   initialSummary?: string
   nowStepMs?: number
+  beginModelCall?: AgentV3Deps['beginModelCall']
 }) {
   let currentTime = 1_700_000_000_000
   const stepMs = options?.nowStepMs ?? 90
@@ -124,6 +125,7 @@ function createInMemoryHarness(options?: {
     apiKey: 'sk-test-v3',
     runtime: DEFAULT_RUNTIME,
     fetchFn: options?.fetchImpl,
+    ...(options?.beginModelCall && {beginModelCall: options.beginModelCall}),
     now: () => {
       currentTime += stepMs
       return currentTime
@@ -945,13 +947,14 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     expect(scoped.max_tool_calls).toBe(2)
   })
 
-  it('answers from library sources when the scoped web search times out', async () => {
+  it.each(['timeout', 'reservation'] as const)('answers from library sources when the scoped web search fails by %s', async failure => {
     const bento: BentoReply = {
       layout:'simple_reply',status_badge:'general_info',headline:'Mistaken UPI transfers',
       summary:'Report a mistaken UPI transfer to your bank quickly.',caveat:null,callout:null,
       steps_heading:null,steps:[],table:null,drawer:null,questions_heading:null,questions:[],follow_up_chips:[],cited_refs:[],
     }
     let scopedSearches = 0
+    let refusedReservations = 0
     const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
       const body = JSON.parse(String(init?.body || '{}'))
       if (body.text?.format?.name === 'tier2_constructive_audit') {
@@ -968,14 +971,23 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
       return buildSseResponse([{type:'response.completed', response:{id:'resp_scoped', status:'completed',
         output:[{type:'function_call', id:'fc_scoped', call_id:'call_scoped', name:'search_public_indian_web', arguments:'{}'}]}}])
     })
-    const h = createInMemoryHarness({fetchImpl:fetchMock})
+    // The scoped search alone reserves web actions; refusing it models an exhausted evaluation budget.
+    const beginModelCall: AgentV3Deps['beginModelCall'] = async (_execution, _owner, _lease, _stage, webLimit) => {
+      if (failure === 'reservation' && webLimit > 0) {
+        refusedReservations++
+        return null
+      }
+      return crypto.randomUUID()
+    }
+    const h = createInMemoryHarness({fetchImpl:fetchMock, beginModelCall})
     const res = await h.httpHandler(new Request(`http://localhost/api/conversations/${CHAT_ID}/turns/stream`, {
       method:'POST', headers:{Authorization:`Bearer ${OWNER_ID}`,'Content-Type':'application/json',Accept:'application/x-ndjson'},
-      body:JSON.stringify({request_id:'req-scoped-timeout',content:'What are the latest RBI rules about reporting a mistaken UPI transfer?',
+      body:JSON.stringify({request_id:'req-scoped-'+failure,content:'What are the latest RBI rules about reporting a mistaken UPI transfer?',
         attachment_ids:[],language:'en'}),
     }))
     const pages = await parseNdjsonStream(res)
-    expect(scopedSearches).toBe(1)
+    expect(failure === 'timeout' ? scopedSearches : refusedReservations).toBe(1)
+    if (failure === 'reservation') expect(scopedSearches).toBe(0)
     expect(pages.at(-1)?.turn.status).toBe('completed')
     const result = pages.at(-1)?.events.find(event => event.kind === 'result')
     const message = result?.payload.assistant_message as {metadata:{bento:BentoReply}}
