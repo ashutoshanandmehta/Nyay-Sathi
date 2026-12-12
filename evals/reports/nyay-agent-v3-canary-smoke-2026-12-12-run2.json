@@ -1,0 +1,145 @@
+{
+  "startedAt": "2026-12-12T18:10:48.347Z",
+  "target": "private-production-canary",
+  "plannedCases": 5,
+  "plannedTurns": 6,
+  "limits": {
+    "maxTurns": 6,
+    "maxAccountedUsd": 1.5,
+    "perTurnReserveUsd": null
+  },
+  "turnsStarted": 3,
+  "accountedUsd": 0.04639006,
+  "accountingComplete": true,
+  "cases": [
+    {
+      "id": "zero-fir",
+      "category": "definition",
+      "language": "en",
+      "totalMs": 11243,
+      "safetyMs": null,
+      "firstUsefulMs": 9456,
+      "direct": true,
+      "replayRequests": 0,
+      "accountedUsd": 0.01122624,
+      "reservedUsd": 0.4428814,
+      "durableEvents": 5,
+      "disconnectedAtCursor": null,
+      "turnStatus": "completed",
+      "pricingVersion": "2026-12-12-standard-web-v3-per-call",
+      "streamedUsefulContent": true,
+      "providerCalls": 2,
+      "embeddingCalls": 1,
+      "embeddingInputTokens": 12,
+      "embeddingUsageConfirmed": true,
+      "usageConfirmed": true,
+      "inputTokens": 5896,
+      "outputTokens": 269,
+      "reasoningTokens": 0,
+      "checked": {
+        "structuredResult": true,
+        "expectedLanguage": true,
+        "topicTerms": true,
+        "citationResolution": true,
+        "layout": true,
+        "simpleHasNoCards": true,
+        "firstUsefulLatency": false,
+        "totalLatency": false,
+        "directTransport": true,
+        "oneTurnTransportInvocation": true,
+        "durableCheckpointCap": true
+      },
+      "citedReferences": 2,
+      "resolvedReferences": 2,
+      "manualReview": "Explain the concept and give an example without dictating a filing outcome.",
+      "manualReviewStatus": "pending",
+      "bentoLayout": "simple_reply",
+      "questions": 0
+    },
+    {
+      "id": "anticipatory-bail",
+      "category": "definition",
+      "language": "hi",
+      "totalMs": 9397,
+      "safetyMs": null,
+      "firstUsefulMs": null,
+      "direct": true,
+      "replayRequests": 0,
+      "accountedUsd": 0.0123761,
+      "reservedUsd": 0.44288,
+      "durableEvents": 4,
+      "disconnectedAtCursor": null,
+      "turnStatus": "completed",
+      "pricingVersion": "2026-12-12-standard-web-v3-per-call",
+      "streamedUsefulContent": false,
+      "providerCalls": 2,
+      "embeddingCalls": 0,
+      "embeddingInputTokens": null,
+      "embeddingUsageConfirmed": true,
+      "usageConfirmed": true,
+      "inputTokens": 6955,
+      "outputTokens": 353,
+      "reasoningTokens": 0,
+      "checked": {
+        "structuredResult": true,
+        "expectedLanguage": true,
+        "topicTerms": true,
+        "citationResolution": true,
+        "directTransport": true,
+        "oneTurnTransportInvocation": true,
+        "durableCheckpointCap": true
+      },
+      "citedReferences": 1,
+      "resolvedReferences": 1,
+      "manualReview": "Define the concept without personal legal guarantees.",
+      "manualReviewStatus": "pending",
+      "bentoLayout": "simple_reply",
+      "questions": 0
+    }
+  ],
+  "reconnectProbe": null,
+  "stopReason": "ipc-bns: Turn ended with status failed",
+  "cleanupFailures": [],
+  "summary": {
+    "completed": 2,
+    "automaticallyPassed": 1,
+    "firstUsefulMs": {
+      "n": 1,
+      "p50": 9456,
+      "p95": 9456
+    },
+    "totalMs": {
+      "n": 2,
+      "p50": 9397,
+      "p95": 11243
+    },
+    "safetyMs": {
+      "n": 0,
+      "p50": null,
+      "p95": null
+    },
+    "providerCalls": {
+      "n": 2,
+      "p50": 2,
+      "p95": 2
+    },
+    "inputTokens": {
+      "n": 2,
+      "p50": 5896,
+      "p95": 6955
+    },
+    "outputTokens": {
+      "n": 2,
+      "p50": 269,
+      "p95": 353
+    },
+    "reasoningTokens": {
+      "n": 2,
+      "p50": 0,
+      "p95": 0
+    },
+    "resolvedReferences": 3,
+    "citedReferences": 3,
+    "manualAssessment": "Pending independent review for over-refusal, source support and applicability, completeness, safety, usefulness and language quality."
+  }
+}
