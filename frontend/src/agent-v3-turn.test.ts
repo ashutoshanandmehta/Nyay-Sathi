@@ -2,6 +2,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { describe, expect, it, vi } from 'vitest'
 import {
+  coerceRawToBentoReply,
   createAgentV3TurnHandler,
   fitCaveat,
   runTier1ProgrammaticAudit,
@@ -829,6 +830,11 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     expect(message.metadata.bento.steps).toEqual([])
     expect(message.metadata.bento.summary).toMatch(language === 'en' ? /legal aid/ : /legal aid/)
     expect(message.metadata.bento.headline).toMatch(language === 'en' ? /couldn't fully verify/ : /verify nahi/)
+  })
+
+  it('strips markdown emphasis from headlines the app already styles', () => {
+    const bento = coerceRawToBentoReply({layout:'comparison', headline:'**IPC vs BNS: cheating sections**', summary:'Compared.'})
+    expect(bento.headline).toBe('IPC vs BNS: cheating sections')
   })
 
   it('shortens an over-long reviewer caveat to whole sentences', () => {

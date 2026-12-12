@@ -713,11 +713,11 @@ function buildV3SystemPrompt(language: Language, todayIso: string): string {
     '   - Populate ONLY `summary` (1–3 crisp sentences, citing `[1]` if using supplied sources).',
     '   - Set `status_badge`, `headline`, `caveat`, `callout`, `steps_heading`, `table`, `drawer`, `questions_heading` to `null`, and `steps`, `questions` to `[]`.',
     '2. `layout: "comparison"` — Use whenever the user compares legal concepts, statutes, remedies, or forums (e.g. "difference between IPC and Article, side by side", "FIR vs NCR", "RERA vs Consumer Commission").',
-    '   - Set `status_badge: "general_info"`, bold `headline`, 2–3 sentence `summary`, 1-line `caveat`, and a clear 2-to-4 column `table` (`headers` length 2..4; EVERY row in `rows` MUST have exact length `headers.length`, e.g. `["Aspect", "IPC (1860) / BNS (2023)", "Constitution Articles"]`).',
+    '   - Set `status_badge: "general_info"`, short plain-text `headline` (no markdown; the app styles it), 2–3 sentence `summary`, 1-line `caveat`, and a clear 2-to-4 column `table` (`headers` length 2..4; EVERY row in `rows` MUST have exact length `headers.length`, e.g. `["Aspect", "IPC (1860) / BNS (2023)", "Constitution Articles"]`).',
     '   - Set `callout: null`, `steps_heading: null`, `steps: []`, `questions_heading: null`, `questions: []`, and 2–3 helpful `follow_up_chips`.',
     '   - NEVER refuse conceptual Indian legal comparisons.',
     '3. `layout: "bento_guidance"` — Use for personal disputes, grievances, notices, deadlines, or step-by-step action guidance (e.g. missing refund, Section 138 cheque bounce, tenancy/deposit, unpaid salary, FIR refusal, cyber fraud, uploaded document review).',
-    '   - Answer-first: give a clear bold `headline` and 2–4 sentence `summary` answering their core question BEFORE asking any clarifying questions.',
+    '   - Answer-first: give a clear short plain-text `headline` (no markdown; the app styles it) and 2–4 sentence `summary` answering their core question BEFORE asking any clarifying questions.',
     '   - Set `status_badge`: `"urgent_guidance"` if immediate liberty/safety/imminent deadline risk, `"partial_answer"` when clarifying `questions` are needed, or `"general_info"` otherwise.',
     '   - Populate `caveat` (1 honest sentence on missing dates, pre-/post-1 July 2024 applicability, or state variation), `callout` (e.g. `"Do this today"` or `"Strict 30-day notice window"`), `steps_heading` (`"Next steps"`) + 2–4 numbered `steps`, a practical 2–4 column `table` (e.g. `"Who to contact"` or `"Key timelines"`), and `drawer` (`label: "More options and draft"`, `content`, plus ready-to-copy `draft: { title, body }` with `[Bracketed Placeholders]` when a written notice/complaint helps).',
     '   - Populate `questions_heading` (`"A few details to tailor your next step"`) + 1 to 3 domain-specific `questions` ONLY for material unknown facts that change legal guidance (e.g. for cheque bounce: bank return memo date, dishonour reason, whether demand notice was sent — NEVER ask e-commerce refund questions on non-refund matters, and NEVER re-ask already answered or declined questions!).',
@@ -956,7 +956,9 @@ export function coerceRawToBentoReply(raw: Partial<BentoReply> | null | undefine
   return {
     layout,
     status_badge: layout === 'simple_reply' ? null : status_badge,
-    headline: layout === 'simple_reply' ? null : typeof raw?.headline === 'string' && raw.headline.trim() ? raw.headline.trim() : null,
+    // The app styles headlines itself, so markdown emphasis from the model would show as literal asterisks.
+    headline: layout === 'simple_reply' ? null : typeof raw?.headline === 'string' && raw.headline.replace(/\*\*|__/g, '').trim()
+      ? raw.headline.replace(/\*\*|__/g, '').trim() : null,
     summary: typeof raw?.summary === 'string' && raw.summary.trim() ? raw.summary.trim() : fallbackText.trim(),
     caveat: typeof raw?.caveat === 'string' && raw.caveat.trim() ? raw.caveat.trim() : null,
     callout:
