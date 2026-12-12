@@ -751,6 +751,39 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     )
   })
 
+  it.each(['en', 'hinglish'] as const)('holds back an answer the reviewer withholds, in %s, instead of failing', async language => {
+    // Verdict observed from the production reviewer on the refund dispute.
+    const bento: BentoReply = {
+      layout:'bento_guidance',status_badge:'general_info',headline:'Get your refund',
+      summary:'Unverified refund deadline claim',caveat:null,callout:null,
+      steps_heading:'Next steps',steps:[{title:'File in 7 days',detail:'Unverified filing window.'}],
+      table:null,drawer:null,questions_heading:null,questions:[],follow_up_chips:[],cited_refs:[],
+    }
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'))
+      if (body.text?.format?.name === 'tier2_constructive_audit') {
+        return structuredReply({action:'revise',section:'summary',replacement_json:null,caveat_addition:null})
+      }
+      if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
+      return buildSseResponse(chunkBentoIntoSseEvents(bento))
+    })
+    const h = createInMemoryHarness({fetchImpl:fetchMock})
+    const res = await h.httpHandler(new Request(`http://localhost/api/conversations/${CHAT_ID}/turns/stream`, {
+      method:'POST', headers:{Authorization:`Bearer ${OWNER_ID}`,'Content-Type':'application/json',Accept:'application/x-ndjson'},
+      body:JSON.stringify({request_id:'req-withhold-'+language,content:'A legal notice arrived yesterday. What does it mean?',
+        attachment_ids:[],language}),
+    }))
+    const pages = await parseNdjsonStream(res)
+    expect(pages.at(-1)?.turn.status).toBe('completed')
+    expect(JSON.stringify(pages)).not.toContain('Unverified')
+    const result = pages.at(-1)?.events.find(event => event.kind === 'result')
+    const message = result?.payload.assistant_message as {metadata:{bento:BentoReply}}
+    expect(message.metadata.bento.status_badge).toBe('partial_answer')
+    expect(message.metadata.bento.steps).toEqual([])
+    expect(message.metadata.bento.summary).toMatch(language === 'en' ? /legal aid/ : /legal aid/)
+    expect(message.metadata.bento.headline).toMatch(language === 'en' ? /couldn't fully verify/ : /verify nahi/)
+  })
+
   it('shortens an over-long reviewer caveat to whole sentences', () => {
     const first = 'Refund timelines depend on the seller policy and the payment method used for the order.'
     const long = `${first} ${'x'.repeat(250)} trailing words`

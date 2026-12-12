@@ -393,6 +393,32 @@ type Tier2Result =
   | { action: 'pass' }
   | { action: 'annotate'; caveat: string }
   | { action: 'revise'; section: RevisableSection; replacement: unknown; caveat: string | null }
+  | { action: 'withhold' }
+
+// What the user sees when the independent review finds more than one unsafe section: an honest
+// hold-back that points to free legal aid, never the unverified steps.
+const WITHHELD_REPLY: Record<Language, {headline: string; summary: string}> = {
+  en: {
+    headline: "I couldn't fully verify this answer",
+    summary: 'An independent check could not confirm every part of my answer against official sources, so I have held it back rather than risk misleading you. Please consult a lawyer or your District Legal Services Authority (free legal aid), or ask me a narrower question.',
+  },
+  hi: {
+    headline: 'मैं इस उत्तर की पूरी पुष्टि नहीं कर सका',
+    summary: 'एक स्वतंत्र जाँच मेरे उत्तर के हर हिस्से की आधिकारिक स्रोतों से पुष्टि नहीं कर सकी, इसलिए गलत जानकारी के जोखिम से बचने के लिए मैंने उसे रोक लिया है। कृपया किसी वकील या अपने ज़िला विधिक सेवा प्राधिकरण (मुफ़्त कानूनी सहायता) से सलाह लें, या मुझसे कोई छोटा, सीधा सवाल पूछें।',
+  },
+  hinglish: {
+    headline: 'Main is jawab ko poori tarah verify nahi kar paaya',
+    summary: 'Ek independent check mere jawab ke har hisse ko official sources se confirm nahi kar paaya, isliye galat jaankari ke risk se bachne ke liye maine use rok liya hai. Kisi vakil ya apne District Legal Services Authority (free legal aid) se salah lein, ya mujhse ek chhota, seedha sawal poochein.',
+  },
+}
+
+function withheldBento(language: Language): BentoReply {
+  return {
+    layout: 'bento_guidance', status_badge: 'partial_answer', ...WITHHELD_REPLY[language],
+    caveat: null, callout: null, steps_heading: null, steps: [], table: null, drawer: null,
+    questions_heading: null, questions: [], follow_up_chips: [], cited_refs: [],
+  }
+}
 
 const TIER2_AUDIT_SCHEMA = {
   type: 'json_schema',
@@ -1361,6 +1387,8 @@ async function runTier2ConstructiveAudit(params: {
         : replacement === null || typeof replacement === 'object' && !Array.isArray(replacement)
     if (validShape) return {action:'revise', section, replacement, caveat:caveat || null}
   }
+  // The prompt's signal that more than one section is unsafe.
+  if (payload.action === 'revise' && section === 'summary' && payload.replacement_json == null) return {action:'withhold'}
   const replacementKind = payload.replacement_json === null ? 'null' : typeof payload.replacement_json
   throw new Error(`Independent legal review did not yield a safe decision (action=${String(payload.action).slice(0, 12)} section=${section ?? 'none'} replacement=${replacementKind} caveat_chars=${caveat.length})`)
 }
@@ -2450,7 +2478,12 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
           })
           timing.review_ms = now() - reviewStartMs
 
-          if (tier2.action !== 'pass') {
+          if (tier2.action === 'withhold') {
+            tier1 = audit(withheldBento(inv.input.language))
+            finalSources = tier1.sources
+            finalBento = tier1.bento
+            tier2Annotated = true
+          } else if (tier2.action !== 'pass') {
             const revisedBento = tier2.action === 'revise'
               ? coerceRawToBentoReply({...coercedBento, [tier2.section]: tier2.replacement})
               : coercedBento
