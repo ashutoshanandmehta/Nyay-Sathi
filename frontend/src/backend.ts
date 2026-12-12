@@ -7,7 +7,7 @@ export interface BackendConfig {
 }
 
 export function backendConfig(): BackendConfig {
-  const mode = import.meta.env.VITE_BACKEND || 'legacy'
+  const mode = String(import.meta.env.VITE_BACKEND || 'legacy')
   if (mode !== 'legacy' && mode !== 'supabase') throw new Error('Unsupported VITE_BACKEND setting.')
   if (mode === 'legacy') {
     return { mode }
@@ -30,8 +30,13 @@ export function backendConfig(): BackendConfig {
   const functionRegion=String(import.meta.env.VITE_SUPABASE_FUNCTION_REGION||'').trim()
   if(functionRegion&&!['ap-northeast-1','ap-northeast-2','ap-south-1','ap-southeast-1','ap-southeast-2','ca-central-1','us-east-1','us-west-1','us-west-2','eu-central-1','eu-central-2','eu-west-1','eu-west-2','eu-west-3','sa-east-1'].includes(functionRegion))throw new Error('Unsupported function region.')
   const functionName = String(import.meta.env.VITE_SUPABASE_FUNCTION_NAME || '')
-  if (functionName && functionName !== 'nyay-api-v3-canary') throw new Error('Unsupported Nyay canary function.')
-  return { mode, url, key,...(functionRegion?{functionRegion}:{}), ...(functionName ? { functionName } : {}) }
+  const config: BackendConfig = { mode, url, key }
+  if (functionRegion) config.functionRegion = functionRegion
+  if (functionName) {
+    if (functionName !== 'nyay-api-v3-canary') throw new Error('Unsupported Nyay canary function.')
+    config.functionName = functionName
+  }
+  return config
 }
 
 // Only same-origin application requests are translated. Provider URLs and links

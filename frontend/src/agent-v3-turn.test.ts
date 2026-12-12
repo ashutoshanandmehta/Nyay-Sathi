@@ -171,7 +171,7 @@ function createInMemoryHarness(options?: {
       })
       return nextSeq
     }),
-    commitTurn: vi.fn(async params => {
+    commitTurn: vi.fn<AgentV3Deps['commitTurn']>(async params => {
       const maxExisting = dbEvents.at(-1)?.seq || 0
       const resultSeq = maxExisting + 1
       const assistantMessage = {
@@ -182,7 +182,7 @@ function createInMemoryHarness(options?: {
         content: params.assistantContent,
         metadata: params.assistantMetadata,
       }
-      committedResult = {
+      const result = {
         ...params.result,
         assistant_message: assistantMessage,
         case_version: params.expectedCaseVersion,
@@ -196,10 +196,11 @@ function createInMemoryHarness(options?: {
         kind: 'result',
         request_id: dbEvents[0].request_id,
         execution_id: params.executionId,
-        payload: committedResult,
+        payload: result,
       })
+      committedResult = result
       turnStatus = 'completed'
-      return committedResult
+      return result
     }),
     failTurn: vi.fn(async ({ executionId, seq, error }) => {
       turnStatus = 'failed'

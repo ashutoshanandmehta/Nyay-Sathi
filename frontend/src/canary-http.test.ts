@@ -30,10 +30,14 @@ describe('private v3 canary gateway', () => {
   })
 
   it('preserves the body and signal for an admitted stream request and excludes internal routes', async () => {
+    const controller = new AbortController()
+    let forwardedSignal: AbortSignal | undefined
     const serve = vi.fn(async (request: Request) => {
       expect(new URL(request.url).pathname).toBe('/api/conversations/case/turns/stream')
       expect(new URL(request.url).search).toBe('?after_seq=2')
+      expect(request.headers.get('Authorization')).toBe('Bearer test-token')
       expect(await request.json()).toEqual({ message: 'test' })
+      forwardedSignal = request.signal
       return new Response('{"ok":true}\n', { headers: { 'Content-Type': 'application/x-ndjson' } })
     })
     const handle = createCanaryHandler(readCanaryOwners(id), vi.fn().mockResolvedValue({ id }), serve)
@@ -44,10 +48,13 @@ describe('private v3 canary gateway', () => {
       method: 'POST',
       headers,
       body: JSON.stringify({ message: 'test' }),
+      signal: controller.signal,
     }))
     expect(response.headers.get('Content-Type')).toBe('application/x-ndjson')
     expect(await response.text()).toBe('{"ok":true}\n')
     expect(serve).toHaveBeenCalledOnce()
+    controller.abort()
+    expect(forwardedSignal?.aborted).toBe(true)
     expect(readCanaryOwners('').size).toBe(0)
     expect(readCanaryOwners(id + ',invalid').size).toBe(0)
   })

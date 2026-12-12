@@ -19,19 +19,27 @@ export function createCanaryHandler(
     const path = url.pathname.replace(CANARY_PREFIX, '')
     if (!path.startsWith('/api/')) return new Response(null, { status: 404 })
 
-    // Reuse the normal Edge application paths and CORS for this deployment.
-    url.pathname = path
-    const normalized = new Request(url, request)
-    if (request.method === 'OPTIONS') return serve(normalized)
-
-    const token = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1] ?? null
-    if (!token) return Response.json({ detail: 'Authentication required' }, { status: 401 })
-    const owner = await authenticate(token)
-    if (!owner || owner.is_anonymous || !ownerIds.has(owner.id.toLowerCase())) {
-      return Response.json({ detail: 'Canary access is restricted' }, { status: 403 })
+    if (request.method !== 'OPTIONS') {
+      const token = request.headers.get('Authorization')?.match(/^Bearer (\S+)$/i)?.[1] ?? null
+      if (!token) return Response.json({ detail: 'Authentication required' }, { status: 401 })
+      const owner = await authenticate(token)
+      if (!owner || owner.is_anonymous || !ownerIds.has(owner.id.toLowerCase())) {
+        return Response.json({ detail: 'Canary access is restricted' }, { status: 403 })
+      }
     }
 
-    const response = await serve(normalized)
+    // Rewrite the path while carrying the original stream and cancellation signal.
+    url.pathname = path
+    const init: RequestInit & { duplex: 'half' } = {
+      method: request.method,
+      headers: request.headers,
+      body: request.body,
+      signal: request.signal,
+      duplex: 'half',
+    }
+    const response = await serve(new Request(url, init))
+    if (request.method === 'OPTIONS') return response
+
     const headers = new Headers(response.headers)
     headers.set('X-Nyay-V3-Canary', '1')
     headers.set('Cache-Control', 'no-store')
