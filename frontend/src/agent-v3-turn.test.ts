@@ -5,6 +5,7 @@ import {
   coerceRawToBentoReply,
   createAgentV3TurnHandler,
   fitCaveat,
+  renumberCitations,
   runTier1ProgrammaticAudit,
   v3WebUsage,
   type AgentV3Deps,
@@ -796,7 +797,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
   ])('holds back instead of failing on an unusable review %#', async verdict => {
     const bento = await reviewTurn(verdict)
     expect(bento.headline).toMatch(/couldn't fully verify/)
-    expect(bento.steps).toEqual([])
+    expect(bento.steps.map(step => step.detail).join(' ')).toContain('112')
   })
 
   it.each(['en', 'hinglish'] as const)('holds back an answer the reviewer withholds, in %s, instead of failing', async language => {
@@ -827,9 +828,28 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     const result = pages.at(-1)?.events.find(event => event.kind === 'result')
     const message = result?.payload.assistant_message as {metadata:{bento:BentoReply}}
     expect(message.metadata.bento.status_badge).toBe('partial_answer')
-    expect(message.metadata.bento.steps).toEqual([])
+    expect(message.metadata.bento.steps).toHaveLength(3)
+    expect(JSON.stringify(message.metadata.bento.steps)).not.toContain('Unverified')
     expect(message.metadata.bento.summary).toMatch(language === 'en' ? /legal aid/ : /legal aid/)
     expect(message.metadata.bento.headline).toMatch(language === 'en' ? /couldn't fully verify/ : /verify nahi/)
+  })
+
+  it('renumbers the cited sources 1..n so a retrieval number never sits beside a phone number', () => {
+    const source = (citation_number: number) => ({citation_number, passage_id:`p${citation_number}`, source_id:'s', title:'t',
+      locator:'l', text:'x', canonical_url:'https://example.gov.in', retrieved_at:'2026-12-01', limitations:'', origin:'official_pack' as const,
+      source_type:'indian_official' as const, verification_status:'verified_official_source' as const})
+    const {bento, sources} = renumberCitations(coerceRawToBentoReply({layout:'bento_guidance', headline:'Help',
+      summary:'Call 112 [7](#cite-7) and keep papers [3](#cite-3).', steps:[{title:'Ask', detail:'See [7](#cite-7) [1](#cite-1).'}]}),
+      [source(3), source(7)])
+    expect(bento.summary).toBe('Call 112 [2](#cite-2) and keep papers [1](#cite-1).')
+    expect(bento.steps[0].detail).toBe('See [2](#cite-2).')
+    expect(sources.map(s => [s.passage_id, s.citation_number])).toEqual([['p3', 1], ['p7', 2]])
+  })
+
+  it('drops the model\'s own numbering from step titles', () => {
+    const bento = coerceRawToBentoReply({layout:'bento_guidance', headline:'Next', summary:'Do this.',
+      steps:[{title:'1. Find out what action they are taking', detail:'Ask.'}, {title:'2) Keep a record', detail:'Note.'}]})
+    expect(bento.steps.map(step => step.title)).toEqual(['Find out what action they are taking', 'Keep a record'])
   })
 
   it('strips markdown emphasis from headlines the app already styles', () => {
@@ -957,6 +977,38 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
 
   it('keeps search tools for questions about recent changes', async () => {
     expect(await firstRoundToolChoice('What are the latest rules for Zero FIR?')).toBe('auto')
+  })
+
+  it.each([2, 3])('completes the turn when the scoped search reports %i web actions', async actions => {
+    const bento: BentoReply = {
+      layout:'simple_reply',status_badge:'general_info',headline:'Mistaken UPI transfers',
+      summary:'Report a mistaken UPI transfer to your bank quickly.',caveat:null,callout:null,
+      steps_heading:null,steps:[],table:null,drawer:null,questions_heading:null,questions:[],follow_up_chips:[],cited_refs:[],
+    }
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'))
+      if (body.text?.format?.name === 'tier2_constructive_audit') return structuredReply({action:'pass',caveat_addition:null,revisions:[]})
+      if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
+      if (body.tool_choice?.type === 'web_search') {
+        return Response.json({id:'resp_scoped_search', status:'completed', output:[
+          ...Array.from({length:actions}, (_, i) => ({type:'web_search_call', id:`ws_${i}`, status:'completed',
+            action:i === 0 ? {type:'search', query:'mistaken UPI transfer', sources:[{url:'https://www.rbi.org.in/upi', title:'RBI'}]}
+              : {type:'open_page', url:'https://www.rbi.org.in/upi'}})),
+          {type:'message', role:'assistant', content:[{type:'output_text', text:'RBI'}]},
+        ], usage:{input_tokens:900, output_tokens:20, total_tokens:920}})
+      }
+      if (body.input.some((item: {type?: string}) => item.type === 'function_call_output')) return buildSseResponse(chunkBentoIntoSseEvents(bento))
+      return buildSseResponse([{type:'response.completed', response:{id:'resp_scoped', status:'completed',
+        output:[{type:'function_call', id:'fc_scoped', call_id:'call_scoped', name:'search_public_indian_web', arguments:'{}'}]}}])
+    })
+    const h = createInMemoryHarness({fetchImpl:fetchMock})
+    const res = await h.httpHandler(new Request(`http://localhost/api/conversations/${CHAT_ID}/turns/stream`, {
+      method:'POST', headers:{Authorization:`Bearer ${OWNER_ID}`,'Content-Type':'application/json',Accept:'application/x-ndjson'},
+      body:JSON.stringify({request_id:'req-web-actions-'+actions,content:'What are the latest RBI rules about reporting a mistaken UPI transfer?',
+        attachment_ids:[],language:'en'}),
+    }))
+    const pages = await parseNdjsonStream(res)
+    expect(pages.at(-1)?.turn.status).toBe('completed')
   })
 
   it('reserves room for a search followed by opening one page', async () => {

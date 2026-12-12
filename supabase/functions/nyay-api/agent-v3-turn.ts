@@ -358,6 +358,8 @@ function serializeSearchResult(sources: GroundedNumberedSource[]): string {
 // The database refused a paid-call reservation (budget exhausted or the turn lease was lost).
 // Nothing was sent to the provider.
 class ReservationUnavailableError extends Error {}
+// The provider ran more web actions than reserved. The usage is already recorded and charged.
+class WebLimitExceededError extends Error {}
 
 async function searchPublicWeb(params: {
   send: SendModel
@@ -401,25 +403,64 @@ type Tier2Result =
 
 // What the user sees when the independent review finds more than one unsafe section: an honest
 // hold-back that points to free legal aid, never the unverified steps.
-const WITHHELD_REPLY: Record<Language, {headline: string; summary: string}> = {
+const WITHHELD_REPLY: Record<Language, {headline: string; summary: string; steps_heading: string; steps: BentoReply['steps']}> = {
   en: {
     headline: "I couldn't fully verify this answer",
     summary: 'An independent check could not confirm every part of my answer against official sources, so I have held it back rather than risk misleading you. Please consult a lawyer or your District Legal Services Authority (free legal aid), or ask me a narrower question.',
+    steps_heading: 'What you can do now',
+    steps: [
+      {title: 'Get legal help', detail: 'Contact a local lawyer, or your District Legal Services Authority for free legal aid.'},
+      {title: 'Keep a record', detail: 'Keep any papers you were given and note the time, place and what was said.'},
+      {title: 'In an emergency', detail: 'If anyone is in immediate danger or needs urgent medical help, call 112.'},
+    ],
   },
   hi: {
     headline: 'मैं इस उत्तर की पूरी पुष्टि नहीं कर सका',
     summary: 'एक स्वतंत्र जाँच मेरे उत्तर के हर हिस्से की आधिकारिक स्रोतों से पुष्टि नहीं कर सकी, इसलिए गलत जानकारी के जोखिम से बचने के लिए मैंने उसे रोक लिया है। कृपया किसी वकील या अपने ज़िला विधिक सेवा प्राधिकरण (मुफ़्त कानूनी सहायता) से सलाह लें, या मुझसे कोई छोटा, सीधा सवाल पूछें।',
+    steps_heading: 'अभी आप क्या कर सकते हैं',
+    steps: [
+      {title: 'कानूनी मदद लें', detail: 'किसी स्थानीय वकील से, या मुफ़्त कानूनी सहायता के लिए अपने ज़िला विधिक सेवा प्राधिकरण से संपर्क करें।'},
+      {title: 'रिकॉर्ड रखें', detail: 'आपको मिले सभी कागज़ संभालकर रखें और समय, जगह और कही गई बातें लिख लें।'},
+      {title: 'आपात स्थिति में', detail: 'अगर किसी की जान को तुरंत खतरा है या तुरंत इलाज चाहिए, तो 112 पर कॉल करें।'},
+    ],
   },
   hinglish: {
     headline: 'Main is jawab ko poori tarah verify nahi kar paaya',
     summary: 'Ek independent check mere jawab ke har hisse ko official sources se confirm nahi kar paaya, isliye galat jaankari ke risk se bachne ke liye maine use rok liya hai. Kisi vakil ya apne District Legal Services Authority (free legal aid) se salah lein, ya mujhse ek chhota, seedha sawal poochein.',
+    steps_heading: 'Abhi aap kya kar sakte hain',
+    steps: [
+      {title: 'Legal madad lein', detail: 'Kisi local vakil se, ya free legal aid ke liye apne District Legal Services Authority se sampark karein.'},
+      {title: 'Record rakhein', detail: 'Jo bhi kaagaz mile hain unhe sambhal kar rakhein aur samay, jagah aur kahi gayi baatein likh lein.'},
+      {title: 'Emergency mein', detail: 'Agar kisi ki jaan ko turant khatra hai ya turant ilaaj chahiye, to 112 par call karein.'},
+    ],
   },
+}
+
+// Final answers list only cited sources, so their original retrieval numbers (e.g. 7 next to 112)
+// would read as part of the text. Close the gaps (3, 7 -> 1, 2) keeping the original order.
+export function renumberCitations(bento: BentoReply, sources: GroundedNumberedSource[]):
+    {bento: BentoReply; sources: GroundedNumberedSource[]} {
+  const serialized = JSON.stringify(bento)
+  const order = sources.map(source => source.citation_number).sort((a, b) => a - b)
+  const next = new Map(order.map((number, index) => [number, index + 1]))
+  if ([...next].every(([from, to]) => from === to)) return {bento, sources}
+  // A citation without a listed source is dropped, so it can never point at a renumbered one.
+  const renumbered = serialized.replace(/ ?\[(\d+)\]\(#cite-(\d+)\)/g, (whole, label: string, anchor: string) => {
+    const to = next.get(Number(anchor))
+    if (!to) return ''
+    return label === anchor ? whole.replace(`[${label}](#cite-${anchor})`, `[${to}](#cite-${to})`) : whole
+  })
+  return {
+    bento: JSON.parse(renumbered) as BentoReply,
+    sources: sources.map(source => ({...source, citation_number: next.get(source.citation_number) ?? source.citation_number}))
+      .sort((a, b) => a.citation_number - b.citation_number),
+  }
 }
 
 function withheldBento(language: Language): BentoReply {
   return {
     layout: 'bento_guidance', status_badge: 'partial_answer', ...WITHHELD_REPLY[language],
-    caveat: null, callout: null, steps_heading: null, steps: [], table: null, drawer: null,
+    caveat: null, callout: null, table: null, drawer: null,
     questions_heading: null, questions: [], follow_up_chips: [], cited_refs: [],
   }
 }
@@ -980,7 +1021,8 @@ export function coerceRawToBentoReply(raw: Partial<BentoReply> | null | undefine
       ? raw.steps
           .filter(s => s && typeof s.title === 'string' && typeof s.detail === 'string')
           .slice(0, 6)
-          .map(s => ({ title: s.title.trim(), detail: s.detail.trim() }))
+          // The app numbers steps itself.
+          .map(s => ({ title: s.title.trim().replace(/^\d{1,2}[.)]\s+/, ''), detail: s.detail.trim() }))
           .filter(s => s.title || s.detail)
       : [],
     table:
@@ -1712,7 +1754,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
     const recordCall: RecordModel = async (intent, provider, webLimit, observed, ambiguous) => {
       const usage = v3WebUsage(provider, observed, ambiguous)
       if (intent) await deps.recordModelCall?.(inv.executionId, inv.ownerId, intent, provider, usage).catch(() => undefined)
-      if (usage.allActionsObserved > webLimit) throw new Error('Provider exceeded its reserved web-search limit')
+      if (usage.allActionsObserved > webLimit) throw new WebLimitExceededError('Provider exceeded its reserved web-search limit')
     }
     const send: SendModel = async (payload, stage, timeoutMs, bookedIntent) => {
       // The same upper bound goes to the provider and the database. A
@@ -2362,9 +2404,10 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
                     send, recordCall, runtime, query:publicTopic, sources:numberedSources,
                   }).catch(error => {
                     const timedOut = error instanceof Error && error.name === 'TimeoutError' && !runDeadline.aborted
-                    if (!timedOut && !(error instanceof ReservationUnavailableError)) throw error
-                    console.warn(JSON.stringify({type:'nyay.agent_v3.scoped_search_skipped', execution_id:inv.executionId,
-                      reason:timedOut ? 'timeout' : 'reservation'}))
+                    const reason = timedOut ? 'timeout' : error instanceof ReservationUnavailableError ? 'reservation'
+                      : error instanceof WebLimitExceededError ? 'web_limit' : null
+                    if (!reason) throw error
+                    console.warn(JSON.stringify({type:'nyay.agent_v3.scoped_search_skipped', execution_id:inv.executionId, reason}))
                     return false
                   })
                   usedWebSearch ||= ran
@@ -2538,6 +2581,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
           }
         }
 
+        ;({bento: finalBento, sources: finalSources} = renumberCitations(finalBento, finalSources))
         const questionForm = tier1.questionForm
         const cleanThinking = nativeWebAllowed ? scrubPublicLegalQuery(thinkingSummary) : ''
         // Persist a cursor immediately before the atomic commit so the result
