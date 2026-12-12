@@ -1,3 +1,4 @@
+import type { BentoReply } from '../../supabase/functions/nyay-api/bento-contract'
 import type { Language, Message, Source } from './types'
 
 export const SHARE_COPY = {
@@ -34,10 +35,22 @@ function cleanText(value: string) {
   return value.replace(/\[([^\]\n]+)\]\([^\n)]+\)/g, (_, label: string) => /^\d+$/.test(label) ? `[${label}]` : label)
 }
 
+const PUBLIC_OFFICIAL_TAGS = new Set([
+  'official_pack',
+  'certified_proposition',
+  'indian_official',
+  'foreign_official',
+])
+
 function sourceLine(source: Source, publicOnly: boolean) {
   if (/private|attachment/i.test(source.origin ?? '') || /private|attachment/i.test(source.source_type ?? '')) return null
-  if (publicOnly && !['official_pack','certified_proposition'].includes(source.origin ?? '') &&
-      !['indian_official','foreign_official'].includes(source.source_type ?? '')) return null
+  if (
+    publicOnly &&
+    !PUBLIC_OFFICIAL_TAGS.has(source.origin ?? '') &&
+    !PUBLIC_OFFICIAL_TAGS.has(source.source_type ?? '')
+  ) {
+    return null
+  }
   try {
     const url = new URL(source.canonical_url)
     if (url.protocol !== 'https:' || url.username || url.password ||
@@ -46,6 +59,58 @@ function sourceLine(source: Source, publicOnly: boolean) {
   } catch {
     return null
   }
+}
+
+function formatBentoPlainText(bento: Partial<BentoReply>, mode: 'summary' | 'full' = 'full'): string {
+  const sections: string[] = []
+  if (bento.headline?.trim()) sections.push(bento.headline.trim())
+  if (bento.summary?.trim()) sections.push(bento.summary.trim())
+  if (bento.caveat?.trim()) sections.push(bento.caveat.trim())
+
+  if (mode === 'summary') {
+    return sections.join('\n\n')
+  }
+
+  if (bento.callout && (bento.callout.title?.trim() || bento.callout.body?.trim())) {
+    const title = bento.callout.title?.trim()
+    const body = bento.callout.body?.trim()
+    sections.push([title, body].filter(Boolean).join(': '))
+  }
+
+  const validSteps = Array.isArray(bento.steps)
+    ? bento.steps.filter(step => step && (step.title?.trim() || step.detail?.trim()))
+    : []
+  if (validSteps.length > 0) {
+    const heading = bento.steps_heading?.trim() || 'Next steps'
+    const lines = validSteps.map((step, idx) => {
+      const title = step.title?.trim()
+      const detail = step.detail?.trim()
+      return `${idx + 1}. ${[title, detail].filter(Boolean).join(' — ')}`
+    })
+    sections.push([heading, ...lines].join('\n'))
+  }
+
+  if (bento.table && (bento.table.headers?.length || bento.table.rows?.length)) {
+    const tableLines: string[] = []
+    if (bento.table.title?.trim()) tableLines.push(bento.table.title.trim())
+    if (bento.table.headers?.length) tableLines.push(bento.table.headers.join(' | '))
+    for (const row of bento.table.rows ?? []) {
+      if (Array.isArray(row) && row.some(cell => cell?.trim())) {
+        tableLines.push(row.map(cell => (cell ?? '').trim()).join(' | '))
+      }
+    }
+    if (tableLines.length) sections.push(tableLines.join('\n'))
+  }
+
+  if (bento.drawer) {
+    if (bento.drawer.content?.trim()) sections.push(bento.drawer.content.trim())
+    if (bento.drawer.draft?.body?.trim()) {
+      const draftTitle = bento.drawer.draft.title?.trim()
+      sections.push([draftTitle, bento.drawer.draft.body.trim()].filter(Boolean).join('\n'))
+    }
+  }
+
+  return sections.filter(Boolean).join('\n\n')
 }
 
 export function buildShareText(message: Message, mode: 'summary' | 'full', includeCaseText: boolean, language: Language): string {
@@ -59,13 +124,16 @@ export function buildShareText(message: Message, mode: 'summary' | 'full', inclu
   const body = []
   if (includeAnswer) {
     const safety = (metadata.safety_messages ?? []).map(item => item.text)
+    const bentoText = metadata.bento ? formatBentoPlainText(metadata.bento, mode) : ''
     const blocks = metadata.resolution_blocks
-    const guidance = blocks?.length
-      ? blocks.filter(block => !block.publication_status || ['approved','partial'].includes(block.publication_status))
-        .map(block => block.table
-          ? block.table.rows.map(([option, details]) => `${option}\n${details}`).join('\n\n')
-          : block.content)
-      : [message.content]
+    const guidance = bentoText
+      ? [bentoText]
+      : blocks?.length
+        ? blocks.filter(block => !block.publication_status || ['approved','partial'].includes(block.publication_status))
+          .map(block => block.table
+            ? block.table.rows.map(([option, details]) => `${option}\n${details}`).join('\n\n')
+            : block.content)
+        : [message.content]
     const privateAnswer = [...new Set([...safety, ...guidance].filter(Boolean))].join('\n\n')
     if (privateAnswer) body.push(cleanText(privateAnswer))
   }

@@ -1,5 +1,4 @@
-import type { AgentWorkflow, CaseRecord, Conversation, Detail, DevspaceData, DevspaceSaveResult, DevspaceValue, DocumentAnalysis, DriveFolderInfo, DriveManifestRecord, EscalationBundle, GmailApproval, GmailDispatch, GmailEvidenceMessage, GoogleProviderConnection, KnowledgeBase, Language, PracticeScenario, PracticeSession, PracticeTurn, RoleplayChatResponse, RoleplaySetup, RoleplayStartResponse, Source, StreamEvent, SubmissionAuditStep, UserActionItem, VerifiedContact } from './types'
-import type { ReplySubmission } from '../../supabase/functions/nyay-api/adaptive-contract'
+import type { AgentWorkflow, AnyReplySubmission, CaseRecord, Conversation, Detail, DevspaceData, DevspaceSaveResult, DevspaceValue, DocumentAnalysis, DriveFolderInfo, DriveManifestRecord, EscalationBundle, GmailApproval, GmailDispatch, GmailEvidenceMessage, GoogleProviderConnection, KnowledgeBase, Language, Message, PracticeScenario, PracticeSession, PracticeTurn, RoleplayChatResponse, RoleplaySetup, RoleplayStartResponse, Source, StreamEvent, SubmissionAuditStep, UserActionItem, VerifiedContact } from './types'
 import { apiFetch } from './byok'
 import { backendConfig } from './backend'
 import { SafeAppError, mapHttpStatusToErrorCode } from './errors'
@@ -139,28 +138,155 @@ function sanitizeProgressPayload(raw: Partial<StreamEvent>): Partial<StreamEvent
 }
 
 type ResumableStatus = {request_id:string; execution_id:string; status:string; event_transport?:string; error_detail?:{detail?:string}}
-type ReplayEvent = {seq:number; kind:string; request_id:string; execution_id:string; payload:Partial<StreamEvent>}
+type ReplayEvent = {seq:number; kind:string; request_id:string; execution_id:string; payload:Partial<StreamEvent> & Record<string, unknown>}
 type ReplayPage = {turn:ResumableStatus;events:ReplayEvent[];sources?:Source[]}
 const turnPath = (chat:string, request:string) => `/api/conversations/${chat}/turns/${encodeURIComponent(request)}`
 
-async function readTurnStream(path: string, apply: (page: ReplayPage) => boolean, signal?: AbortSignal) {
-  const timeout = AbortSignal.timeout(19_000)
-  const readSignal = signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal ?? timeout
-  const response = await apiFetch(path, {credentials:'include',signal:readSignal})
-  if (response.status === 401 || response.status === 404) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
-  if (!response.ok || !response.headers.get('content-type')?.includes('application/x-ndjson') || !response.body) {
-    await response.body?.cancel()
-    return 'fallback'
+function createReplayApplier(
+  request: string,
+  progress: (event: StreamEvent) => void,
+  getCursor: () => number,
+  setCursor: (seq: number) => void,
+  onTransport?: (transport?: string) => void,
+) {
+  return (page: ReplayPage): boolean => {
+    if (!page.turn || page.turn.request_id !== request || !Array.isArray(page.events)) {
+      throw new Error('Unexpected turn stream')
+    }
+    if (page.turn.event_transport) onTransport?.(page.turn.event_transport)
+    if (page.sources?.length) {
+      progress({ stage: 'sources', type: 'sources', rich_sources: page.sources, request_id: request })
+    }
+    for (const event of page.events) {
+      if (event.request_id !== request || event.execution_id !== page.turn.execution_id ||
+          !Number.isSafeInteger(event.seq) || event.seq <= getCursor()) continue
+      setCursor(event.seq)
+      const p = (event.payload || {}) as Partial<StreamEvent> & Record<string, unknown>
+      const reqId = event.request_id || request
+      if (event.kind === 'progress') {
+        const clean = sanitizeProgressPayload(p)
+        progress({
+          stage: clean.stage || 'researching',
+          ...clean,
+          type: 'progress',
+          question_form: p.question_form,
+          approved_text: p.approved_text,
+          request_id: reqId,
+          execution_id: event.execution_id,
+          seq: event.seq,
+        })
+      } else if (event.kind === 'safety' || event.kind === 'answer_block') {
+        progress({
+          stage: event.kind,
+          ...p,
+          type: event.kind,
+          request_id: reqId,
+          execution_id: event.execution_id,
+          seq: event.seq,
+        })
+      } else if (event.kind === 'bento_delta' || event.kind === 'bento_snapshot') {
+        if (Array.isArray(p.sources) && p.sources.length && typeof (p.sources[0] as unknown as Source)?.title === 'string') {
+          progress({
+            stage: 'sources',
+            type: 'sources',
+            rich_sources: p.sources as unknown as Source[],
+            request_id: reqId,
+            execution_id: event.execution_id,
+            seq: event.seq,
+          })
+        }
+        progress({
+          stage: event.kind,
+          type: event.kind,
+          bento: p.bento,
+          used_web_search: typeof p.used_web_search === 'boolean' ? p.used_web_search : undefined,
+          thinking_summary: typeof p.thinking_summary === 'string' ? p.thinking_summary : undefined,
+          request_id: reqId,
+          execution_id: event.execution_id,
+          seq: event.seq,
+        })
+      } else if (event.kind === 'result') {
+        const assistantMsg = p.assistant_message as Message | undefined
+        const meta = assistantMsg?.metadata
+        const finalSources = (Array.isArray(p.sources) && (p.sources.length === 0 || typeof (p.sources[0] as unknown as Source)?.title === 'string')
+          ? (p.sources as unknown as Source[])
+          : meta?.sources) as Source[] | undefined
+        if (finalSources?.length) {
+          progress({
+            stage: 'sources',
+            type: 'sources',
+            rich_sources: finalSources,
+            request_id: reqId,
+            execution_id: event.execution_id,
+            seq: event.seq,
+          })
+        }
+        progress({
+          stage: 'result',
+          type: 'result',
+          bento: (meta?.bento ?? p.bento ?? p.final_bento) as StreamEvent['bento'],
+          rich_sources: finalSources,
+          question_form: (meta?.question_form ?? p.question_form) as StreamEvent['question_form'],
+          used_web_search: typeof meta?.used_web_search === 'boolean'
+            ? meta.used_web_search
+            : typeof p.used_web_search === 'boolean' ? p.used_web_search : undefined,
+          thinking_summary: typeof meta?.thinking_summary === 'string'
+            ? meta.thinking_summary
+            : typeof p.thinking_summary === 'string' ? p.thinking_summary : undefined,
+          assistant_message: assistantMsg,
+          user_message: p.user_message as Message | undefined,
+          case_memory: p.case_memory as StreamEvent['case_memory'],
+          verification: (p.verification ?? meta?.verification) as StreamEvent['verification'],
+          request_id: reqId,
+          execution_id: event.execution_id,
+          seq: event.seq,
+        })
+      } else if (event.kind === 'thinking_delta' || event.kind === 'thinking') {
+        if (typeof p.delta === 'string' && p.delta) {
+          progress({ stage: 'thinking', type: 'thinking', delta: p.delta, request_id: reqId, execution_id: event.execution_id, seq: event.seq })
+        }
+      } else if (event.kind === 'sources') {
+        const list = Array.isArray(p.sources) ? (p.sources as unknown as Source[]) : p.rich_sources
+        if (Array.isArray(list)) {
+          progress({ stage: 'sources', type: 'sources', rich_sources: list, request_id: reqId, execution_id: event.execution_id, seq: event.seq })
+        }
+      }
+    }
+    if (page.events?.length === 100) return false
+    if (page.turn?.status === 'completed') return true
+    if (['interrupted', 'failed'].includes(page.turn?.status)) {
+      throw new SafeAppError('turn_failed')
+    }
+    return false
   }
-  const reader = response.body.getReader()
+}
+
+async function consumeNdjsonBody(
+  body: ReadableStream<Uint8Array>,
+  apply: (page: ReplayPage) => boolean,
+  signal?: AbortSignal,
+): Promise<'complete' | 'resume' | 'fallback'> {
+  const reader = body.getReader()
   const decoder = new TextDecoder()
   let received = false
   let buffer = ''
+  const onAbort = () => { void reader.cancel().catch(() => undefined) }
+  signal?.addEventListener('abort', onAbort, { once: true })
   try {
     for (;;) {
-      const {done, value} = await reader.read()
-      if (done) return received && !buffer.trim() ? 'resume' : 'fallback'
-      buffer += decoder.decode(value, {stream:true})
+      if (signal?.aborted) throw new SafeAppError('request_failed')
+      const { done, value } = await reader.read()
+      if (signal?.aborted) throw new SafeAppError('request_failed')
+      if (done) {
+        buffer += decoder.decode()
+        const tail = buffer.trim()
+        if (tail) {
+          received = true
+          if (apply(JSON.parse(tail))) return 'complete'
+        }
+        return received ? 'resume' : 'fallback'
+      }
+      buffer += decoder.decode(value, { stream: true })
       if (buffer.length > 2_000_000) return 'fallback'
       for (let newline = buffer.indexOf('\n'); newline >= 0; newline = buffer.indexOf('\n')) {
         const frame = buffer.slice(0, newline)
@@ -170,37 +296,31 @@ async function readTurnStream(path: string, apply: (page: ReplayPage) => boolean
         if (apply(JSON.parse(frame))) return 'complete'
       }
     }
+  } catch (error) {
+    if (error instanceof SafeAppError) throw error
+    if (signal?.aborted) throw new SafeAppError('request_failed')
+    return received ? 'resume' : 'fallback'
   } finally {
+    signal?.removeEventListener('abort', onAbort)
     await reader.cancel().catch(() => undefined)
   }
 }
 
+async function readTurnStream(path: string, apply: (page: ReplayPage) => boolean, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(19_000)
+  const readSignal = signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, timeout]) : signal ?? timeout
+  const response = await apiFetch(path, {credentials:'include',signal:readSignal})
+  if ([401, 403, 404].includes(response.status)) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
+  if (!response.ok || !response.headers.get('content-type')?.includes('application/x-ndjson') || !response.body) {
+    await response.body?.cancel()
+    return 'fallback'
+  }
+  return consumeNdjsonBody(response.body, apply, readSignal)
+}
+
 async function followTurn(chat:string, request:string, progress:(event:StreamEvent)=>void, cursor=0,fastStart=false,signal?:AbortSignal,transport?:string) {
   const eventsPath = () => `${turnPath(chat,request)}/events?after_seq=${cursor}`
-  const apply = (page: ReplayPage) => {
-    if (page.sources?.length) progress({stage:'sources',type:'sources',rich_sources:page.sources,request_id:request})
-    for(const event of page.events) {
-      if(event.seq<=cursor) continue
-      cursor=event.seq
-      if(event.kind==='progress') {
-        const clean = sanitizeProgressPayload(event.payload || {})
-        progress({stage:clean.stage || 'researching',...clean,type:'progress',
-          question_form:event.payload?.question_form,
-          approved_text:event.payload?.approved_text,
-          request_id:event.request_id,execution_id:event.execution_id,seq:event.seq})
-      } else if(event.kind==='safety' || event.kind==='answer_block') {
-        progress({stage:event.kind,...event.payload,
-          type:event.kind,
-          request_id:event.request_id,execution_id:event.execution_id,seq:event.seq})
-      }
-    }
-    if(page.events.length===100) return false
-    if(page.turn.status==='completed') return true
-    if(['interrupted','failed'].includes(page.turn.status)) {
-      throw new SafeAppError('turn_failed')
-    }
-    return false
-  }
+  const apply = createReplayApplier(request, progress, () => cursor, next => { cursor = next })
   // The event cursor belongs to the saved turn. Neither reconnects nor
   // fallback reads submit a model request again.
   while (transport === 'ndjson-v1' && !signal?.aborted) {
@@ -210,7 +330,7 @@ async function followTurn(chat:string, request:string, progress:(event:StreamEve
       if (result === 'complete') return
       if (result === 'fallback' || cursor === before) break
     } catch (error) {
-      if (error instanceof SafeAppError && ['auth_required','not_found','turn_failed'].includes(error.code)) throw error
+      if (error instanceof SafeAppError && ['auth_required','forbidden','not_found','turn_failed'].includes(error.code)) throw error
       break
     }
   }
@@ -225,7 +345,7 @@ async function followTurn(chat:string, request:string, progress:(event:StreamEve
       page=await call(eventsPath(), {signal:readSignal})
       failures=0
     } catch (error) {
-      if(signal?.aborted || ++failures>=5 || (error instanceof SafeAppError && error.code === 'not_found')) throw error
+      if(signal?.aborted || ++failures>=5 || (error instanceof SafeAppError && ['auth_required','forbidden','not_found'].includes(error.code))) throw error
       await new Promise(resolve=>setTimeout(resolve,1000*failures))
       continue
     }
@@ -269,7 +389,13 @@ export const api = {
   },
   turn: async (id: string, content: string, language: Language, requestId: string, attachmentIds: string[]) => {
     if (backendConfig().mode==='supabase') {
-      await api.streamTurn(id,content,language,requestId,attachmentIds,()=>undefined)
+      let directResult: { assistant_message: Detail['messages'][number] } | null = null
+      await api.streamTurn(id,content,language,requestId,attachmentIds,event => {
+        if (event.type === 'result' && event.assistant_message) {
+          directResult = { assistant_message: event.assistant_message }
+        }
+      })
+      if (directResult) return directResult
       const {turn}=await call<{turn:ResumableStatus & {result:{assistant_message:Detail['messages'][number]}}}>(turnPath(id,requestId))
       return turn.result
     }
@@ -289,7 +415,7 @@ export const api = {
     afterSeq=0,
     userLocation?: { city?: string; district?: string; state?: string; source?: 'browser_geolocation' | 'manual' } | null,
     signal?: AbortSignal,
-    reply?: ReplySubmission,
+    reply?: AnyReplySubmission,
   ) => {
     const turnBody = {
       content,
@@ -302,14 +428,43 @@ export const api = {
       ...(reply ? { reply_submission: reply } : {}),
     }
     const query = afterSeq > 0 ? `?after_seq=${afterSeq}` : ''
-    const response = await apiFetch(`/api/conversations/${id}/turns/stream${query}`, {method:'POST',credentials:'include',headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(csrf()),...(afterSeq > 0 ? {'Last-Event-ID': String(afterSeq)} : {})},body:JSON.stringify(turnBody),signal})
-    if (backendConfig().mode === 'supabase') {
-      const contentType = response.headers.get('content-type') || ''
-      if (response.status === 202 || contentType.includes('application/json')) {
-        if (!response.ok) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
-        const admitted = await response.json().catch(() => null)
-        return followTurn(id, requestId, progress, afterSeq, content.trim().length <= 80 && attachmentIds.length === 0, signal, admitted?.event_transport)
+    const response = await apiFetch(`/api/conversations/${id}/turns/stream${query}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/x-ndjson, application/json',
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': decodeURIComponent(csrf()),
+        ...(afterSeq > 0 ? { 'Last-Event-ID': String(afterSeq) } : {}),
+      },
+      body: JSON.stringify(turnBody),
+      signal,
+    })
+    const contentType = response.headers.get('content-type') || ''
+    const fastStart = content.trim().length <= 80 && attachmentIds.length === 0
+    if (contentType.includes('application/x-ndjson')) {
+      if (!response.ok) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
+      if (!response.body) {
+        return followTurn(id, requestId, progress, afterSeq, fastStart, signal, 'ndjson-v1')
       }
+      let cursor = afterSeq
+      let lastTransport = 'ndjson-v1'
+      const apply = createReplayApplier(
+        requestId,
+        progress,
+        () => cursor,
+        next => { cursor = next },
+        transport => { if (transport) lastTransport = transport },
+      )
+      const outcome = await consumeNdjsonBody(response.body, apply, signal)
+      if (outcome === 'complete') return
+      if (signal?.aborted) throw new SafeAppError('request_failed')
+      return followTurn(id, requestId, progress, cursor, fastStart, signal, lastTransport)
+    }
+    if (response.status === 202 || contentType.includes('application/json')) {
+      if (!response.ok) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
+      const admitted = await response.json().catch(() => null)
+      return followTurn(id, requestId, progress, afterSeq, fastStart, signal, admitted?.event_transport)
     }
     if(!response.ok) throw new SafeAppError(mapHttpStatusToErrorCode(response.status))
     if(!response.body) throw new SafeAppError('turn_failed')
