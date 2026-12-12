@@ -638,7 +638,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
       const body = JSON.parse(String(init?.body || '{}'))
       if (body.text?.format?.name === 'tier2_constructive_audit') {
         return structuredReply({
-          action:'annotate', section:null, replacement_json:null,
+          action:'annotate', revisions:[],
           caveat_addition:'Consult a local advocate in Bengaluru before dispatching the formal Section 138 notice.',
         })
       }
@@ -753,8 +753,53 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     )
   })
 
+  const reviewTurn = async (verdict: Record<string, unknown>) => {
+    const bento: BentoReply = {
+      layout:'bento_guidance',status_badge:'general_info',headline:'Respond to the notice',
+      summary:'Unverified 7-day reply deadline',caveat:null,callout:null,
+      steps_heading:'Next steps',steps:[{title:'Reply in 7 days',detail:'Unverified filing window.'}],
+      table:null,drawer:null,questions_heading:null,questions:[],follow_up_chips:[],cited_refs:[],
+    }
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'))
+      if (body.text?.format?.name === 'tier2_constructive_audit') return structuredReply(verdict)
+      if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
+      return buildSseResponse(chunkBentoIntoSseEvents(bento))
+    })
+    const h = createInMemoryHarness({fetchImpl:fetchMock})
+    const res = await h.httpHandler(new Request(`http://localhost/api/conversations/${CHAT_ID}/turns/stream`, {
+      method:'POST', headers:{Authorization:`Bearer ${OWNER_ID}`,'Content-Type':'application/json',Accept:'application/x-ndjson'},
+      body:JSON.stringify({request_id:'req-review-'+JSON.stringify(verdict).length,content:'A legal notice arrived yesterday. What does it mean?',
+        attachment_ids:[],language:'en'}),
+    }))
+    const pages = await parseNdjsonStream(res)
+    expect(pages.at(-1)?.turn.status).toBe('completed')
+    expect(JSON.stringify(pages)).not.toContain('Unverified')
+    const result = pages.at(-1)?.events.find(event => event.kind === 'result')
+    return (result?.payload.assistant_message as {metadata:{bento:BentoReply}}).metadata.bento
+  }
+
+  it('applies a review that corrects several sections at once', async () => {
+    const bento = await reviewTurn({action:'revise', caveat_addition:null, revisions:[
+      {section:'summary', replacement_json:JSON.stringify('Read the notice for its stated reply date and get advice before that date.')},
+      {section:'steps', replacement_json:JSON.stringify([{title:'Check the reply date',detail:'Find the date written in the notice.'}])},
+    ]})
+    expect(bento.summary).toBe('Read the notice for its stated reply date and get advice before that date.')
+    expect(bento.steps).toEqual([{title:'Check the reply date',detail:'Find the date written in the notice.'}])
+  })
+
+  it.each([
+    {action:'revise', caveat_addition:null, revisions:[]},
+    {action:'revise', caveat_addition:null, revisions:[{section:'steps', replacement_json:'not json'}]},
+    {action:'annotate', caveat_addition:'', revisions:[]},
+  ])('holds back instead of failing on an unusable review %#', async verdict => {
+    const bento = await reviewTurn(verdict)
+    expect(bento.headline).toMatch(/couldn't fully verify/)
+    expect(bento.steps).toEqual([])
+  })
+
   it.each(['en', 'hinglish'] as const)('holds back an answer the reviewer withholds, in %s, instead of failing', async language => {
-    // Verdict observed from the production reviewer on the refund dispute.
+    // The reviewer's explicit withhold verdict (production sent its earlier equivalent on the refund dispute).
     const bento: BentoReply = {
       layout:'bento_guidance',status_badge:'general_info',headline:'Get your refund',
       summary:'Unverified refund deadline claim',caveat:null,callout:null,
@@ -764,7 +809,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
       const body = JSON.parse(String(init?.body || '{}'))
       if (body.text?.format?.name === 'tier2_constructive_audit') {
-        return structuredReply({action:'revise',section:'summary',replacement_json:null,caveat_addition:null})
+        return structuredReply({action:'withhold',caveat_addition:null,revisions:[]})
       }
       if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
       return buildSseResponse(chunkBentoIntoSseEvents(bento))
@@ -811,7 +856,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
       const body = JSON.parse(String(init?.body || '{}'))
       if (body.text.format.name === 'tier2_constructive_audit') {
-        return structuredReply({action,section,replacement_json:null,caveat_addition:caveat})
+        return structuredReply({action,caveat_addition:caveat,revisions:section ? [{section,replacement_json:null}] : []})
       }
       if (body.text.format.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
       return buildSseResponse(chunkBentoIntoSseEvents(bento))
@@ -841,7 +886,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
       const body = JSON.parse(String(init?.body || '{}'))
       if (body.text?.format?.name === 'tier2_constructive_audit') {
-        return structuredReply({action:'pass',section:null,replacement_json:null,caveat_addition:null})
+        return structuredReply({action:'pass',caveat_addition:null,revisions:[]})
       }
       if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
       toolChoices.push(body.tool_choice)
@@ -880,7 +925,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
       const body = JSON.parse(String(init?.body || '{}'))
       if (body.text?.format?.name === 'tier2_constructive_audit') {
-        return structuredReply({action:'pass',section:null,replacement_json:null,caveat_addition:null})
+        return structuredReply({action:'pass',caveat_addition:null,revisions:[]})
       }
       if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
       toolChoices.push(body.tool_choice)
@@ -917,7 +962,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
       const body = JSON.parse(String(init?.body || '{}'))
       if (body.text?.format?.name === 'tier2_constructive_audit') {
-        return structuredReply({action:'pass',section:null,replacement_json:null,caveat_addition:null})
+        return structuredReply({action:'pass',caveat_addition:null,revisions:[]})
       }
       if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
       if (body.tool_choice?.type === 'web_search') {
@@ -958,7 +1003,7 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
       const body = JSON.parse(String(init?.body || '{}'))
       if (body.text?.format?.name === 'tier2_constructive_audit') {
-        return structuredReply({action:'pass',section:null,replacement_json:null,caveat_addition:null})
+        return structuredReply({action:'pass',caveat_addition:null,revisions:[]})
       }
       if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
       if (body.tool_choice?.type === 'web_search') {
@@ -1005,9 +1050,8 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
       const body = JSON.parse(String(init?.body || '{}'))
       if (body.text.format.name === 'tier2_constructive_audit') {
         if (mode === 'fail') return new Response(null,{status:503})
-        return structuredReply({action:'revise',section:'summary',
-          replacement_json:JSON.stringify('Confirm the date and get advice on the notice.'),
-          caveat_addition:null})
+        return structuredReply({action:'revise',caveat_addition:null,revisions:[{section:'summary',
+          replacement_json:JSON.stringify('Confirm the date and get advice on the notice.')}]})
       }
       if (body.text.format.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
       return buildSseResponse(chunkBentoIntoSseEvents(bento))
