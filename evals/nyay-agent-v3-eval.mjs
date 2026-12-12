@@ -285,7 +285,10 @@ async function runTurn(fetchStage, conversationPath, prompt, language, attachmen
   return { assistant, sources, totalMs, safetyMs, firstUsefulMs, direct, replayRequests, accountedUsd, reservedUsd, durableEvents, disconnectedAtCursor,
     streamedUsefulContent,
     providerCalls: Array.isArray(run.calls) ? run.calls.length : null,
-    usageConfirmed: Array.isArray(run.calls) && run.calls.length > 0 ? run.calls.every(call => call.usage_confirmed === true) : null,
+    usageConfirmed: run.terminal === true && Array.isArray(run.calls) && (run.calls.length === 0
+      ? accountedUsd === 0
+      : run.calls.every(call => call.usage_confirmed === true &&
+          (call.web_search_limit === 0 || call.web_search_receipt_complete === true))),
     inputTokens: sumTokens(run.calls, 'input_tokens'),
     outputTokens: sumTokens(run.calls, 'output_tokens'),
     reasoningTokens: sumTokens(run.calls, 'reasoning_tokens'),
@@ -317,6 +320,7 @@ async function main() {
       'Optional --probe-reconnect adds one simple turn to the budget. It deliberately drops the stream and verifies the same execution resumes.',
       'Set NYAY_V3_EVAL_PUBLISHABLE_KEY and NYAY_V3_EVAL_USER_TOKEN in the environment.',
       'Confirm a server-side synthetic-account budget and turn reserve before running. Never use real user data or tokens.',
+      'Turns run sequentially. The remaining budget must cover one full turn reserve before each admission.',
       'Prepare the six TXT files from --fixtures in separate chats with ordinary synthetic-user upload and consent.',
       'Map each doc scenario ID to {"conversationId":"...","attachmentId":"..."}. Created empty chats are cleaned up.',
       'Only the initial turn POST can start work. Streams never resubmit it. Unknown accounting stops the run.',
@@ -340,9 +344,9 @@ async function main() {
   const selected = golden.filter(item => selectedIds.has(item.id))
   if (selected.length !== selectedIds.size || !selected.length) throw new Error('Unknown or empty scenario selection')
   const plannedTurns = selected.reduce((sum, item) => sum + 1 + Number(Boolean(item.setup)), Number(Boolean(args['probe-reconnect'])))
-  if (plannedTurns > maxTurns || plannedTurns * reserve > maxUsd + 1e-9 || !args.report || !args['answer-evidence'] || args.report === args['answer-evidence']) {
-    throw new Error('Full selected run exceeds an explicit turn or reserve cap, or a distinct report and answer evidence file were not supplied')
-  }
+  if (plannedTurns > maxTurns) throw new Error('Planned turns exceed the explicit turn cap')
+  if (reserve > maxUsd) throw new Error('The evaluation budget must cover the first turn reserve')
+  if (!args.report || !args['answer-evidence'] || args.report === args['answer-evidence']) throw new Error('Supply distinct report and answer evidence files')
   if (target === 'private-production-canary') {
     const health = await (await fetchStage('/api/health', { timeout: 15_000 })).json()
     if (health.status !== 'ok') throw new Error('Authenticated canary health check did not report ok.')
@@ -369,9 +373,12 @@ async function main() {
     }
     report.turnsStarted++
     const result = await runTurn(fetchStage, ...parameters)
-    if (!Number.isFinite(result.accountedUsd) || !Number.isFinite(result.reservedUsd)) throw new Error('Runtime accounting is missing; stop before another turn')
+    if (!Number.isFinite(result.accountedUsd) || result.accountedUsd < 0 || !Number.isFinite(result.reservedUsd) || result.reservedUsd <= 0) {
+      throw new Error('Runtime accounting is missing or invalid; stop before another turn')
+    }
     report.accountedUsd += result.accountedUsd
-    if (result.reservedUsd > reserve + 1e-9 || report.accountedUsd > maxUsd + 1e-9) {
+    if (!result.usageConfirmed) throw new Error('Final provider usage is unconfirmed; stop before another turn')
+    if (result.reservedUsd > reserve + 1e-9 || result.accountedUsd > result.reservedUsd + 1e-9 || report.accountedUsd > maxUsd + 1e-9) {
       throw new Error('Observed reservation or accounting exceeded operator-confirmed cap')
     }
     return result
