@@ -2523,6 +2523,9 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
             type: 'nyay.agent_v3.turn_failed',
             execution_id: inv.executionId,
             error_type: err instanceof Error ? err.name : 'unknown',
+            // Quoted spans can echo model or user text (e.g. JSON parse errors), so they are dropped.
+            error_message: err instanceof Error ? err.message.replace(/"[^"]*"?|'[^']*'?|`[^`]*`?/g, '…').slice(0, 160) : undefined,
+            error_at: err instanceof Error ? err.stack?.split('\n').slice(1, 5).map(line => line.trim()) : undefined,
           }),
         )
         const errPayload = {
