@@ -470,6 +470,7 @@
   border-radius: 13px;
   background: var(--surface);
   overflow: hidden;
+  container-type: inline-size;
 }
 
 .bento-table-card-head {
@@ -538,7 +539,6 @@
   font-weight: 600;
   color: var(--muted);
   background: transparent;
-  white-space: nowrap;
 }
 
 .reply-table tbody th {
@@ -992,4 +992,45 @@
 /* Plain-text answer shown for the moment before the markdown renderer chunk arrives. */
 .markdown-pending {
   white-space: pre-wrap;
+}
+
+/* A narrow card (phone, or the side column on desktop) shows each row as label and value
+   instead of a table that scrolls sideways and clips its first column. */
+@container (max-width: 420px) {
+  .message-body table.bento-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .message-body table.bento-table,
+  .message-body table.bento-table tbody,
+  .message-body table.bento-table tr,
+  .message-body table.bento-table tbody th,
+  .message-body table.bento-table td {
+    display: block;
+    width: auto;
+    min-width: 0;
+  }
+
+  .message-body table.bento-table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .message-body table.bento-table tbody th,
+  .message-body table.bento-table td {
+    padding: 2px 12px;
+    border-bottom: 0;
+  }
+
+  .message-body table.bento-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
 }

@@ -194,7 +194,7 @@ function BentoTableCard({
                 {row.map((cell, column) => {
                   const Cell = column === 0 ? 'th' : 'td'
                   return (
-                    <Cell key={column} scope={column === 0 ? 'row' : undefined}>
+                    <Cell key={column} scope={column === 0 ? 'row' : undefined} data-label={headers[column]}>
                       <BentoMarkdown text={cell} sources={sources} onSources={onSources} />
                     </Cell>
                   )
