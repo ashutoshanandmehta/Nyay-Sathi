@@ -3,6 +3,11 @@
 
 export type BentoLayout = 'simple_reply' | 'comparison' | 'bento_guidance'
 
+// What the user's latest message is asking for. The answer's shape follows from it: a new problem
+// gets the full layout, a follow-up gets only what it asks for.
+export const BENTO_TURN_TYPES = ['new_issue', 'follow_up', 'draft_request', 'quick_lookup', 'reply_to_question', 'acknowledgement'] as const
+export type BentoTurnType = typeof BENTO_TURN_TYPES[number]
+
 export type BentoStatusBadge = 'partial_answer' | 'general_info' | 'urgent_guidance' | null
 
 export type BentoCalloutIcon = 'clock' | 'alert' | 'shield' | 'scale'
@@ -53,6 +58,7 @@ export interface DynamicReplySubmission {
 }
 
 export interface BentoReply {
+  turn_type?: BentoTurnType
   layout: BentoLayout
   status_badge: BentoStatusBadge
   headline: string | null
@@ -108,6 +114,11 @@ export const BENTO_REPLY_JSON_SCHEMA = {
   schema: {
     type: 'object',
     properties: {
+      // Emitted first so the model commits to a shape before writing content.
+      turn_type: {
+        type: 'string',
+        enum: [...BENTO_TURN_TYPES],
+      },
       layout: {
         type: 'string',
         enum: ['simple_reply', 'comparison', 'bento_guidance'],
@@ -232,6 +243,7 @@ export const BENTO_REPLY_JSON_SCHEMA = {
       },
     },
     required: [
+      'turn_type',
       'layout',
       'status_badge',
       'headline',

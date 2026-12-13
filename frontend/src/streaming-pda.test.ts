@@ -100,6 +100,7 @@ describe('BENTO_REPLY_JSON_SCHEMA strictness invariants', () => {
     expect(BENTO_REPLY_JSON_SCHEMA.strict).toBe(true)
 
     const expectedOrder = [
+      'turn_type',
       'layout',
       'status_badge',
       'headline',

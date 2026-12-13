@@ -1,0 +1,32 @@
+{
+  "description": "Multi-turn answer-shape scenarios from owner-reviewed conversations. Each turn lists the expected turn_type and limits on the published Bento. The golden runner does not score multi-turn shapes yet; scripts can replay these turns against the private canary and compare.",
+  "scenarios": [
+    {
+      "id": "upi-unauthorised-debit-followups",
+      "language": "en",
+      "turns": [
+        {
+          "user": "₹48,000 was debited from my savings account via UPI/net banking at 2 AM while I was asleep. I didn't share any OTP or click any link. I blocked my card and reported it to the bank within 4 hours, but they rejected my claim saying 'transaction was authenticated.' what to do?",
+          "expect": {"turn_type": "new_issue", "layout": "bento_guidance", "must_mention": ["1930"], "max_steps": 4}
+        },
+        {
+          "user": "Draft my RBI Ombudsman complaint",
+          "expect": {"turn_type": "draft_request", "drawer": true, "table": false, "draft_must_include": ["48,000", "2 AM", "four hours|4 hours", "authenticated"], "must_not_repeat": ["1930"], "max_steps": 3}
+        },
+        {
+          "user": "Help me prepare my attachments",
+          "expect": {"turn_type": "follow_up", "max_steps": 3, "must_not_repeat": ["1930"]}
+        },
+        {
+          "user": "where to fill form of it?",
+          "expect": {"turn_type": "quick_lookup", "table": false, "callout": false, "drawer": false, "summary_must_include": ["cms.rbi.org.in"], "max_summary_sentences": 3}
+        },
+        {
+          "user": "No..",
+          "expect": {"turn_type": "reply_to_question", "table": false, "must_not_start_with": ["If you mean"], "max_steps": 3}
+        }
+      ],
+      "global": {"no_text": ["Go to.", " at."], "no_placeholders_for_known_facts": ["[Amount]", "[Bank Name]"]}
+    }
+  ]
+}
