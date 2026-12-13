@@ -1,0 +1,10 @@
+-- Users name the RBI complaint route directly ("file on RBI CMS", "RBI Ombudsman", "banking lokpal"), but no
+-- vocabulary phrase matched it, so a follow-up naming only the portal produced an empty retrieval query.
+insert into public.legal_vocabulary(vocab_id,phrase,phrase_norm,language_tag,canonical_concept,expansion_terms,variants,candidate_domains,jurisdiction_hint,is_urgent)
+values
+  ('v-bnk-10','rbi ombudsman','rbi ombudsman','en','RBI Integrated Ombudsman complaint against a bank (CMS portal)',ARRAY['rbi integrated ombudsman scheme 2021','complaint management system','bank grievance','30 days','cms','one year','rb-ios']::text[],ARRAY['banking ombudsman','integrated ombudsman','rbi cms','cms rbi','cms.rbi.org.in','rb-ios','rbi complaint','complaint to rbi','rbi portal']::text[],ARRAY['banking_cyber_fraud']::text[],NULL,false),
+  ('v-bnk-11','rbi mein shikayat','rbi mein shikayat','hinglish','RBI Integrated Ombudsman complaint against a bank (CMS portal)',ARRAY['rbi integrated ombudsman scheme 2021','complaint management system','bank grievance','30 days','cms','one year','rb-ios']::text[],ARRAY['rbi me complaint','rbi ko shikayat','rbi lokpal','banking lokpal']::text[],ARRAY['banking_cyber_fraud']::text[],NULL,false),
+  ('v-bnk-12','आरबीआई शिकायत','आरबीआई शिकायत','hi','RBI Integrated Ombudsman complaint against a bank (CMS portal)',ARRAY['rbi integrated ombudsman scheme 2021','complaint management system','bank grievance','30 days','cms','one year','rb-ios']::text[],ARRAY['आरबीआई लोकपाल','बैंकिंग लोकपाल','रिज़र्व बैंक शिकायत','आरबीआई में शिकायत']::text[],ARRAY['banking_cyber_fraud']::text[],NULL,false)
+on conflict (vocab_id) do update set phrase=excluded.phrase, phrase_norm=excluded.phrase_norm, language_tag=excluded.language_tag,
+  canonical_concept=excluded.canonical_concept, expansion_terms=excluded.expansion_terms, variants=excluded.variants,
+  candidate_domains=excluded.candidate_domains, jurisdiction_hint=excluded.jurisdiction_hint, is_urgent=excluded.is_urgent;

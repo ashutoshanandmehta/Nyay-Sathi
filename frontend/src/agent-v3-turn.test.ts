@@ -100,6 +100,7 @@ function createInMemoryHarness(options?: {
   initialSummary?: string
   nowStepMs?: number
   beginModelCall?: AgentV3Deps['beginModelCall']
+  priorMessages?: AgentV3LoadedContext['priorMessages']
 }) {
   let currentTime = 1_700_000_000_000
   const stepMs = options?.nowStepMs ?? 90
@@ -162,7 +163,7 @@ function createInMemoryHarness(options?: {
         summary: isolateCaseContext ? '' : options?.initialSummary || 'Private landlord deposit dispute of Rs 80,000',
         stagedPatches: [],
         caseProposals: [],
-        priorMessages: [],
+        priorMessages: isolateCaseContext ? [] : options?.priorMessages || [],
         attachments: [],
         priorSafetyPayloads: [],
       }
@@ -864,6 +865,35 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     expect(published.summary).toBe('File your complaint at cms.rbi.org.in.')
   })
 
+  it.each([
+    ['Help me file on RBI CMS', /RBI Integrated Ombudsman/],
+    ['where to fill form of it?', /UPI/],
+  ])('searches the library for the case subject when a follow-up says "%s"', async (content, expected) => {
+    // Production, 13 Dec: the follow-up searched with an empty query and the answer cited nothing.
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'))
+      if (body.text?.format?.name === 'tier2_constructive_audit') return structuredReply({action:'pass', caveat_addition:null, revisions:[]})
+      if (body.text?.format?.name === 'case_memory_update') return structuredReply({is_personal_case_update:false,facts:[]})
+      return buildSseResponse(chunkBentoIntoSseEvents({
+        turn_type:'follow_up', layout:'simple_reply', status_badge:'general_info', headline:'File with the RBI',
+        summary:'File on the RBI complaint portal.', caveat:null, callout:null, steps_heading:null, steps:[], table:null,
+        drawer:null, questions_heading:null, questions:[], follow_up_chips:[], cited_refs:[],
+      } as BentoReply))
+    })
+    const h = createInMemoryHarness({fetchImpl:fetchMock, priorMessages:[
+      {id:'m1', role:'user', content:'₹48,000 was debited from my account via UPI at 2 AM. I did not share any OTP. The bank rejected my claim.'},
+      {id:'m2', role:'assistant', content:'Challenge the bank’s rejection.'},
+    ]})
+    const res = await h.httpHandler(new Request(`http://localhost/api/conversations/${CHAT_ID}/turns/stream`, {
+      method:'POST', headers:{Authorization:`Bearer ${OWNER_ID}`,'Content-Type':'application/json',Accept:'application/x-ndjson'},
+      body:JSON.stringify({request_id:'req-follow-up-'+content.length,content,attachment_ids:[],language:'en'}),
+    }))
+    expect((await parseNdjsonStream(res)).at(-1)?.turn.status).toBe('completed')
+    const query = String((h.retrieve.mock.calls[0] as unknown as [{query:string}])[0].query)
+    expect(query).toMatch(expected)
+    expect(query).not.toMatch(/48,000|OTP|2 AM/)
+  })
+
   it('applies a review that corrects several sections at once', async () => {
     const bento = await reviewTurn({action:'revise', caveat_addition:null, revisions:[
       {section:'summary', defect:'unsupported_legal_claim', replacement_json:JSON.stringify('Read the notice for its stated reply date and get advice before that date.')},
@@ -882,9 +912,34 @@ describe('Nyay Agent v3 — Unified 1-Invocation Direct NDJSON Engine', () => {
     expect(bento.steps).toEqual([])
   })
 
+  it('accepts a corrected sentence sent as plain text instead of JSON', async () => {
+    // Production, 13 Dec: a five-section correction of "Help me file on RBI CMS" was discarded whole.
+    const bento = await reviewTurn({action:'revise', caveat_addition:null, revisions:[
+      {section:'summary', defect:'unsupported_legal_claim', replacement_json:'Read the notice for its stated reply date.'},
+      {section:'headline', defect:'unsupported_legal_claim', replacement_json:'Read the notice carefully'},
+      {section:'steps', defect:'unsupported_legal_claim', replacement_json:null},
+    ]})
+    expect(bento.summary).toBe('Read the notice for its stated reply date.')
+    expect(bento.headline).toBe('Read the notice carefully')
+  })
+
+  it('removes a section the review corrects twice and keeps the other corrections', async () => {
+    const bento = await reviewTurn({action:'revise', caveat_addition:null, revisions:[
+      {section:'summary', defect:'unsupported_legal_claim', replacement_json:JSON.stringify('Read the notice for its stated reply date.')},
+      {section:'steps', defect:'unsupported_legal_claim', replacement_json:JSON.stringify([{title:'Check the date',detail:'Find it in the notice.'}])},
+      {section:'steps', defect:'wrong_deadline_or_amount', replacement_json:JSON.stringify([{title:'Reply',detail:'Reply within the time given.'}])},
+    ]})
+    expect(bento.summary).toBe('Read the notice for its stated reply date.')
+    expect(bento.steps).toEqual([])
+  })
+
   it.each([
     {action:'revise', caveat_addition:null, revisions:[]},
-    {action:'revise', caveat_addition:null, revisions:[{section:'summary', defect:'unsupported_legal_claim', replacement_json:'not json'}]},
+    {action:'revise', caveat_addition:null, revisions:[{section:'summary', defect:'unsupported_legal_claim', replacement_json:'{"text":"x"}'}]},
+    {action:'revise', caveat_addition:null, revisions:[
+      {section:'summary', defect:'unsupported_legal_claim', replacement_json:JSON.stringify('One correction.')},
+      {section:'summary', defect:'wrong_deadline_or_amount', replacement_json:JSON.stringify('Another correction.')},
+    ]},
     {action:'annotate', caveat_addition:'', revisions:[]},
   ])('holds back instead of failing on an unusable review %#', async verdict => {
     const bento = await reviewTurn(verdict)

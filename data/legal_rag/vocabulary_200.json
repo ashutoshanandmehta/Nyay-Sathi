@@ -7209,5 +7209,91 @@
     ],
     "jurisdiction_hint": null,
     "is_urgent": false
+  },
+  {
+    "vocab_id": "v-bnk-10",
+    "phrase": "rbi ombudsman",
+    "phrase_norm": "rbi ombudsman",
+    "language_tag": "en",
+    "canonical_concept": "RBI Integrated Ombudsman complaint against a bank (CMS portal)",
+    "expansion_terms": [
+      "rbi integrated ombudsman scheme 2021",
+      "complaint management system",
+      "bank grievance",
+      "30 days",
+      "cms",
+      "one year",
+      "rb-ios"
+    ],
+    "variants": [
+      "banking ombudsman",
+      "integrated ombudsman",
+      "rbi cms",
+      "cms rbi",
+      "cms.rbi.org.in",
+      "rb-ios",
+      "rbi complaint",
+      "complaint to rbi",
+      "rbi portal"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-bnk-11",
+    "phrase": "rbi mein shikayat",
+    "phrase_norm": "rbi mein shikayat",
+    "language_tag": "hinglish",
+    "canonical_concept": "RBI Integrated Ombudsman complaint against a bank (CMS portal)",
+    "expansion_terms": [
+      "rbi integrated ombudsman scheme 2021",
+      "complaint management system",
+      "bank grievance",
+      "30 days",
+      "cms",
+      "one year",
+      "rb-ios"
+    ],
+    "variants": [
+      "rbi me complaint",
+      "rbi ko shikayat",
+      "rbi lokpal",
+      "banking lokpal"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
+  },
+  {
+    "vocab_id": "v-bnk-12",
+    "phrase": "आरबीआई शिकायत",
+    "phrase_norm": "आरबीआई शिकायत",
+    "language_tag": "hi",
+    "canonical_concept": "RBI Integrated Ombudsman complaint against a bank (CMS portal)",
+    "expansion_terms": [
+      "rbi integrated ombudsman scheme 2021",
+      "complaint management system",
+      "bank grievance",
+      "30 days",
+      "cms",
+      "one year",
+      "rb-ios"
+    ],
+    "variants": [
+      "आरबीआई लोकपाल",
+      "बैंकिंग लोकपाल",
+      "रिज़र्व बैंक शिकायत",
+      "आरबीआई में शिकायत"
+    ],
+    "candidate_domains": [
+      "banking_cyber_fraud"
+    ],
+    "jurisdiction_hint": null,
+    "is_urgent": false
   }
 ]

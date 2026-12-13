@@ -1604,26 +1604,34 @@ async function runTier2ConstructiveAudit(params: {
     if (!caveat && payload.action === 'pass') return {action:'pass'}
     if (caveat) return {action:'annotate', caveat}
   }
-  if (payload.action === 'revise' && proposed.length >= 1 && proposed.length <= REVISABLE_SECTIONS.length) {
-    const revisions = proposed.map(parseRevision)
-    const sections = revisions.map(revision => revision?.section)
-    // A flagged section whose replacement is malformed is removed rather than discarding the whole
-    // answer; only the summary cannot be removed.
-    const usable = revisions.every(revision => revision && !(revision.invalid && revision.section === 'summary')) &&
-      new Set(sections).size === sections.length
-    if (usable) {
-      const invalid = revisions.filter(revision => revision!.invalid).map(revision => revision!.section)
-      if (invalid.length) console.warn(JSON.stringify({type:'nyay.agent_v3.review_section_removed', sections:invalid}))
-      return {action:'revise', caveat:caveat || null, revisions:revisions.map((revision, index) => ({
+  const parsed = payload.action === 'revise' && proposed.length <= 2 * REVISABLE_SECTIONS.length
+    ? proposed.map(parseRevision) : []
+  // A flagged section whose replacement is malformed is removed rather than discarding the whole answer.
+  // So is a section corrected twice: the two replacements compete and either may keep the other's
+  // defect. Only the summary cannot be removed.
+  const sectionCounts = new Map<RevisableSection, number>()
+  for (const revision of parsed) if (revision) sectionCounts.set(revision.section, (sectionCounts.get(revision.section) ?? 0) + 1)
+  const removed = [...new Set(parsed.filter(revision => revision && (revision.invalid || sectionCounts.get(revision.section)! > 1))
+    .map(revision => revision!.section))]
+  if (parsed.length && parsed.every(Boolean) && !removed.includes('summary')) {
+    if (removed.length) console.warn(JSON.stringify({type:'nyay.agent_v3.review_section_removed', sections:removed}))
+    const seen = new Set<RevisableSection>()
+    return {action:'revise', caveat:caveat || null, revisions:parsed.flatMap((revision, index) => {
+      if (seen.has(revision!.section)) return []
+      seen.add(revision!.section)
+      return [{
         section:revision!.section,
         defect:String(proposed[index].defect ?? 'unknown'),
-        replacement:revision!.invalid ? (revision!.section === 'steps' || revision!.section === 'questions' ? [] : null) : revision!.replacement,
-      }))}
-    }
+        replacement:removed.includes(revision!.section)
+          ? (revision!.section === 'steps' || revision!.section === 'questions' ? [] : null) : revision!.replacement,
+      }]
+    })}
   }
-  // An unusable verdict is never treated as approval; the user gets the honest hold-back.
+  // An unusable verdict is never treated as approval; the user gets the honest hold-back. The log says
+  // why without any answer text.
   console.warn(JSON.stringify({type:'nyay.agent_v3.review_unrecognised', action:String(payload.action).slice(0, 12),
-    revisions:proposed.length, caveat_chars:caveat.length}))
+    revisions:proposed.length, caveat_chars:caveat.length,
+    sections:parsed.map(revision => revision?.section ?? 'unknown'), removed}))
   return {action:'withhold'}
 }
 
@@ -1632,18 +1640,24 @@ function parseRevision(revision: Record<string, unknown>):
   const section = REVISABLE_SECTIONS.find(key => key === revision.section)
   if (!section) return null
   const raw = revision.replacement_json
+  const isStringSection = section === 'summary' || section === 'headline' || section === 'caveat'
+  const isArraySection = section === 'steps' || section === 'questions'
   let replacement: unknown = null
   if (typeof raw === 'string') {
     if (raw.length > 7_000) return {section, invalid:true}
     try {
       replacement = JSON.parse(raw)
+    } catch {
+      // A corrected sentence often arrives as plain text rather than its JSON encoding.
+      if (!isStringSection) return {section, invalid:true}
+      replacement = raw
+    }
+    try {
       validate(replacement, BENTO_REPLY_JSON_SCHEMA.schema.properties[section])
     } catch {
       return {section, invalid:true}
     }
   } else if (raw !== null && raw !== undefined) return {section, invalid:true}
-  const isStringSection = section === 'summary' || section === 'headline' || section === 'caveat'
-  const isArraySection = section === 'steps' || section === 'questions'
   const validShape = isStringSection
     ? (typeof replacement === 'string' && Boolean(replacement.trim()) || section !== 'summary' && replacement === null)
     : isArraySection ? Array.isArray(replacement)
@@ -2019,9 +2033,13 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         // Scrub query immediately in O(n) so RAG prefetch starts in parallel with context loading!
         const publicTopic = publicIssueQuery(topic, [], 'unknown', false)
         const hasPrivateTurnContext = !classification.isGeneralConceptual || inv.isForm || inv.input.attachment_ids.length > 0
-        const scrubbedPrefetchQuery = classification.skipRagPrefetch
+        // A follow-up such as "Help me file on RBI CMS" or "where do I fill it?" may name no legal
+        // subject of its own; the case's earlier messages supply it, reduced to the same public vocabulary.
+        const caseTopicFor = (snap: AgentV3LoadedContext) => classification.isolateCaseMemory ? publicTopic
+          : publicIssueQuery(topic, snap.priorMessages.filter(message => message.role === 'user'), 'unknown', false)
+        const prefetchQueryFor = (snap: AgentV3LoadedContext) => classification.skipRagPrefetch
           ? ''
-          : hasPrivateTurnContext ? publicTopic : scrubPublicLegalQuery(topic)
+          : hasPrivateTurnContext ? caseTopicFor(snap) : scrubPublicLegalQuery(topic)
 
 
         const prelimToday = new Intl.DateTimeFormat('en-CA', {
@@ -2038,11 +2056,11 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
           dateUnconfirmed: boolean
           budgetError?: EmbeddingBudgetError
         }> => {
-          if (classification.skipRagPrefetch || !scrubbedPrefetchQuery) {
-            return { passages: [], dateUnconfirmed: false }
-          }
+          if (classification.skipRagPrefetch) return { passages: [], dateUnconfirmed: false }
           try {
             const ctxSnap = await contextPromise
+            const scrubbedPrefetchQuery = prefetchQueryFor(ctxSnap)
+            if (!scrubbedPrefetchQuery) return { passages: [], dateUnconfirmed: false }
             const effectiveRegion =
               (ctxSnap.jurisdiction && ctxSnap.jurisdiction !== 'India' ? ctxSnap.jurisdiction : null) ||
               prelimRegion
@@ -2069,7 +2087,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
             : contextPromise
                 .then(ctxSnap =>
                   deps.lookupAuthorities!(
-                    scrubbedPrefetchQuery || publicTopic,
+                    prefetchQueryFor(ctxSnap) || caseTopicFor(ctxSnap),
                     currentLocation,
                     (ctxSnap.jurisdiction && ctxSnap.jurisdiction !== 'India'
                       ? ctxSnap.jurisdiction
@@ -2089,6 +2107,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         )
 
         const [ctx, safetyPrep] = await Promise.all([contextPromise, safetyPromise])
+        const caseTopic = caseTopicFor(ctx)
 
         const safetyMessages: Array<Record<string, unknown>> = []
         if (safetyPrep.safety) {
@@ -2213,7 +2232,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
         const webSearchTool = {type:'web_search', user_location:{type:'approximate',country:'IN'}}
         const nativeWebAllowed = !hasPrivateTurnContext && publicTopic && publicInputIsSafeForNativeSearch(topic)
         const tools = classification.isTrivialGreeting ? [] : [SEARCH_INDIAN_LAW_TOOL,
-          ...(nativeWebAllowed ? [webSearchTool] : publicTopic ? [SEARCH_PUBLIC_INDIAN_WEB_TOOL] : [])]
+          ...(nativeWebAllowed ? [webSearchTool] : caseTopic ? [SEARCH_PUBLIC_INDIAN_WEB_TOOL] : [])]
 
         const topicId = inv.input.submitted_intake?.topic_id || inv.executionId
         const previousAnswers = inv.input.submitted_intake?.answers
@@ -2579,14 +2598,14 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
             for (const fc of pendingCalls) {
               if (fc.name === SEARCH_PUBLIC_INDIAN_WEB_TOOL.name) {
                 let additions: GroundedNumberedSource[] = []
-                if (!nativeWebAllowed && !usedScopedWebSearch && publicTopic) {
+                if (!nativeWebAllowed && !usedScopedWebSearch && caseTopic) {
                   usedScopedWebSearch = true
                   const before = numberedSources.length
                   // A slow or unaffordable scoped search leaves the answer to library sources. A timed-out
                   // call keeps its reserve held; a refused reservation sent nothing. A lost lease still
                   // fails at the next reservation or at commit.
                   const ran = await searchPublicWeb({
-                    send, recordCall, runtime, query:publicTopic, sources:numberedSources,
+                    send, recordCall, runtime, query:caseTopic, sources:numberedSources,
                   }).catch(error => {
                     const timedOut = error instanceof Error && error.name === 'TimeoutError' && !runDeadline.aborted
                     const reason = timedOut ? 'timeout' : error instanceof ReservationUnavailableError ? 'reservation'
@@ -2612,7 +2631,7 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
               }
               const candidateQuery = String(parsedArgs.query || '')
               const scrubbedToolQuery = nativeWebAllowed ? scrubPublicLegalQuery(candidateQuery)
-                : publicIssueQuery(candidateQuery, [], 'unknown', false) || publicTopic
+                : publicIssueQuery(candidateQuery, [], 'unknown', false) || caseTopic
               let newHits: RetrievedPassage[] = []
               if (scrubbedToolQuery && numberedSources.length < 12) {
                 const targetState =
