@@ -1,6 +1,7 @@
 import { createDocumentHandler } from './document-jobs.ts'
 import { createDocumentPorts } from './document-ports.ts'
 import { explicitIncidentDate,explicitIncidentRegion,intakeIncidentFacts } from './case-context.ts'
+import { publishAgainstCurrentVersion } from './publish-retry.ts'
 import { selectDocumentExcerpts } from './document-context.ts'
 // Supabase Edge Function entrypoint for nyay-api (Deno 2 runtime).
 // Deployed to project daojcrxjjkqoirqbvhjn (ap-northeast-1).
@@ -1428,11 +1429,11 @@ export function serveNyayApi(canaryOwners?: ReadonlySet<string>) {
           ) as number | null
         },
         async commitTurn(params) {
-          const result = checked(await admin.rpc('nyay_v3_publish', {
+          const publish = (version: number) => admin.rpc('nyay_v3_publish', {
             p_owner: params.ownerId,
             p_execution: params.executionId,
             p_token: params.leaseToken,
-            p_expected_version: params.expectedCaseVersion,
+            p_expected_version: version,
             p_expected_region: params.expectedRegion ?? null,
             p_expected_date: params.expectedIncidentDate ?? null,
             p_expected_documents: params.documents,
@@ -1440,7 +1441,8 @@ export function serveNyayApi(canaryOwners?: ReadonlySet<string>) {
             p_metadata: params.assistantMetadata,
             p_drafts: params.drafts,
             p_result: params.result,
-          })) as Record<string,unknown>
+          })
+          const result = checked(await publishAgainstCurrentVersion(publish, params.expectedCaseVersion)) as Record<string,unknown>
           if (!result?.assistant_message) throw new Error('Missing turn publication receipt')
           return result
         },
