@@ -2532,6 +2532,13 @@ export function createAgentV3TurnHandler(deps: AgentV3Deps) {
                   await emitPartialSnapshot(partial)
                 }
               } else if (evtType === 'response.failed' || evtType === 'response.incomplete' || evtType === 'error') {
+                // Codes only (e.g. insufficient_quota, max_output_tokens), never answer text.
+                const failed = evt as {error?: {code?: unknown; type?: unknown}; code?: unknown
+                  response?: {status?: unknown; error?: {code?: unknown}; incomplete_details?: {reason?: unknown}}}
+                console.warn(JSON.stringify({type:'nyay.agent_v3.provider_incomplete', execution_id:inv.executionId, event:evtType,
+                  code:String(failed.error?.code ?? failed.code ?? failed.response?.error?.code ?? '').slice(0, 60),
+                  error_type:String(failed.error?.type ?? '').slice(0, 60),
+                  reason:String(failed.response?.incomplete_details?.reason ?? '').slice(0, 60)}))
                 await recordCall(intent, evt.response, webLimit, observedWebActions, ambiguousWebAction)
                 throw new Error('Provider did not complete the reply')
               } else if (evtType === 'response.completed') {
