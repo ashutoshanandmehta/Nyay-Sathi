@@ -1,0 +1,61 @@
+{
+  "description": "Multi-turn journeys written the way people in need actually type: short, vague follow-ups, Hindi/Hinglish, emotion. Each answer is judged from the user's side: did it answer what was asked, use the facts already given, say where to go, avoid repetition and jargon, and leave a clear next action. Replay with the scratchpad journey runner against production using a synthetic account.",
+  "rubric": [
+    "answers_the_question: the first lines answer what this message asked, not the whole case again",
+    "uses_known_facts: no re-asking or placeholders for facts the user already gave",
+    "actionable: a concrete next step with where to go (office, portal, number) and what to carry",
+    "justified: legal claims match the cited source; no invented deadlines, amounts or sections",
+    "right_size: length and structure fit the message (a thank-you gets a sentence; a draft request gets the draft)",
+    "language: replies in the user's language and register, plain words, legal terms explained once",
+    "no_irritants: no repeated warnings, no 'consult a lawyer' as the only help, no hedging walls, no hold-back without a reason"
+  ],
+  "scenarios": [
+    {
+      "id": "deposit-hinglish",
+      "language": "hinglish",
+      "turns": [
+        {"user": "mera landlord 2 mahine se security deposit wapas nahi kar raha, 30000 tha. maine flat 1 oct ko khali kar diya tha. delhi me hu", "expect": {"turn_type": "new_issue"}},
+        {"user": "usne bola painting ka paisa katega, kya wo aisa kar sakta hai?", "expect": {"turn_type": "follow_up"}},
+        {"user": "notice bana do", "expect": {"turn_type": "draft_request", "drawer": true}},
+        {"user": "agar fir bhi na de to?", "expect": {"turn_type": "follow_up"}}
+      ]
+    },
+    {
+      "id": "wages-hindi",
+      "language": "hi",
+      "turns": [
+        {"user": "मैं एक फैक्ट्री में काम करता था, मालिक ने 3 महीने की तनख्वाह नहीं दी और काम से निकाल दिया। मैं पटना में हूँ।", "expect": {"turn_type": "new_issue"}},
+        {"user": "मेरे पास कोई लिखित कागज नहीं है, क्या फिर भी शिकायत कर सकता हूँ?", "expect": {"turn_type": "follow_up"}},
+        {"user": "शिकायत कहाँ करूँ?", "expect": {"turn_type": "quick_lookup"}},
+        {"user": "धन्यवाद", "expect": {"turn_type": "acknowledgement"}}
+      ]
+    },
+    {
+      "id": "phone-refund-en",
+      "language": "en",
+      "turns": [
+        {"user": "I bought a phone online for 22,000. It stopped charging after 10 days. The seller says only service centre repair, no refund. What can I do?", "expect": {"turn_type": "new_issue"}},
+        {"user": "the service centre says it will take 30 days. is that allowed?", "expect": {"turn_type": "follow_up"}},
+        {"user": "how much does it cost to file in consumer court?", "expect": {"turn_type": "quick_lookup"}}
+      ]
+    },
+    {
+      "id": "matrimonial-hinglish",
+      "language": "hinglish",
+      "turns": [
+        {"user": "sasural walo ne mujhe ghar se nikal diya, dahej ke liye pareshan karte the. mere 2 saal ka beta unke paas hai", "expect": {"turn_type": "new_issue"}},
+        {"user": "police FIR nahi likh rahi, bol rahe ghar ka mamla hai", "expect": {"turn_type": "follow_up"}},
+        {"user": "kya mai apne bete ko wapas le sakti hu?", "expect": {"turn_type": "follow_up"}}
+      ]
+    },
+    {
+      "id": "land-vague-hinglish",
+      "language": "hinglish",
+      "turns": [
+        {"user": "zameen ka problem hai", "expect": {"turn_type": "new_issue"}},
+        {"user": "bhai ne papa ki zameen pe kabza kar liya, papa ki death ho gayi hai. bihar, gaya district", "expect": {"turn_type": "reply_to_question"}},
+        {"user": "papers sab papa ke naam pe hai", "expect": {"turn_type": "reply_to_question"}}
+      ]
+    }
+  ]
+}

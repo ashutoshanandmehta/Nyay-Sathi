@@ -174,7 +174,7 @@ export function scrubPublicLegalQuery(raw: string): string {
   return (lastSpace >= 260 ? cut.slice(0, lastSpace) : cut).trim()
 }
 
-const publicConcepts:Array<[RegExp,string]>=[
+const publicConcepts:Array<[RegExp,string]>=([
   [/refund|return|paise.*wapas|paisa.*wapas|रिफंड|पैसे.*वापस/iu,'consumer refund return'],
   [/defect|broken|damag|faulty|kharab|खराब|टूटा/iu,'defective damaged product replacement'],
   [/order|deliver|seller|e[ -]?commerce|ई[ -]?कॉमर्स|amazon|flipkart|मंगाय|डिलीवरी|विक्रेता/iu,'ecommerce seller delivery consumer grievance'],
@@ -184,12 +184,13 @@ const publicConcepts:Array<[RegExp,string]>=[
   [/flight|airline|travel|उड़ान/iu,'flight travel consumer service grievance'],
   [/telecom|broadband|internet|mobile|फोन/iu,'telecom consumer service grievance'],
   [/lawyer|legal aid|nalsa|dlsa|lok adalat|mediation|vakil|वकील|विधिक|लोक अदालत/iu,'legal aid assistance'],
-  [/police|fir|zero fir|arrest|bail|remand|custody|warrant|chargesheet|ipc|bns|bnss|bsa|crpc|पुलिस|गिरफ्तारी|जमानत|एफआईआर/iu,'police criminal law procedure'],
+  [/police|arrest|bail|remand|custody|warrant|chargesheet|ipc|bns|bnss|bsa|crpc|पुलिस|गिरफ्तारी|जमानत|एफआईआर/iu,'police criminal law procedure'],
   [/constitution|\barticles?\b|fundamental rights?|writ|habeas corpus|mandamus|supreme court|high court|संविधान|अनुच्छेद|मौलिक अधिकार|रिट/iu,'constitutional rights articles remedies'],
   [/cheque|check bounce|dishonou?r|section 138|\bni act\b|negotiable instrument|contract|breach|promissory|specific relief|money recovery|चेक बाउंस|अनुबंध/iu,'civil contract cheque dishonour section 138'],
   [/tenant|tenancy|landlord|rent|eviction|lease|security deposit|pagdi|rera|builder|flat possession|किरायेदार|मकान मालिक|किराया|बिल्डर/iu,'tenancy rent eviction rera rights'],
-  [/land|property|mutation|dakhil[ -]?kharij|khatauni|khasra|jamabandi|parimarjan|sale deed|bainama|registry|partition|ancestral|encroachment|kabza|patta|जमीन|संपत्ति|दाखिल खारिज|खतौनी|जमाबंदी|रजिस्ट्री|बंटवारा/iu,'land property mutation title dispute'],
-  [/labour|worker|employee|employer|salary|wages?|epf|\bpf\b|gratuity|posh|harassment|maternity|overtime|termination|retrenchment|bonded|मजदूर|वेतन|सैलरी|ग्रेच्युटी|पीएफ/iu,'labour wages employment rights'],
+  [/land(?!lord)|zameen|zamin|jameen|jamin|property|mutation|dakhil[ -]?kharij|khatauni|khasra|jamabandi|parimarjan|sale deed|bainama|registry|partition|ancestral|encroachment|kabza|patta|जमीन|संपत्ति|दाखिल खारिज|खतौनी|जमाबंदी|रजिस्ट्री|बंटवारा/iu,'land property mutation title dispute'],
+  [/labour|worker|employee|employer|salary|wages?|epf|\bpf\b|gratuity|posh|harassment|maternity|overtime|termination|retrenchment|bonded|tankh?wah?|tankha|pagar|majduri|मजदूर|वेतन|सैलरी|तनख्वाह|तनख़्वाह|तनखा|पगार|ग्रेच्युटी|पीएफ/iu,'labour wages employment rights'],
+  [/inherit|succession|legal heirs?|virasat|waris|wasiyat|विरासत|वारिस|वसीयत|उत्तराधिकार/iu,'inheritance succession legal heirs partition'],
   [/divorce|maintenance|alimony|custody|guardianship|domestic violence|pwdva|dowry|498a|stridhan|pocso|marriage|senior citizen|atrocity|तलाक|गुजारा भत्ता|घरेलू हिंसा|दहेज|कस्टडी/iu,'family marriage maintenance protection'],
   [/\brti\b|right to information|information commission|public grievance|lok shikayat|cpgrams|bribe|corruption|panchayat|municipality|आरटीआई|सूचना का अधिकार|रिश्वत|लोक शिकायत/iu,'rti governance public grievance'],
   [/ration|nfsa|mgnrega|mnrega|pm[ -]?kisan|pmay|ayushman|pension|aadhaar|scholarship|\brte\b|caste certificate|income certificate|domicile|birth certificate|death certificate|राशन|मनरेगा|आयुष्मान|पेंशन|आधार|प्रमाण पत्र/iu,'government welfare citizen entitlement'],
@@ -197,47 +198,76 @@ const publicConcepts:Array<[RegExp,string]>=[
   [/motor accident|road accident|\bmact\b|hit and run|traffic challan|driving licen[cs]e|motor vehicle|सड़क दुर्घटना|एक्सीडेंट|चालान/iu,'motor accident mact compensation'],
   [/limitation|deadline|time limit|notice|धारा|अधिनियम|संहिता|कानून|अदालत|अवधि/iu,'legal limitation deadline'],
   [/complain|grievance|shikayat|शिकायत/iu,'complaint grievance redressal procedure'],
-]
+] as Array<[RegExp,string]>).map(([pattern,term]):[RegExp,string]=>[atWordStart(pattern),term])
+
+// A pattern matches only where a word starts: "landlord" is not land, "please" is not a lease and
+// "first" or "confirm" is not an FIR.
+function atWordStart(pattern:RegExp):RegExp {
+  return new RegExp('(?<![\\p{L}\\p{M}\\p{N}])(?:'+pattern.source+')',pattern.flags)
+}
+
+// In Hinglish "fir" usually means "then/again" ("agar fir bhi na de"), so it names a police report
+// only when written as FIR or next to what is done with one.
+const FIR_RE=/(?<![\p{L}])(?:F\.?I\.?R|[Zz]ero [Ff][Ii][Rr])(?![\p{L}])|(?<![\p{L}])[Ff]ir\s+(?:\S+\s+){0,2}?(?:darj|darz|likh|lodge|register|file|copy|number|report|दर्ज)|एफआईआर/u
+const DEATH_RE=/(?<![\p{L}])(?:death|died|passed away|expired|guzar|mrityu|dehant)|मृत्यु|देहांत|निधन|गुज़र|गुजर/iu
 
 const LEGAL_QUERY_SIGNAL_RE =
-  /\b(?:ipc|bns|bnss|bsa|crpc|cpc|iea|constitution|constitutional|articles?|sections?|acts?|rules?|codes?|sanhita|statutes?|laws?|legal|rights?|courts?|judges?|magistrates?|tribunals?|commissions?|ombudsman|writs?|petitions?|appeals?|suits?|notices?|affidavits?|agreements?|contracts?|deeds?|leases?|evictions?|tenants?|landlords?|rents?|rera|builders?|cheques?|dishonou?r|bounce|138|420|498a|fir|arrests?|bails?|custody|divorce|maintenance|alimony|dowry|domestic|posh|epf|gratuity|wages?|salary|labour|workers?|employees?|employers?|rti|ration|pension|aadhaar|mgnrega|ayushman|mutation|khatauni|khasra|jamabandi|property|land|partition|ancestral|inheritance|succession|will|electricity|bijli|meters?|challan|mact|accidents?|insurance|upi|fraud|scam|cyber|refunds?|warranty|defective|consumer|nalsa|dlsa|adalat|mediation|helpline)\b|(?:संविधान|अनुच्छेद|धारा|अधिनियम|संहिता|कानून|अदालत|न्यायालय|पुलिस|जमानत|गिरफ्तारी|एफआईआर|किराया|मकान|जमीन|संपत्ति|खतौनी|जमाबंदी|दाखिल|रजिस्ट्री|तलाक|दहेज|भत्ता|मजदूरी|वेतन|पीएफ|ग्रेच्युटी|आरटीआई|राशन|पेंशन|आधार|बिजली|दुर्घटना|रिफंड|धोखाधड़ी|चेक|शिकायत|वकील)/iu
+  /\b(?:ipc|bns|bnss|bsa|crpc|cpc|iea|constitution|constitutional|articles?|sections?|acts?|rules?|codes?|sanhita|statutes?|laws?|legal|rights?|courts?|judges?|magistrates?|tribunals?|commissions?|ombudsman|writs?|petitions?|appeals?|suits?|notices?|affidavits?|agreements?|contracts?|deeds?|leases?|evictions?|tenants?|landlords?|rents?|rera|builders?|cheques?|dishonou?r|bounce|138|420|498a|arrests?|bails?|custody|divorce|maintenance|alimony|dowry|domestic|posh|epf|gratuity|wages?|salary|labour|workers?|employees?|employers?|rti|ration|pension|aadhaar|mgnrega|ayushman|mutation|khatauni|khasra|jamabandi|property|land|partition|ancestral|inheritance|succession|will|electricity|bijli|meters?|challan|mact|accidents?|insurance|upi|fraud|scam|cyber|refunds?|warranty|defective|consumer|nalsa|dlsa|adalat|mediation|helpline)\b|(?:संविधान|अनुच्छेद|धारा|अधिनियम|संहिता|कानून|अदालत|न्यायालय|पुलिस|जमानत|गिरफ्तारी|एफआईआर|किराया|मकान|जमीन|संपत्ति|खतौनी|जमाबंदी|दाखिल|रजिस्ट्री|तलाक|दहेज|भत्ता|मजदूरी|वेतन|तनख्वाह|पीएफ|ग्रेच्युटी|आरटीआई|राशन|पेंशन|आधार|बिजली|दुर्घटना|रिफंड|धोखाधड़ी|चेक|शिकायत|वकील)/iu
 
 export function publicIssueQuery(current:string,priorUsers:Array<{content:string}>,domain:string,includeOriginal=true):string {
   const conceptsFor=(text:string)=>{
     const goods=/defect|broken|damag|faulty|kharab|replacement|खराब|टूटा|रिप्लेसमेंट/iu.test(text)
     const connectivity=/telecom|broadband|internet|recharge|\bsim\b|network|call drop|डेटा|रिचार्ज|नेटवर्क|सिम|ब्रॉडबैंड|इंटरनेट/iu.test(text)
-    return publicConcepts.filter(([pattern,term])=>pattern.test(text)&&(!goods||connectivity||!term.startsWith('telecom '))).map(([,term])=>term)
+    const terms=publicConcepts.filter(([pattern,term])=>pattern.test(text)&&(!goods||connectivity||!term.startsWith('telecom '))).map(([,term])=>term)
+    if(FIR_RE.test(text)&&!terms.includes('police criminal law procedure'))terms.push('police criminal law procedure')
+    // "Papa ki death ho gayi" next to land or property is an inheritance question.
+    if(DEATH_RE.test(text)&&terms.includes('land property mutation title dispute')&&!terms.includes('inheritance succession legal heirs partition'))
+      terms.unshift('inheritance succession legal heirs partition')
+    return terms
   }
+  const normalize=(text:string)=>' '+text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()+' '
+  // A stored phrase must appear whole, but people rarely type it word for word ("security deposit
+  // wapas nahi kar raha" is not "security deposit nahi de raha"), so an entry's multi-word legal
+  // terms also match, ranked below its phrases.
+  // "30 days" or "bank" would match half the vocabulary; a term needs two or more words and no digits.
+  const specificTerm=(term:string)=>/\s/.test(term.trim())&&!/\d/.test(term)
   const vocabularyMatches=(text:string)=>{
-    const normalized=text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ')
-    return PUBLIC_LEGAL_VOCABULARY.map(entry=>({entry,score:Math.max(0,...entry.phrases.map(phrase=>{
-      const publicPhrase=phrase.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim()
-      return publicPhrase.length>=3 && (' '+normalized+' ').includes(' '+publicPhrase+' ')?publicPhrase.length:0
-    }))})).filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,3)
+    const normalized=normalize(text)
+    const contains=(phrase:string)=>{const p=normalize(phrase);return p.trim().length>=3&&normalized.includes(p)?p.trim().length:0}
+    return PUBLIC_LEGAL_VOCABULARY.map(entry=>({entry,score:Math.max(0,...entry.phrases.map(contains),
+      ...entry.terms.filter(specificTerm).map(term=>contains(term)*0.9))}))
+      .filter(item=>item.score>0).sort((a,b)=>b.score-a.score).slice(0,3)
   }
+  const hasLegalSignal=(text:string)=>LEGAL_QUERY_SIGNAL_RE.test(text)||FIR_RE.test(text)
   const currentVocabulary=vocabularyMatches(current)
-  const priorText=priorUsers.slice(-2).map(m=>m.content).join(' ')
-  const selected=currentVocabulary.length?currentVocabulary:vocabularyMatches(priorText)
-  const currentMatches=conceptsFor(current)
-  const currentHasLegalSignal=Boolean(currentMatches.length || currentVocabulary.length || LEGAL_QUERY_SIGNAL_RE.test(current))
+  const currentTerms=conceptsFor(current)
+  // The case's subject is usually in its first message, several turns back.
+  const priorText=priorUsers.map(m=>m.content).join(' ')
+  const currentHasLegalSignal=Boolean(currentTerms.length || currentVocabulary.length || hasLegalSignal(current))
   const text=currentHasLegalSignal ? current : priorText
-  const terms=conceptsFor(text)
+  // A follow-up keeps the case's subject next to its own, so "notice bana do" still searches for the
+  // deposit dispute and "police FIR nahi likh rahi" for dowry cruelty. The new message comes first.
+  const priorVocabulary=priorText ? vocabularyMatches(priorText).filter(item=>!currentVocabulary.some(own=>own.entry===item.entry))
+    .slice(0,currentVocabulary.length ? 2 : 3) : []
+  const priorTerms=priorText ? conceptsFor(priorText).filter(term=>!currentTerms.includes(term)).slice(0,currentTerms.length ? 1 : 3) : []
+  const terms=[...currentTerms,...priorTerms]
   if(/e[ -]?commerce|ई[ -]?कॉमर्स/iu.test(text)&&/acknowledg|redress|time.?limit|प्राप्ति|निपटार|समय.?सीमा/iu.test(text))terms.unshift('ecommerce grievance officer complaint acknowledgement redressal time limit')
   const knownDomain = Boolean(domain && !['unknown', 'general'].includes(domain))
   if(!terms.length && knownDomain) terms.push(domain.replaceAll('_',' ')+' rights grievance')
+  const selected=[...currentVocabulary,...priorVocabulary]
 
   const hasAnyLegalSignal = Boolean(
     terms.length ||
     selected.length ||
     knownDomain ||
-    (text && LEGAL_QUERY_SIGNAL_RE.test(text)),
+    (text && hasLegalSignal(text)),
   )
   if (!hasAnyLegalSignal) return ''
 
   const scrubbed = includeOriginal ? scrubPublicLegalQuery(text) : ''
-  // Keep specific issue terms & vocabulary ahead of scrubbed legal query text and within
-  // the same 600-character bound used by SQL, so truncation cannot discard the core issue.
-  return [...new Set([...terms,...selected.flatMap(({entry})=>[entry.concept,...entry.terms]),...(scrubbed ? [scrubbed] : [])])].join(' ').slice(0,600)
+  // Specific vocabulary first, then issue terms, then scrubbed text, within the same 600-character
+  // bound used by SQL, so truncation cannot discard the core issue.
+  return [...new Set([...selected.flatMap(({entry})=>[entry.concept,...entry.terms]),...terms,...(scrubbed ? [scrubbed] : [])])].join(' ').slice(0,600)
 }
 
 export function boundedCaseContext(context:{memory:{memory:CaseMemoryModel;summary:string};recentDialogue?:DialogueItem[];documentStatuses?:Array<{filename:string;status:string;extraction_status:string}>;requestId:string},current:string) {

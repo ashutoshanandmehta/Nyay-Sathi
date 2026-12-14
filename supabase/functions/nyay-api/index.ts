@@ -2,6 +2,7 @@ import { createDocumentHandler } from './document-jobs.ts'
 import { createDocumentPorts } from './document-ports.ts'
 import { explicitIncidentDate,explicitIncidentRegion,intakeIncidentFacts } from './case-context.ts'
 import { publishAgainstCurrentVersion } from './publish-retry.ts'
+import { rankAuthoritiesByTopic } from './authority-rank.ts'
 import { selectDocumentExcerpts } from './document-context.ts'
 // Supabase Edge Function entrypoint for nyay-api (Deno 2 runtime).
 // Deployed to project daojcrxjjkqoirqbvhjn (ap-northeast-1).
@@ -106,7 +107,7 @@ function inferAuthorityCategoryFromText(text: string): string | null {
   if (/\b(?:upi|cyber|scam|otp|phishing|fraud|loan\s+app)\b|धोखाधड़ी|साइबर/u.test(q)) return 'cyber_fraud'
   if (/\b(?:domestic\s+violence|dowry|wife|husband|child|pocso|mahila)\b|घरेलू\s+हिंसा|दहेज/u.test(q)) return 'women_child'
   if (/\b(?:land|property|encroach|mutation|khatauni|jamabandi|kabza|partition|tehsil|sdm|rera)\b|जमीन|खतौनी|जमाबंदी|कब्जा|दाखिल/u.test(q)) return 'revenue_land'
-  if (/\b(?:salary|wage|epf|gratuity|pf|employer|labour|contractor|posh)\b|वेतन|मजदूरी|ठेकेदार/u.test(q)) return 'labour'
+  if (/\b(?:salary|wages?|epf|gratuity|pf|employer|labour|contractor|posh)\b|वेतन|मजदूरी|ठेकेदार/u.test(q)) return 'labour'
   if (/\b(?:consumer|refund|defective|ecommerce|amazon|flipkart|ejagriti|coaching|hospital)\b|उपभोक्ता|रिफंड/u.test(q)) return 'consumer'
   if (/\b(?:ration|pension|mgnrega|ayushman|pm-kisan|aadhaar|certificate)\b|राशन|पेंशन|आधार/u.test(q)) return 'welfare_ration'
   if (/\b(?:bank|ombudsman|credit\s+card|debit\s+card|recovery\s+agent|insurance)\b|बैंक|लोकपाल/u.test(q)) return 'banking_finance'
@@ -1208,18 +1209,21 @@ export function serveNyayApi(canaryOwners?: ReadonlySet<string>) {
     retrievalRegion: string | null,
   ) => {
     const authCategory = inferAuthorityCategoryFromText(topic)
+    // Without a category the lookup returns unrelated national helplines (child, SC/ST, cyber) for a
+    // wages or refund question; urgent contacts come from the safety check instead.
+    if (!authCategory) return []
     const authRows = (await Promise.resolve(
       admin.rpc('legal_lookup_authorities', {
         p_category: authCategory,
         p_state: currentLocation?.state || retrievalRegion || null,
         p_district: currentLocation?.district || currentLocation?.city || null,
-        p_limit: 4,
+        p_limit: 6,
       }),
     )
       .then(r => (r.error ? [] : r.data || []))
       .catch(() => [])) as Array<Record<string, unknown>>
 
-    return authRows
+    return rankAuthoritiesByTopic(authRows, topic)
       .filter(a => typeof a.official_url === 'string' && String(a.official_url).startsWith('https://'))
       .map(a => {
         const phones =

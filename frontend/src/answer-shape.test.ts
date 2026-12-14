@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyTurnShape, coerceRawToBentoReply, repeatsEarlier, resolveAndSanitizeTextCitations,
+import { applyTurnShape, coerceRawToBentoReply, composeCaveat, repeatsEarlier, resolveAndSanitizeTextCitations,
   type GroundedNumberedSource } from '../../supabase/functions/nyay-api/agent-v3-turn.ts'
 import type { BentoReply } from '../../supabase/functions/nyay-api/bento-contract.ts'
 
@@ -64,6 +64,25 @@ describe('answer shape follows the kind of turn', () => {
 
   it('treats an answer without a turn type as a new problem', () => {
     expect(coerceRawToBentoReply({layout: 'simple_reply', summary: 'Hello.'}).turn_type).toBe('new_issue')
+  })
+
+  it('labels a complete follow-up answer as general information, not a partial answer', () => {
+    expect(applyTurnShape(full('follow_up', {status_badge: 'partial_answer'}), earlier).bento.status_badge).toBe('general_info')
+    expect(applyTurnShape(full('reply_to_question', {status_badge: 'partial_answer'}), earlier).bento.status_badge).toBe('partial_answer')
+  })
+
+  it('removes the repeated sentence of a caveat and keeps the new one', () => {
+    const caveat = 'If anyone is in danger right now, call 1930 now and file a financial-fraud complaint at cybercrime.gov.in. If the bank replied in writing, attach that reply.'
+    expect(applyTurnShape(full('follow_up', {caveat}), earlier).bento.caveat).toBe('If the bank replied in writing, attach that reply.')
+  })
+
+  it('keeps the reviewer qualification whole when the caveat is too long', () => {
+    const base = 'If the agreement fixes a refund date, that date applies. ' + 'If the landlord claims damage, ask for photos and bills before agreeing to any deduction. '.repeat(4)
+    const addition = 'If you signed a move-out inspection report, its contents can limit deductions.'
+    const caveat = composeCaveat(base, addition)
+    expect(caveat.length).toBeLessThanOrEqual(360)
+    expect(caveat.endsWith(addition)).toBe(true)
+    expect(caveat.startsWith('If the agreement fixes a refund date')).toBe(true)
   })
 
   it('recognises a repeated reminder but not a new point that shares a few words', () => {

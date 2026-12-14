@@ -507,10 +507,11 @@ describe('14-domain PII-scrubbed RAG unlock, unconfirmed-date retrieval, and ref
     for (const [domainName, prompt] of domainPrompts) {
       const q = publicIssueQuery(prompt, [], 'unknown')
       expect(q.length, `Domain ${domainName} produced empty query`).toBeGreaterThan(10)
-      expect(q).not.toContain('998877665544')
-      expect(q).not.toContain('64,999')
-      expect(q).not.toContain('75,000')
-      expect(q).not.toContain('2 lakh')
+      // Each prompt's own private values must not leave it. Public vocabulary may carry a statutory
+      // amount (hit-and-run compensation is "2 lakh") that is not the user's.
+      for (const value of ['998877665544', '64,999', '75,000', '2 lakh'].filter(value => prompt.includes(value))) {
+        expect(q, `${domainName} leaked ${value}`).not.toContain(value)
+      }
     }
 
     // Non-legal celebrity trivia remains empty so fast-route standalone public detection stays intact
